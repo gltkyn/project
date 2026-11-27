@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #1e1e2e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+input {
+    width: 400px;
+    padding: 12px;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border: 2px solid #585b70;
+    border-radius: 8px;
+    outline: none;
+    font-size: 16px;
+}
+
+input:focus {
+    border-color: #89b4fa;
+}
