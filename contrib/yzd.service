@@ -1,0 +1,13 @@
+# Run yzd as a user daemon:
+#   cargo install --path . --bin yzd
+#   cp contrib/yzd.service ~/.config/systemd/user/
+#   systemctl --user enable --now yzd
+[Unit]
+Description=yzd — life manager daemon (AI + diary inputter)
+
+[Service]
+ExecStart=%h/.cargo/bin/yzd
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

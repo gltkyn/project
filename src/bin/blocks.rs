@@ -1,34 +1,27 @@
-// blocks: takes todos and boxes them inside time, so they sit on the timeline.
-//
-// Asks the librarian for the "todos" shelf and files blocks on the "blocks"
-// shelf (same JSON-lines format timeline reads, plus a "todo_id" field
-// linking the block back to its todo).
+// blocks: todo in, block out. Reads the todo stream and writes the block
+// stream, both through the librarian. The time view picks blocks up from there.
 
 use chrono::{Duration, Local, NaiveDate};
-use serde::Deserialize;
+use project::block;
 use project::librarian::Librarian;
-use serde_json::{Value, json};
+use project::todo;
 use std::env;
 use std::process;
 
-#[derive(Deserialize, Default)]
-struct TodoFile {
-    items: Vec<TodoItem>,
-}
-
-#[derive(Deserialize)]
-struct TodoItem {
-    id: String,
-    status: String,
-    todo: String,
-}
-
 fn main() {
     let args: Vec<String> = env::args().collect();
+    let lib = Librarian::open("blocks").unwrap_or_else(|e| fail(&e.to_string()));
     match args.get(1).map(|s| s.as_str()) {
-        Some("add") => add(&args[2..]),
-        Some("list") => list(args.get(2).map(|s| s.as_str())),
-        Some("remove") => remove(args.get(2)),
+        Some("add") => add(&lib, &args[2..]),
+        Some("list") => list(&lib, args.get(2).map(|s| s.as_str())),
+        Some("remove") => {
+            let id: u64 = args
+                .get(2)
+                .and_then(|s| s.parse().ok())
+                .unwrap_or_else(|| fail("usage: blocks remove <block-id>"));
+            let b = block::remove(&lib, id).unwrap_or_else(|e| fail(&e.to_string()));
+            println!("Removed block {}: {}", b.id, b.title);
+        }
         _ => {
             print_usage();
             process::exit(1);
@@ -37,134 +30,44 @@ fn main() {
 }
 
 /// blocks add <todo-id> <date> <start> <duration>
-fn add(args: &[String]) {
+fn add(lib: &Librarian, args: &[String]) {
     if args.len() < 4 {
         fail("usage: blocks add <todo-id> <date> <start> <duration>");
     }
-    let todo_id = normalize_id(&args[0]);
-    let date = parse_date(&args[1]);
+    let todo_id = todo::normalize_id(&args[0]);
+    let day = parse_date(&args[1]);
     let start = parse_time(&args[2]);
-    let duration = parse_duration(&args[3]);
-    let end = start + duration;
-    if end > 24.0 {
-        fail("block would go past midnight");
-    }
+    let end = start + parse_duration(&args[3]);
+    let date = day.format("%Y-%m-%d").to_string();
 
-    let todo = load_todos()
-        .into_iter()
-        .find(|t| t.id == todo_id)
-        .unwrap_or_else(|| fail(&format!("no todo with id {todo_id}")));
-    if todo.status == "Deleted" {
-        fail(&format!("{todo_id} is deleted"));
-    }
-
-    let records = load_records();
-    let date_str = date.format("%Y-%m-%d").to_string();
-
-    for r in &records {
-        if r["date"].as_str() == Some(&date_str) {
-            let s = r["start_hour"].as_f64().unwrap_or(0.0);
-            let e = r["end_hour"].as_f64().unwrap_or(s);
-            if start < e && s < end {
-                eprintln!(
-                    "warning: overlaps \"{}\" ({}–{})",
-                    r["title"].as_str().unwrap_or(""),
-                    fmt_hour(s),
-                    fmt_hour(e)
-                );
-            }
+    for b in block::all(lib).unwrap_or_else(|e| fail(&e.to_string())) {
+        if b.overlaps(&date, start, end) {
+            eprintln!("warning: overlaps \"{}\" ({}–{})", b.title, fmt_hour(b.start_hour), fmt_hour(b.end_hour));
         }
     }
 
-    let id = records.iter().filter_map(|r| r["id"].as_u64()).max().unwrap_or(0) + 1;
-    let record = json!({
-        "id": id,
-        "date": date_str,
-        "start_hour": start,
-        "end_hour": end,
-        "title": todo.todo,
-        "done": todo.status == "Completed",
-        "todo_id": todo.id,
-    });
-
-    library().add_record("blocks", &record).unwrap_or_else(|e| fail(&e.to_string()));
-
-    println!(
-        "Block {id}: {} on {date_str} {}–{}",
-        todo.todo,
-        fmt_hour(start),
-        fmt_hour(end)
-    );
+    let b = block::from_todo(lib, &todo_id, day, start, end).unwrap_or_else(|e| fail(&e.to_string()));
+    println!("Block {}: {} on {} {}–{}", b.id, b.title, b.date, fmt_hour(b.start_hour), fmt_hour(b.end_hour));
 }
 
 /// blocks list [date]   (default: today)
-fn list(date: Option<&str>) {
-    let date_str = parse_date(date.unwrap_or("today")).format("%Y-%m-%d").to_string();
-    let mut day: Vec<Value> = load_records()
-        .into_iter()
-        .filter(|r| r["date"].as_str() == Some(&date_str))
-        .collect();
-    day.sort_by(|a, b| {
-        a["start_hour"].as_f64().unwrap_or(0.0)
-            .total_cmp(&b["start_hour"].as_f64().unwrap_or(0.0))
-    });
-
-    if day.is_empty() {
-        println!("No blocks on {date_str}.");
-        return;
+fn list(lib: &Librarian, date: Option<&str>) {
+    let day = parse_date(date.unwrap_or("today"));
+    let blocks = block::on_day(lib, day).unwrap_or_else(|e| fail(&e.to_string()));
+    if blocks.is_empty() {
+        println!("No blocks on {}.", day.format("%Y-%m-%d"));
     }
-    for r in day {
-        let s = r["start_hour"].as_f64().unwrap_or(0.0);
-        let e = r["end_hour"].as_f64().unwrap_or(s);
+    for b in blocks {
         println!(
             "{:<4} {}–{}  {:<8} {}{}",
-            r["id"].as_u64().unwrap_or(0),
-            fmt_hour(s),
-            fmt_hour(e),
-            r["todo_id"].as_str().unwrap_or("-"),
-            r["title"].as_str().unwrap_or(""),
-            if r["done"].as_bool().unwrap_or(false) { "  ✓" } else { "" }
+            b.id,
+            fmt_hour(b.start_hour),
+            fmt_hour(b.end_hour),
+            b.todo_id.as_deref().unwrap_or("-"),
+            b.title,
+            if b.done { "  ✓" } else { "" }
         );
     }
-}
-
-/// blocks remove <block-id>
-fn remove(id: Option<&String>) {
-    let id: u64 = id
-        .and_then(|s| s.parse().ok())
-        .unwrap_or_else(|| fail("usage: blocks remove <block-id>"));
-    let records = load_records();
-    let before = records.len();
-    let kept: Vec<Value> = records.into_iter().filter(|r| r["id"].as_u64() != Some(id)).collect();
-    if kept.len() == before {
-        fail(&format!("no block with id {id}"));
-    }
-    library().replace_records("blocks", &kept).unwrap_or_else(|e| fail(&e.to_string()));
-    println!("Removed block {id}.");
-}
-
-// ---------- data ----------
-
-fn library() -> Librarian {
-    Librarian::open().unwrap_or_else(|e| fail(&e.to_string()))
-}
-
-fn load_todos() -> Vec<TodoItem> {
-    let file: TodoFile = library().get("todos").unwrap_or_else(|e| fail(&e.to_string()));
-    if file.items.is_empty() {
-        fail("no todos yet — add a todo first");
-    }
-    file.items
-}
-
-fn load_records() -> Vec<Value> {
-    library().records("blocks").unwrap_or_else(|e| fail(&e.to_string()))
-}
-
-// ---------- parsing ----------
-
-fn normalize_id(input: &str) -> String {
-    if input.starts_with("todo-") { input.to_string() } else { format!("todo-{input}") }
 }
 
 /// today | tomorrow | +N | YYYY-MM-DD
@@ -181,7 +84,7 @@ fn parse_date(s: &str) -> NaiveDate {
     }
 }
 
-/// HH:MM or HH  → hour as f64
+/// HH:MM or HH
 fn parse_time(s: &str) -> f64 {
     let (h, m) = s.split_once(':').unwrap_or((s, "0"));
     let h: f64 = h.parse().unwrap_or_else(|_| fail(&format!("bad time: {s}")));
@@ -192,7 +95,7 @@ fn parse_time(s: &str) -> f64 {
     h + m / 60.0
 }
 
-/// 90m | 1h | 1h30m | 1.5  → hours as f64
+/// 90m | 1h | 1h30m | 1.5
 fn parse_duration(s: &str) -> f64 {
     let bad = || -> ! { fail(&format!("bad duration: {s}")) };
     let hours = if let Ok(h) = s.parse::<f64>() {
@@ -209,13 +112,15 @@ fn parse_duration(s: &str) -> f64 {
         };
         h + m / 60.0
     };
-    if hours < 0.25 { fail("minimum block is 15 minutes") }
+    if hours < 0.25 {
+        fail("minimum block is 15 minutes")
+    }
     hours
 }
 
 fn fmt_hour(h: f64) -> String {
     let mins = (h * 60.0).round() as u32;
-    format!("{:02}:{:02}", mins / 60, mins % 60)
+    format!("{:02}:{:02}", (mins / 60) % 24, mins % 60)
 }
 
 fn fail(msg: &str) -> ! {
@@ -228,7 +133,7 @@ fn print_usage() {
     eprintln!("  blocks add <todo-id> <date> <start> <duration>");
     eprintln!("      date:     today | tomorrow | +N | YYYY-MM-DD");
     eprintln!("      start:    HH:MM or HH");
-    eprintln!("      duration: 90m | 1h | 1h30m | 1.5");
+    eprintln!("      duration: 90m | 1h | 1h30m | 1.5   (may cross midnight)");
     eprintln!("  blocks list [date]");
     eprintln!("  blocks remove <block-id>");
 }

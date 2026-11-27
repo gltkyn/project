@@ -1,6 +1,12 @@
 #![recursion_limit = "512"]
 
-use std::path::PathBuf;
+// yzd: the daemon. Always running. It hosts
+//   - the diary inputter (browser page on localhost:3000)
+//   - the AI, which is sent every event from the librarian's log.
+
+mod ai;
+
+use project::librarian::Librarian;
 
 use axum::{
     http::{header, HeaderMap, StatusCode},
@@ -8,9 +14,7 @@ use axum::{
     routing::{get, post},
     Router,
 };
-use chrono::Local;
 use html::root::Html as Page;
-use tokio::{fs, io::AsyncWriteExt};
 
 fn page() -> String {
     let doc = Page::builder()
@@ -43,29 +47,13 @@ async fn script() -> impl IntoResponse {
     )
 }
 
-async fn write_entry(body: &str) -> std::io::Result<()> {
-    let now = Local::now();
-
-    let home = std::env::var("HOME")
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::NotFound, e))?;
-
-    let mut directory = PathBuf::from(home);
-    directory.push("YZ");
-    directory.push("data");
-    directory.push("browser");
-    directory.push(now.format("%Y-%m-%d").to_string());
-    fs::create_dir_all(&directory).await?;
-
-    // Using %H-%M to avoid illegal ':' character in filenames
-    let file = directory.join(format!("{}.diary", now.format("%H-%M")));
-
-    let mut diary = fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(file)
-        .await?;
-
-    diary.write_all(format!("{}\n", body.trim()).as_bytes()).await
+async fn write_entry(body: String) -> std::io::Result<()> {
+    tokio::task::spawn_blocking(move || {
+        let lib = Librarian::open("yzd")?;
+        project::diary::add_entry(&lib, &body)
+    })
+    .await
+    .map_err(std::io::Error::other)?
 }
 
 async fn add_diary_entry(headers: HeaderMap, body: String) -> StatusCode {
@@ -76,7 +64,7 @@ async fn add_diary_entry(headers: HeaderMap, body: String) -> StatusCode {
         return StatusCode::FORBIDDEN;
     }
 
-    match write_entry(&body).await {
+    match write_entry(body).await {
         Ok(()) => StatusCode::OK,
         Err(e) => {
             eprintln!("failed to write diary entry: {e}");
@@ -87,6 +75,9 @@ async fn add_diary_entry(headers: HeaderMap, body: String) -> StatusCode {
 
 #[tokio::main]
 async fn main() {
+    // The AI lives here: it gets the whole log on start, then every new event.
+    tokio::task::spawn_blocking(ai::run);
+
     let app = Router::new()
         .route("/", get(index))
         .route("/style.css", get(style))

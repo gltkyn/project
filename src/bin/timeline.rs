@@ -1,6 +1,19 @@
-use std::{io, path::PathBuf};
+// Time view: one view, three scopes — agenda (day), timeline (week), calendar (month).
+// Read-only: it takes blocks from the librarian (block stream). Making blocks is the job of `blocks`.
 
-use chrono::{Datelike, Local, Timelike, Duration, NaiveDate};
+use std::io;
+use std::time::Instant;
+
+use project::librarian::Librarian;
+
+/// The window spans 31 days back and 31 days ahead; "now" sits in the middle.
+const WINDOW: f64 = 62.0 * 24.0;
+const NOW: f64 = WINDOW / 2.0;
+const DAY: f64 = 24.0;
+const WEEK: f64 = 7.0 * 24.0;
+const MONTH: f64 = 30.0 * 24.0;
+
+use chrono::{Datelike, Local, Timelike, Duration};
 use crossterm::{
     event::{self, Event, KeyCode, KeyEventKind, MouseButton, MouseEventKind},
     execute,
@@ -45,7 +58,7 @@ impl TimelineBlock {
 
 struct App {
     running: bool,
-    scroll_start: f64,   // hour at left edge of the visible window (0.0 to 336.0, spanning 2 weeks)
+    scroll_start: f64,   // hour at left edge of the visible window (0.0 to WINDOW, spanning 2 weeks)
     visible_hours: f64,  // number of hours visible in the window
     blocks: Vec<TimelineBlock>,
     selected_block: Option<usize>,
@@ -54,18 +67,20 @@ struct App {
     block_width: u16,
     view_start: f64,
     view_end: f64,
-    add_input: Option<String>,
+    lib: Librarian,
+    last_load: Instant,
     status_message: Option<String>,
 }
 
 impl App {
     fn new() -> io::Result<Self> {
         let now_h = Self::now_hour_offset();
-        let blocks = load_blocks()?;
+        let lib = Librarian::open("timeline")?;
+        let blocks = load_blocks(&lib)?;
 
         Ok(Self {
             running: true,
-            scroll_start: (now_h - 4.0).clamp(0.0, 336.0 - 8.0),
+            scroll_start: (now_h - 4.0).clamp(0.0, WINDOW - 8.0),
             visible_hours: 8.0,
             blocks,
             selected_block: None,
@@ -74,14 +89,22 @@ impl App {
             block_width: 0,
             view_start: 0.0,
             view_end: 0.0,
-            add_input: None,
+            lib,
+            last_load: Instant::now(),
             status_message: None,
         })
     }
 
-    // "Now" is always anchored at the exact middle of the 2-week window (168.0 hours)
+    // "Now" is always anchored at the exact middle of the 2-week window (NOW hours)
     fn now_hour_offset() -> f64 {
-        168.0
+        NOW
+    }
+
+    /// Show `hours` around now.
+    fn set_scope(&mut self, hours: f64) {
+        self.visible_hours = hours;
+        self.scroll_start = (NOW - hours / 2.0).clamp(0.0, WINDOW - hours);
+        self.selected_block = None;
     }
 
     // Move by a small fraction of the visible range; at close zoom this is only a few minutes.
@@ -91,6 +114,13 @@ impl App {
 
     fn run(&mut self, terminal: &mut DefaultTerminal) -> io::Result<()> {
         while self.running {
+            if self.last_load.elapsed().as_secs() >= 2 {
+                self.blocks = load_blocks(&self.lib)?;
+                self.last_load = Instant::now();
+                if self.selected_block.is_some_and(|i| i >= self.blocks.len()) {
+                    self.selected_block = None;
+                }
+            }
             terminal.draw(|frame| self.draw(frame))?;
             self.handle_events()?;
         }
@@ -113,7 +143,14 @@ impl App {
         .split(area);
 
         let now = Local::now();
-        let title_text = format!("Timeline — {} {}", now.format("%B"), now.year());
+        let scope = if self.visible_hours <= DAY {
+            "Agenda"
+        } else if self.visible_hours <= WEEK {
+            "Timeline"
+        } else {
+            "Calendar"
+        };
+        let title_text = format!("{scope} — {} {}   [d] day  [w] week  [m] month  [q] quit", now.format("%B"), now.year());
         let title = Paragraph::new(Line::from(title_text).centered())
             .style(Style::default().fg(Color::Cyan));
         frame.render_widget(title, chunks[0]);
@@ -129,19 +166,14 @@ impl App {
             chunks[7], // live time label
         );
 
-        let (panel_title, panel_text) = if let Some(input) = &self.add_input {
-            (
-                " Add block ",
-                format!("Title, start HH:MM, end HH:MM: {}_", input),
-            )
-        } else if let Some(index) = self.selected_block {
+        let (panel_title, panel_text) = if let Some(index) = self.selected_block {
             if let Some(block) = self.blocks.get(index) {
                 let now = Local::now();
                 let start_time = now + Duration::seconds(
-                    ((block.start_hour - 168.0) * 3600.0) as i64,
+                    ((block.start_hour - NOW) * 3600.0) as i64,
                 );
                 let end_time = now + Duration::seconds(
-                    ((block.end_hour - 168.0) * 3600.0) as i64,
+                    ((block.end_hour - NOW) * 3600.0) as i64,
                 );
                 let duration_minutes = (block.duration() * 60.0).round() as i64;
                 (
@@ -189,7 +221,7 @@ impl App {
             return;
         }
 
-        let max_visible = 336.0; // 2 weeks total
+        let max_visible = WINDOW; // 2 weeks total
         let visible_hours = self.visible_hours.clamp(1.0, max_visible);
         self.visible_hours = visible_hours;
 
@@ -269,7 +301,7 @@ impl App {
         }
 
         // Determine step in minutes for clean clock alignment
-        let step_minutes: i64 = if visible_hours > 168.0 {
+        let step_minutes: i64 = if visible_hours > WEEK {
             1440
         } else if visible_hours > 72.0 {
             720
@@ -291,10 +323,10 @@ impl App {
         let show_minutes = visible_hours <= 6.0;
 
         let now_real = Local::now();
-        let now_h = 168.0;
+        let now_h = NOW;
 
-        let start_time = now_real + Duration::seconds(((start - 168.0) * 3600.0) as i64);
-        let end_time = now_real + Duration::seconds(((end - 168.0) * 3600.0) as i64);
+        let start_time = now_real + Duration::seconds(((start - NOW) * 3600.0) as i64);
+        let end_time = now_real + Duration::seconds(((end - NOW) * 3600.0) as i64);
 
         let total_secs_start = start_time.timestamp();
         let step_secs = step_minutes * 60;
@@ -310,8 +342,8 @@ impl App {
         let mut samples = Vec::new();
         while current_time <= end_time + Duration::seconds(step_secs) {
             let diff_secs = current_time.timestamp() - now_real.timestamp();
-            let h = 168.0 + (diff_secs as f64 / 3600.0);
-            if h >= 0.0 && h <= 336.0 {
+            let h = NOW + (diff_secs as f64 / 3600.0);
+            if h >= 0.0 && h <= WINDOW {
                 let frac = (h - start) / (end - start);
                 let col_in_inner =
                     ((inner_w_u as f64 * frac).round() as u16).min(inner_w_u.saturating_sub(1));
@@ -460,96 +492,18 @@ impl App {
             match event::read()? {
                 Event::Key(key) => {
                     if key.kind == KeyEventKind::Press {
-                        if let Some(mut input) = self.add_input.take() {
-                            match key.code {
-                                KeyCode::Esc => {}
-                                KeyCode::Backspace => { input.pop(); self.add_input = Some(input); }
-                                KeyCode::Enter => {
-                                    let parts: Vec<&str> = input.split(',').map(str::trim).collect();
-                                    if parts.len() == 3 {
-                                        let parse_time = |v: &str| -> Option<f64> {
-                                            let mut it = v.split(':');
-                                            let h: f64 = it.next()?.parse().ok()?;
-                                            let m: f64 = it.next()?.parse::<u32>().ok()? as f64;
-                                            if it.next().is_some() || h >= 24.0 || m >= 60.0 { return None; }
-                                            Some(h + m / 60.0)
-                                        };
-                                        if let (Some(start), Some(end)) = (parse_time(parts[1]), parse_time(parts[2])) {
-                                            let now = Local::now();
-                                            let now_day = now.hour() as f64 + now.minute() as f64 / 60.0;
-                                            let raw_start_offset = start - now_day;
-                                            let mut start_offset = raw_start_offset;
-                                            if start_offset < -12.0 { start_offset += 24.0; }
-                                            let mut end_offset = end - now_day;
-                                            if end_offset < start_offset { end_offset += 24.0; }
-                                            if !parts[0].is_empty() && end_offset > start_offset {
-                                                let candidate_start = 168.0 + start_offset;
-                                                let candidate_end = 168.0 + end_offset;
-                                                let conflict = self.blocks.iter().find(|block| {
-                                                    candidate_start < block.end_hour
-                                                        && block.start_hour < candidate_end
-                                                });
-
-                                                if let Some(block) = conflict {
-                                                    self.status_message = Some(format!(
-                                                        "Time conflict with '{}' — choose another time.",
-                                                        block.title
-                                                    ));
-                                                } else {
-                                                    let today = Local::now().date_naive();
-                                                    let start_date = if raw_start_offset < -12.0 {
-                                                        today + Duration::days(1)
-                                                    } else {
-                                                        today
-                                                    };
-                                                    let start_hour = start;
-                                                    let end_hour = if end < start { end + 24.0 } else { end };
-                                                    let id = self.blocks.iter().map(|b| b.id).max().unwrap_or(0) + 1;
-                                                    let date = start_date.format("%Y-%m-%d").to_string();
-
-                                                    append_block_record(
-                                                        id,
-                                                        &date,
-                                                        start_hour,
-                                                        end_hour,
-                                                        parts[0],
-                                                        false,
-                                                    )?;
-
-                                                    self.blocks.push(TimelineBlock {
-                                                        id,
-                                                        date,
-                                                        done: false,
-                                                        title: parts[0].to_string(),
-                                                        start_hour: candidate_start,
-                                                        end_hour: candidate_end,
-                                                        color: Color::Cyan,
-                                                    });
-                                                    self.status_message = Some("Block added.".to_string());
-                                                }
-                                            } else {
-                                                self.status_message = Some(
-                                                    "Invalid block. Use a valid start and later end time.".to_string(),
-                                                );
-                                            }
-                                        }
-                                    }
-                                }
-                                KeyCode::Char(c) => { input.push(c); self.add_input = Some(input); }
-                                _ => { self.add_input = Some(input); }
-                            }
-                            return Ok(());
-                        }
                         match key.code {
                             KeyCode::Char('q') | KeyCode::Esc => self.running = false,
-                            KeyCode::Char('a') => { self.add_input = Some(String::new()); self.status_message = None; self.selected_block = None; },
+                            KeyCode::Char('d') => self.set_scope(DAY),
+                            KeyCode::Char('w') => self.set_scope(WEEK),
+                            KeyCode::Char('m') => self.set_scope(MONTH),
                             KeyCode::Left | KeyCode::Char('h') => {
                                 let step = self.horizontal_scroll_step();
                                 self.scroll_start = (self.scroll_start - step).max(0.0);
                             }
                             KeyCode::Right | KeyCode::Char('l') => {
                                 let step = self.horizontal_scroll_step();
-                                let max = (336.0 - self.visible_hours).max(0.0);
+                                let max = (WINDOW - self.visible_hours).max(0.0);
                                 self.scroll_start = (self.scroll_start + step).min(max);
                             }
                             _ => {}
@@ -579,25 +533,25 @@ impl App {
                             }
                         }
                         MouseEventKind::ScrollUp => {
-                            self.visible_hours = (self.visible_hours - 4.0).max(1.0);
+                            self.visible_hours = (self.visible_hours / 1.25).max(1.0);
                             self.scroll_start = center - self.visible_hours / 2.0;
-                            let max_start = (336.0 - self.visible_hours).max(0.0);
+                            let max_start = (WINDOW - self.visible_hours).max(0.0);
                             self.scroll_start = self.scroll_start.clamp(0.0, max_start);
                         }
                         MouseEventKind::ScrollDown => {
-                            self.visible_hours = (self.visible_hours + 4.0).min(336.0);
+                            self.visible_hours = (self.visible_hours * 1.25).min(WINDOW);
                             self.scroll_start = center - self.visible_hours / 2.0;
-                            let max_start = (336.0 - self.visible_hours).max(0.0);
+                            let max_start = (WINDOW - self.visible_hours).max(0.0);
                             self.scroll_start = self.scroll_start.clamp(0.0, max_start);
                         }
                         MouseEventKind::ScrollLeft => {
                             let step = self.horizontal_scroll_step();
-                            let max_start = (336.0 - self.visible_hours).max(0.0);
+                            let max_start = (WINDOW - self.visible_hours).max(0.0);
                             self.scroll_start = (self.scroll_start - step).clamp(0.0, max_start);
                         }
                         MouseEventKind::ScrollRight => {
                             let step = self.horizontal_scroll_step();
-                            let max_start = (336.0 - self.visible_hours).max(0.0);
+                            let max_start = (WINDOW - self.visible_hours).max(0.0);
                             self.scroll_start = (self.scroll_start + step).min(max_start);
                         }
                         _ => {}
@@ -611,100 +565,27 @@ impl App {
 }
 
 
-fn blocks_path() -> io::Result<PathBuf> {
-    let home = std::env::var_os("HOME")
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "HOME is not set"))?;
-    Ok(PathBuf::from(home).join("YZ/data/blocks.json"))
-}
-
-fn load_blocks() -> io::Result<Vec<TimelineBlock>> {
-    let path = blocks_path()?;
-    let contents = match std::fs::read_to_string(path) {
-        Ok(contents) => contents,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(error),
-    };
-
+/// Ask the librarian for blocks and place them relative to now.
+fn load_blocks(lib: &Librarian) -> io::Result<Vec<TimelineBlock>> {
     let now = Local::now();
     let today = now.date_naive();
-    let now_hour = now.hour() as f64
-        + now.minute() as f64 / 60.0
-        + now.second() as f64 / 3600.0;
+    let now_hour = now.hour() as f64 + now.minute() as f64 / 60.0 + now.second() as f64 / 3600.0;
 
-    let mut blocks = Vec::new();
-    for (line_number, line) in contents.lines().enumerate() {
-        if line.trim().is_empty() {
-            continue;
-        }
-
-        let value: serde_json::Value = serde_json::from_str(line).map_err(|error| {
-            io::Error::new(
-                io::ErrorKind::InvalidData,
-                format!("invalid JSON on blocks.json line {}: {error}", line_number + 1),
-            )
-        })?;
-
-        let id = value["id"].as_u64().unwrap_or(0);
-        let date = value["date"].as_str().unwrap_or("").to_string();
-        let title = value["title"].as_str().unwrap_or("").to_string();
-        let start = value["start_hour"].as_f64().unwrap_or(0.0);
-        let end = value["end_hour"].as_f64().unwrap_or(start);
-        let done = value["done"].as_bool().unwrap_or(false);
-
-        let block_date = NaiveDate::parse_from_str(&date, "%Y-%m-%d").map_err(|error| {
-            io::Error::new(
-                io::ErrorKind::InvalidData,
-                format!("invalid date on blocks.json line {}: {error}", line_number + 1),
-            )
-        })?;
-        let day_offset = (block_date - today).num_days() as f64;
-        let relative_start = 168.0 + day_offset * 24.0 + start - now_hour;
-        let relative_end = 168.0 + day_offset * 24.0 + end - now_hour;
-
-        blocks.push(TimelineBlock {
-            id,
-            date,
-            done,
-            title,
-            start_hour: relative_start,
-            end_hour: relative_end,
-            color: if done { Color::DarkGray } else { Color::Cyan },
+    let mut out = Vec::new();
+    for b in project::block::all(lib)? {
+        let Some(day) = b.day() else { continue };
+        let offset = (day - today).num_days() as f64 * 24.0 - now_hour;
+        out.push(TimelineBlock {
+            id: b.id,
+            date: b.date,
+            done: b.done,
+            title: b.title,
+            start_hour: NOW + offset + b.start_hour,
+            end_hour: NOW + offset + b.end_hour,
+            color: if b.done { Color::DarkGray } else { Color::Cyan },
         });
     }
-
-    Ok(blocks)
-}
-
-fn append_block_record(
-    id: u64,
-    date: &str,
-    start_hour: f64,
-    end_hour: f64,
-    title: &str,
-    done: bool,
-) -> io::Result<()> {
-    use std::io::Write;
-
-    let path = blocks_path()?;
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-
-    let record = serde_json::json!({
-        "id": id,
-        "date": date,
-        "start_hour": start_hour,
-        "end_hour": end_hour,
-        "title": title,
-        "done": done,
-    });
-
-    let mut file = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)?;
-    writeln!(file, "{}", record)?;
-    Ok(())
+    Ok(out)
 }
 
 fn main() -> io::Result<()> {
