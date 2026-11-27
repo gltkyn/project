@@ -11,8 +11,8 @@ name = "todo"
 path = "src/bin/todo.rs"
 
 [[bin]]
-name = "diary"
-path = "src/bin/diary.rs"
+name = "blocks"
+path = "src/bin/blocks.rs"
 
 [[bin]]
 name = "timeline"
