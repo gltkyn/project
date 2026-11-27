@@ -1,19 +1,17 @@
 // blocks: takes todos and boxes them inside time, so they sit on the timeline.
 //
-// Reads  ~/YZ/data/todos.json
-// Writes ~/YZ/data/blocks.json (same JSON-lines format timeline reads,
-//        plus a "todo_id" field linking the block back to its todo)
+// Asks the librarian for the "todos" shelf and files blocks on the "blocks"
+// shelf (same JSON-lines format timeline reads, plus a "todo_id" field
+// linking the block back to its todo).
 
 use chrono::{Duration, Local, NaiveDate};
 use serde::Deserialize;
+use project::librarian::Librarian;
 use serde_json::{Value, json};
 use std::env;
-use std::fs;
-use std::io::Write;
-use std::path::PathBuf;
 use std::process;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 struct TodoFile {
     items: Vec<TodoItem>,
 }
@@ -89,16 +87,7 @@ fn add(args: &[String]) {
         "todo_id": todo.id,
     });
 
-    let path = blocks_path();
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).unwrap_or_else(|e| fail(&e.to_string()));
-    }
-    let mut file = fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&path)
-        .unwrap_or_else(|e| fail(&e.to_string()));
-    writeln!(file, "{record}").unwrap_or_else(|e| fail(&e.to_string()));
+    library().add_record("blocks", &record).unwrap_or_else(|e| fail(&e.to_string()));
 
     println!(
         "Block {id}: {} on {date_str} {}–{}",
@@ -150,43 +139,26 @@ fn remove(id: Option<&String>) {
     if kept.len() == before {
         fail(&format!("no block with id {id}"));
     }
-    let body: String = kept.iter().map(|r| format!("{r}\n")).collect();
-    fs::write(blocks_path(), body).unwrap_or_else(|e| fail(&e.to_string()));
+    library().replace_records("blocks", &kept).unwrap_or_else(|e| fail(&e.to_string()));
     println!("Removed block {id}.");
 }
 
 // ---------- data ----------
 
-fn data_dir() -> PathBuf {
-    let home = env::var_os("HOME").unwrap_or_else(|| fail("HOME is not set"));
-    PathBuf::from(home).join("YZ/data")
-}
-
-fn blocks_path() -> PathBuf {
-    data_dir().join("blocks.json")
+fn library() -> Librarian {
+    Librarian::open().unwrap_or_else(|e| fail(&e.to_string()))
 }
 
 fn load_todos() -> Vec<TodoItem> {
-    let path = data_dir().join("todos.json");
-    let text = fs::read_to_string(&path).unwrap_or_else(|_| fail("no todos.json yet — add a todo first"));
-    serde_json::from_str::<TodoFile>(&text)
-        .unwrap_or_else(|e| fail(&format!("invalid todos.json: {e}")))
-        .items
+    let file: TodoFile = library().get("todos").unwrap_or_else(|e| fail(&e.to_string()));
+    if file.items.is_empty() {
+        fail("no todos yet — add a todo first");
+    }
+    file.items
 }
 
 fn load_records() -> Vec<Value> {
-    match fs::read_to_string(blocks_path()) {
-        Ok(text) => text
-            .lines()
-            .filter(|l| !l.trim().is_empty())
-            .enumerate()
-            .map(|(i, l)| {
-                serde_json::from_str(l)
-                    .unwrap_or_else(|e| fail(&format!("invalid blocks.json line {}: {e}", i + 1)))
-            })
-            .collect(),
-        Err(_) => Vec::new(),
-    }
+    library().records("blocks").unwrap_or_else(|e| fail(&e.to_string()))
 }
 
 // ---------- parsing ----------
