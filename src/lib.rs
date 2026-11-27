@@ -371,20 +371,130 @@ pub mod diary {
     }
 }
 
-/// What the AI writes back. Shelf: "suggestions". The user accepts or rejects; the AI never applies.
+/// What the AI writes back. Shelf: "suggestions" (one per line).
+/// The AI only suggests; a suggestion is applied only when the user accepts it.
 pub mod suggestion {
-    use crate::librarian::Librarian;
-    use serde_json::{Value, json};
+    use crate::block;
+    use crate::librarian::{Librarian, not_found};
+    use chrono::{Local, NaiveDate};
+    use serde::{Deserialize, Serialize};
+    use serde_json::json;
     use std::io;
 
-    pub fn add(lib: &Librarian, suggestion: Value) -> io::Result<()> {
-        let record = json!({ "time": chrono::Local::now().to_rfc3339(), "suggestion": suggestion });
-        lib.add_record("suggestions", &record)?;
-        lib.log("ai.suggest", suggestion)
+    pub const PENDING: &str = "pending";
+    pub const ACCEPTED: &str = "accepted";
+    pub const REJECTED: &str = "rejected";
+
+    /// What happens if the user says yes.
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    #[serde(tag = "kind", rename_all = "snake_case")]
+    pub enum Action {
+        /// Box a todo into time (becomes a block).
+        PlaceTodo { todo_id: String, date: String, start_hour: f64, end_hour: f64 },
+        /// Just a message, nothing to apply.
+        Message,
     }
 
-    pub fn all(lib: &Librarian) -> io::Result<Vec<Value>> {
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    pub struct Suggestion {
+        pub id: u64,
+        pub time: String,
+        pub status: String,
+        pub message: String,
+        pub action: Action,
+    }
+
+    pub fn add(lib: &Librarian, message: &str, action: Action) -> io::Result<Suggestion> {
+        let all = all(lib)?;
+        let s = Suggestion {
+            id: all.iter().map(|s| s.id).max().unwrap_or(0) + 1,
+            time: Local::now().to_rfc3339(),
+            status: PENDING.to_string(),
+            message: message.to_string(),
+            action,
+        };
+        lib.add_record("suggestions", &s)?;
+        lib.log("ai.suggest", json!(s))?;
+        Ok(s)
+    }
+
+    pub fn all(lib: &Librarian) -> io::Result<Vec<Suggestion>> {
         lib.records("suggestions")
+    }
+
+    pub fn pending(lib: &Librarian) -> io::Result<Vec<Suggestion>> {
+        Ok(all(lib)?.into_iter().filter(|s| s.status == PENDING).collect())
+    }
+
+    /// The user said yes: apply the action, then mark it accepted.
+    pub fn accept(lib: &Librarian, id: u64) -> io::Result<Suggestion> {
+        let s = get_pending(lib, id)?;
+        if let Action::PlaceTodo { todo_id, date, start_hour, end_hour } = &s.action {
+            let day = NaiveDate::parse_from_str(date, "%Y-%m-%d")
+                .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+            block::from_todo(lib, todo_id, day, *start_hour, *end_hour)?;
+        }
+        set_status(lib, id, ACCEPTED, "suggestion.accept")
+    }
+
+    /// The user said no. Logged, so the AI can learn from it.
+    pub fn reject(lib: &Librarian, id: u64) -> io::Result<Suggestion> {
+        get_pending(lib, id)?;
+        set_status(lib, id, REJECTED, "suggestion.reject")
+    }
+
+    fn get_pending(lib: &Librarian, id: u64) -> io::Result<Suggestion> {
+        let s = all(lib)?
+            .into_iter()
+            .find(|s| s.id == id)
+            .ok_or_else(|| not_found(format!("no suggestion with id {id}")))?;
+        if s.status != PENDING {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("suggestion {id} is already {}", s.status)));
+        }
+        Ok(s)
+    }
+
+    fn set_status(lib: &Librarian, id: u64, status: &str, action: &str) -> io::Result<Suggestion> {
+        let mut all = all(lib)?;
+        let s = all.iter_mut().find(|s| s.id == id).ok_or_else(|| not_found(format!("no suggestion with id {id}")))?;
+        s.status = status.to_string();
+        let s = s.clone();
+        lib.replace_records("suggestions", &all)?;
+        lib.log(action, json!({ "id": id, "message": s.message }))?;
+        Ok(s)
+    }
+}
+
+/// Shows suggestions to the user as desktop notifications (notify-send → dunst)
+/// with Accept / Reject buttons.
+pub mod notification {
+    use crate::librarian::Librarian;
+    use crate::suggestion::{self, Suggestion};
+    use serde_json::json;
+    use std::process::Command;
+
+    /// Show one suggestion and wait for the answer. Blocks: call it from its own thread.
+    /// Dismissing the notification leaves the suggestion pending (see `notify list`).
+    pub fn ask(lib: &Librarian, s: &Suggestion) {
+        let _ = lib.log("notification.shown", json!({ "suggestion": s.id }));
+        let output = Command::new("notify-send")
+            .args(["--app-name=yz", "-A", "accept=Accept", "-A", "reject=Reject"])
+            .arg(format!("Suggestion #{}", s.id))
+            .arg(&s.message)
+            .output();
+        let answer = match output {
+            Ok(out) => String::from_utf8_lossy(&out.stdout).trim().to_string(),
+            Err(e) => return eprintln!("[notification] notify-send failed: {e}"),
+        };
+        let result = match answer.as_str() {
+            "accept" => suggestion::accept(lib, s.id).map(|_| ()),
+            "reject" => suggestion::reject(lib, s.id).map(|_| ()),
+            _ => Ok(()),
+        };
+        if let Err(e) = result {
+            eprintln!("[notification] suggestion {}: {e}", s.id);
+            let _ = Command::new("notify-send").args(["--app-name=yz", "Could not apply suggestion"]).arg(e.to_string()).status();
+        }
     }
 }
 

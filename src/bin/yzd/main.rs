@@ -2,9 +2,11 @@
 
 // yzd: the daemon. Always running. It hosts
 //   - the diary inputter (browser page on localhost:3000)
-//   - the AI, which is sent every event from the librarian's log.
+//   - the AI, which is sent every event from the librarian's log
+//   - the notifier, which shows the AI's suggestions to you.
 
 mod ai;
+mod notifier;
 
 use project::librarian::Librarian;
 
@@ -77,6 +79,7 @@ async fn add_diary_entry(headers: HeaderMap, body: String) -> StatusCode {
 async fn main() {
     // The AI lives here: it gets the whole log on start, then every new event.
     tokio::task::spawn_blocking(ai::run);
+    tokio::task::spawn_blocking(notifier::run);
 
     let app = Router::new()
         .route("/", get(index))
