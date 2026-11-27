@@ -31,6 +31,10 @@ It
 
 ---
 
+blocks.rs should take info(todos) from todo.rs and produce blocks(a data type) The timeline( and agenda and calendar. They all the same thing with different timescope.) takes blocks inside. Ai know everything. The yzd is a deamon. Ai lives there. Yzd also hosts a diary inputter. Librarian is the file/data manager. 
+
+---
+
 - **Todo lists are scary.** Most of them show every todo at once. 
 Make the ai add them to timeline as suggestions
 

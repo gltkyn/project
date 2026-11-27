@@ -375,6 +375,7 @@ pub mod diary {
 /// The AI only suggests; a suggestion is applied only when the user accepts it.
 pub mod suggestion {
     use crate::block;
+    use crate::todo;
     use crate::librarian::{Librarian, not_found};
     use chrono::{Local, NaiveDate};
     use serde::{Deserialize, Serialize};
@@ -391,18 +392,19 @@ pub mod suggestion {
     pub enum Action {
         /// Box a todo into time (becomes a block).
         PlaceTodo { todo_id: String, date: String, start_hour: f64, end_hour: f64 },
+        /// Create a new todo. Used by diary interpretation.
+        CreateTodo { text: String, info: String },
         /// Just a message, nothing to apply.
         Message,
     }
-
-    #[derive(Serialize, Deserialize, Debug, Clone)]
-    pub struct Suggestion {
-        pub id: u64,
-        pub time: String,
-        pub status: String,
-        pub message: String,
-        pub action: Action,
-    }
+        #[derive(Serialize, Deserialize, Debug, Clone)]
+        pub struct Suggestion {
+            pub id: u64,
+            pub time: String,
+            pub status: String,
+            pub message: String,
+            pub action: Action,
+        }
 
     pub fn add(lib: &Librarian, message: &str, action: Action) -> io::Result<Suggestion> {
         let all = all(lib)?;
@@ -429,13 +431,20 @@ pub mod suggestion {
     /// The user said yes: apply the action, then mark it accepted.
     pub fn accept(lib: &Librarian, id: u64) -> io::Result<Suggestion> {
         let s = get_pending(lib, id)?;
-        if let Action::PlaceTodo { todo_id, date, start_hour, end_hour } = &s.action {
-            let day = NaiveDate::parse_from_str(date, "%Y-%m-%d")
-                .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-            block::from_todo(lib, todo_id, day, *start_hour, *end_hour)?;
+        match &s.action {
+            Action::PlaceTodo { todo_id, date, start_hour, end_hour } => {
+                let day = NaiveDate::parse_from_str(date, "%Y-%m-%d")
+                    .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+                block::from_todo(lib, todo_id, day, *start_hour, *end_hour)?;
+            }
+            Action::CreateTodo { text, info } => {
+                todo::add(lib, text, info)?;
+            }
+            Action::Message => {}
         }
         set_status(lib, id, ACCEPTED, "suggestion.accept")
     }
+
 
     /// The user said no. Logged, so the AI can learn from it.
     pub fn reject(lib: &Librarian, id: u64) -> io::Result<Suggestion> {
@@ -516,5 +525,124 @@ pub mod events {
     /// Events after the first `seen` ones. Keep the count to read only what's new.
     pub fn since(lib: &Librarian, seen: usize) -> io::Result<Vec<Event>> {
         Ok(lib.records::<Event>("events")?.into_iter().skip(seen).collect())
+    }
+}
+
+
+/// The personal dictionary the AI uses to interpret diary entries.
+/// Shelf: "dictionary" (one document). The AI reads it; it never writes it.
+pub mod dictionary {
+    use crate::librarian::{Librarian, not_found};
+    use serde::{Deserialize, Serialize};
+    use serde_json::json;
+    use std::io;
+
+    pub const SHELF: &str = "dictionary";
+
+    #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+    #[serde(rename_all = "snake_case")]
+    pub enum Kind {
+        /// Whole-fragment match: "gym" → "go to the gym".
+        Expand,
+        /// Skip fragments matching this trigger.
+        Ignore,
+        /// Force-extract this exact title, even if short.
+        Pin,
+    }
+
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    pub struct Entry {
+        pub id: u64,
+        pub kind: Kind,
+        /// Case-insensitive whole-fragment trigger.
+        pub trigger: String,
+        /// Used only for `Expand`.
+        #[serde(default)]
+        pub expansion: String,
+        /// Accept the resulting suggestion without asking.
+        #[serde(default)]
+        pub auto_accept: bool,
+    }
+
+    #[derive(Serialize, Deserialize, Debug, Clone, Default)]
+    pub struct Dictionary {
+        pub version: u32,
+        pub entries: Vec<Entry>,
+    }
+
+    impl Dictionary {
+        pub fn all(lib: &Librarian) -> io::Result<Vec<Entry>> {
+            Ok(lib.get::<Dictionary>(SHELF)?.entries)
+        }
+
+        pub fn add(lib: &Librarian, mut entry: Entry) -> io::Result<Entry> {
+            let mut file: Dictionary = lib.get(SHELF)?;
+            if file.entries.iter().any(|e| {
+                e.kind == entry.kind && e.trigger.to_lowercase() == entry.trigger.to_lowercase()
+            }) {
+                return Err(io::Error::new(
+                    io::ErrorKind::AlreadyExists,
+                    format!("{:?} entry already exists for {:?}", entry.kind, entry.trigger),
+                ));
+            }
+            file.version = file.version.max(1);
+            entry.id = file.entries.iter().map(|e| e.id).max().unwrap_or(0) + 1;
+            file.entries.push(entry.clone());
+            lib.put(SHELF, &file)?;
+            lib.log("dict.add", json!(entry))?;
+            Ok(entry)
+        }
+
+        pub fn remove(lib: &Librarian, id: u64) -> io::Result<Entry> {
+            let mut file: Dictionary = lib.get(SHELF)?;
+            let pos = file.entries.iter().position(|e| e.id == id)
+                .ok_or_else(|| not_found(format!("no dictionary entry with id {id}")))?;
+            let removed = file.entries.remove(pos);
+            lib.put(SHELF, &file)?;
+            lib.log("dict.remove", json!(removed))?;
+            Ok(removed)
+        }
+
+        pub fn update(lib: &Librarian, entry: Entry) -> io::Result<Entry> {
+            let mut file: Dictionary = lib.get(SHELF)?;
+            let slot = file.entries.iter_mut().find(|e| e.id == entry.id)
+                .ok_or_else(|| not_found(format!("no dictionary entry with id {}", entry.id)))?;
+            *slot = entry.clone();
+            lib.put(SHELF, &file)?;
+            lib.log("dict.update", json!(entry))?;
+            Ok(entry)
+        }
+
+        /// Apply the dictionary to one diary fragment.
+        ///
+        /// Returns `Some((resolved_text, auto_accept))` or `None` if the
+        /// fragment should be dropped. Order: Pin → Ignore → Expand → raw.
+        pub fn resolve(entries: &[Entry], fragment: &str) -> Option<(String, bool)> {
+            let frag = fragment.trim();
+            if frag.is_empty() {
+                return None;
+            }
+            let lower = frag.to_lowercase();
+
+            if let Some(e) = entries.iter().find(|e| {
+                e.kind == Kind::Pin && e.trigger.to_lowercase() == lower
+            }) {
+                return Some((e.trigger.clone(), e.auto_accept));
+            }
+            if entries.iter().any(|e| {
+                e.kind == Kind::Ignore && e.trigger.to_lowercase() == lower
+            }) {
+                return None;
+            }
+            if let Some(e) = entries.iter().find(|e| {
+                e.kind == Kind::Expand && e.trigger.to_lowercase() == lower
+            }) {
+                return Some((e.expansion.clone(), e.auto_accept));
+            }
+            if frag.chars().count() < 3 {
+                return None;
+            }
+            Some((frag.to_string(), false))
+        }
     }
 }
