@@ -1,6 +1,6 @@
 // dict: manage the personal dictionary the AI uses to interpret diary entries.
 
-use project::dictionary::{self, Dictionary, Entry, Kind};
+use project::dictionary::{Dictionary, Entry, Kind};
 use project::librarian::Librarian;
 use std::env;
 use std::process;

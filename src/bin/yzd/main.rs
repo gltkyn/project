@@ -2,10 +2,12 @@
 
 // yzd: the daemon. Always running. It hosts
 //   - the diary inputter (browser page on localhost:3000)
+//   - the librarian (the data server for the other bins)
 //   - the AI, which is sent every event from the librarian's log
 //   - the notifier, which shows the AI's suggestions to you.
 
 mod ai;
+mod librarian;
 mod notifier;
 
 use project::librarian::Librarian;
@@ -77,7 +79,9 @@ async fn add_diary_entry(headers: HeaderMap, body: String) -> StatusCode {
 
 #[tokio::main]
 async fn main() {
-    // The AI lives here: it gets the whole log on start, then every new event.
+    // Start the background daemons. 
+    // These lines MUST be inside the main() function, not at the top of the file!
+    tokio::task::spawn_blocking(crate::librarian::run);
     tokio::task::spawn_blocking(ai::run);
     tokio::task::spawn_blocking(notifier::run);
 

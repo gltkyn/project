@@ -1,165 +1,154 @@
 //! Shared core of the life manager.
 //!
-//! - `librarian` owns ~/YZ/data. Only it touches files.
+//! - `librarian` is the client that talks to the `yzd` daemon over a Unix socket.
 //! - `todo`, `block`, `diary`, `suggestion` are the data streams. Every write
 //!   goes through the librarian and is written to the event log.
 //! - `events` lets the AI read the log of everything that happened.
-//!
-//! Stream:  todo ──todos──▶ librarian ──todos──▶ blocks ──blocks──▶ librarian ──blocks──▶ time view
-//!                                   └──────── event log ────────▶ AI (in yzd)
+
+use serde::{Deserialize, Serialize};
+
+pub mod protocol {
+    use super::{Deserialize, Serialize};
+
+    #[derive(Serialize, Deserialize, Debug)]
+    pub enum Request {
+        Get(String),
+        Records(String),
+        Put(String, serde_json::Value),
+        AddRecord(String, serde_json::Value),
+        ReplaceRecords(String, Vec<serde_json::Value>),
+        AppendNote(String, String, String),
+        ReadNote(String, String),
+        ListNotes(String),
+        Log(String, serde_json::Value),
+    }
+
+    #[derive(Serialize, Deserialize, Debug)]
+    pub enum Response {
+        Ok(serde_json::Value),
+        Err(String),
+    }
+}
 
 pub mod librarian {
-    use chrono::Local;
+    use super::protocol::{Request, Response};
     use serde::{Serialize, de::DeserializeOwned};
-    use serde_json::{Value, json};
-    use std::fs;
-    use std::io::{self, Write};
-    use std::path::{Component, Path, PathBuf};
+    use serde_json::Value;
+    use std::io::{self, BufRead, BufReader, Write};
+    use std::os::unix::net::UnixStream;
+    use std::path::PathBuf;
 
     #[derive(Clone)]
     pub struct Librarian {
-        root: PathBuf,
-        module: String,
+        socket_path: PathBuf,
     }
 
     impl Librarian {
-        /// Open the library at ~/YZ/data. `module` is who is asking ("todo", "yzd", ...);
-        /// it is stamped on every event this module causes.
-        pub fn open(module: &str) -> io::Result<Self> {
+        /// Connects to the librarian daemon (running inside yzd). 
+        /// If the daemon is not running, it spawns yzd automatically.
+        pub fn open(_module: &str) -> io::Result<Self> {
             let home = std::env::var_os("HOME")
                 .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "HOME is not set"))?;
-            Self::at(PathBuf::from(home).join("YZ/data"), module)
+            let root = PathBuf::from(home).join("YZ/data");
+            std::fs::create_dir_all(&root)?;
+            let socket_path = root.join("librarian.sock");
+
+            if !socket_path.exists() {
+                // Auto-spawn yzd if it is not running
+                let exe = std::env::current_exe().unwrap_or_default();
+                let dir = exe.parent().unwrap_or(std::path::Path::new("."));
+                let yzd_bin = dir.join("yzd");
+                
+                if yzd_bin.exists() {
+                    let _ = std::process::Command::new(yzd_bin)
+                        .stdin(std::process::Stdio::null())
+                        .stdout(std::process::Stdio::null())
+                        .stderr(std::process::Stdio::null())
+                        .spawn();
+                }
+                
+                // Wait for the socket to appear (up to 5 seconds)
+                for _ in 0..50 {
+                    if socket_path.exists() { break; }
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                }
+            }
+
+            Ok(Self { socket_path })
         }
 
-        pub fn at(root: PathBuf, module: &str) -> io::Result<Self> {
-            fs::create_dir_all(&root)?;
-            Ok(Self { root, module: module.to_string() })
-        }
+        fn request(&self, req: Request) -> io::Result<Value> {
+            let mut stream = UnixStream::connect(&self.socket_path)?;
+            let mut payload = serde_json::to_string(&req).unwrap();
+            payload.push('\n');
+            stream.write_all(payload.as_bytes())?;
 
-        // ---------- reading (public: anyone may ask) ----------
+            let mut reader = BufReader::new(stream);
+            let mut line = String::new();
+            reader.read_line(&mut line)?;
 
-        /// A whole document. Missing → T::default().
-        pub fn get<T: DeserializeOwned + Default>(&self, shelf: &str) -> io::Result<T> {
-            match fs::read_to_string(self.file(shelf)?) {
-                Ok(text) => serde_json::from_str(&text).map_err(|e| bad(shelf, e)),
-                Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(T::default()),
-                Err(e) => Err(e),
+            let res: Response = serde_json::from_str(&line)
+                .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+            
+            match res {
+                Response::Ok(v) => Ok(v),
+                Response::Err(e) => Err(io::Error::new(io::ErrorKind::Other, e)),
             }
         }
 
-        /// Every record on a line-per-record shelf. Missing → empty.
+        pub fn get<T: DeserializeOwned + Default>(&self, shelf: &str) -> io::Result<T> {
+            let v = self.request(Request::Get(shelf.to_string()))?;
+            if v.is_null() {
+                Ok(T::default())
+            } else {
+                serde_json::from_value(v).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+            }
+        }
+
         pub fn records<T: DeserializeOwned>(&self, shelf: &str) -> io::Result<Vec<T>> {
-            let text = match fs::read_to_string(self.file(shelf)?) {
-                Ok(text) => text,
-                Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-                Err(e) => return Err(e),
-            };
-            text.lines()
-                .enumerate()
-                .filter(|(_, l)| !l.trim().is_empty())
-                .map(|(i, l)| serde_json::from_str(l).map_err(|e| bad(&format!("{shelf} line {}", i + 1), e)))
-                .collect()
+            let v = self.request(Request::Records(shelf.to_string()))?;
+            serde_json::from_value(v).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+        }
+
+        pub fn put<T: Serialize>(&self, shelf: &str, value: &T) -> io::Result<()> {
+            let v = serde_json::to_value(value).unwrap();
+            self.request(Request::Put(shelf.to_string(), v))?;
+            Ok(())
+        }
+
+        pub fn add_record<T: Serialize>(&self, shelf: &str, record: &T) -> io::Result<()> {
+            let v = serde_json::to_value(record).unwrap();
+            self.request(Request::AddRecord(shelf.to_string(), v))?;
+            Ok(())
+        }
+
+        pub fn replace_records<T: Serialize>(&self, shelf: &str, records: &[T]) -> io::Result<()> {
+            // FIXED: Map the slice to a Vec<Value> instead of a single Value::Array
+            let v: Vec<Value> = records.iter().map(|r| serde_json::to_value(r).unwrap()).collect();
+            self.request(Request::ReplaceRecords(shelf.to_string(), v))?;
+            Ok(())
         }
 
         pub fn read_note(&self, folder: &str, name: &str) -> io::Result<String> {
-            fs::read_to_string(self.path(folder)?.join(checked_name(name)?))
+            let v = self.request(Request::ReadNote(folder.to_string(), name.to_string()))?;
+            serde_json::from_value(v).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
         }
 
         pub fn list_notes(&self, folder: &str) -> io::Result<Vec<String>> {
-            let dir = match fs::read_dir(self.path(folder)?) {
-                Ok(d) => d,
-                Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-                Err(e) => return Err(e),
-            };
-            let mut names: Vec<String> = dir
-                .filter_map(|e| e.ok())
-                .filter(|e| e.path().is_file())
-                .filter_map(|e| e.file_name().into_string().ok())
-                .collect();
-            names.sort();
-            Ok(names)
+            let v = self.request(Request::ListNotes(folder.to_string()))?;
+            serde_json::from_value(v).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
         }
 
-        // ---------- writing (crate-only: modules must use the streams) ----------
-
-        pub(crate) fn put<T: Serialize>(&self, shelf: &str, value: &T) -> io::Result<()> {
-            let text = serde_json::to_string_pretty(value).map_err(|e| bad(shelf, e))?;
-            write_atomic(&self.file(shelf)?, text.as_bytes())
+        pub fn append_note(&self, folder: &str, name: &str, text: &str) -> io::Result<()> {
+            self.request(Request::AppendNote(folder.to_string(), name.to_string(), text.to_string()))?;
+            Ok(())
         }
 
-        pub(crate) fn add_record<T: Serialize>(&self, shelf: &str, record: &T) -> io::Result<()> {
-            let line = serde_json::to_string(record).map_err(|e| bad(shelf, e))?;
-            append_line(&self.file(shelf)?, &line)
+        /// Write one event to the log. The daemon stamps the caller's name (module) based on PID.
+        pub fn log(&self, action: &str, data: Value) -> io::Result<()> {
+            self.request(Request::Log(action.to_string(), data))?;
+            Ok(())
         }
-
-        pub(crate) fn replace_records<T: Serialize>(&self, shelf: &str, records: &[T]) -> io::Result<()> {
-            let mut text = String::new();
-            for r in records {
-                text.push_str(&serde_json::to_string(r).map_err(|e| bad(shelf, e))?);
-                text.push('\n');
-            }
-            write_atomic(&self.file(shelf)?, text.as_bytes())
-        }
-
-        pub(crate) fn append_note(&self, folder: &str, name: &str, text: &str) -> io::Result<()> {
-            let dir = self.path(folder)?;
-            fs::create_dir_all(&dir)?;
-            append_line(&dir.join(checked_name(name)?), text)
-        }
-
-        /// Write one event to the log. Called by every stream write.
-        pub(crate) fn log(&self, action: &str, data: Value) -> io::Result<()> {
-            let event = json!({
-                "time": Local::now().to_rfc3339(),
-                "module": self.module,
-                "action": action,
-                "data": data,
-            });
-            append_line(&self.file("events")?, &event.to_string())
-        }
-
-        // ---------- paths ----------
-
-        fn file(&self, shelf: &str) -> io::Result<PathBuf> {
-            let mut p = self.path(shelf)?;
-            p.set_extension("json");
-            if let Some(parent) = p.parent() {
-                fs::create_dir_all(parent)?;
-            }
-            Ok(p)
-        }
-
-        /// Shelf names may contain '/' but can never leave the library.
-        fn path(&self, shelf: &str) -> io::Result<PathBuf> {
-            let rel = Path::new(shelf);
-            if shelf.is_empty() || !rel.components().all(|c| matches!(c, Component::Normal(_))) {
-                return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("bad shelf name: {shelf}")));
-            }
-            Ok(self.root.join(rel))
-        }
-    }
-
-    fn checked_name(name: &str) -> io::Result<&str> {
-        if name.is_empty() || name.contains('/') || name == "." || name == ".." {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("bad note name: {name}")));
-        }
-        Ok(name)
-    }
-
-    fn append_line(path: &Path, line: &str) -> io::Result<()> {
-        let mut f = fs::OpenOptions::new().create(true).append(true).open(path)?;
-        writeln!(f, "{line}")
-    }
-
-    /// Temp file + rename: a crash never leaves half a file.
-    fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
-        let tmp = path.with_extension("tmp");
-        fs::write(&tmp, bytes)?;
-        fs::rename(tmp, path)
-    }
-
-    pub(crate) fn bad(what: &str, e: serde_json::Error) -> io::Error {
-        io::Error::new(io::ErrorKind::InvalidData, format!("invalid data in {what}: {e}"))
     }
 
     pub(crate) fn not_found(what: String) -> io::Error {
@@ -397,14 +386,15 @@ pub mod suggestion {
         /// Just a message, nothing to apply.
         Message,
     }
-        #[derive(Serialize, Deserialize, Debug, Clone)]
-        pub struct Suggestion {
-            pub id: u64,
-            pub time: String,
-            pub status: String,
-            pub message: String,
-            pub action: Action,
-        }
+
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    pub struct Suggestion {
+        pub id: u64,
+        pub time: String,
+        pub status: String,
+        pub message: String,
+        pub action: Action,
+    }
 
     pub fn add(lib: &Librarian, message: &str, action: Action) -> io::Result<Suggestion> {
         let all = all(lib)?;
@@ -445,7 +435,6 @@ pub mod suggestion {
         set_status(lib, id, ACCEPTED, "suggestion.accept")
     }
 
-
     /// The user said no. Logged, so the AI can learn from it.
     pub fn reject(lib: &Librarian, id: u64) -> io::Result<Suggestion> {
         get_pending(lib, id)?;
@@ -474,39 +463,6 @@ pub mod suggestion {
     }
 }
 
-/// Shows suggestions to the user as desktop notifications (notify-send → dunst)
-/// with Accept / Reject buttons.
-pub mod notification {
-    use crate::librarian::Librarian;
-    use crate::suggestion::{self, Suggestion};
-    use serde_json::json;
-    use std::process::Command;
-
-    /// Show one suggestion and wait for the answer. Blocks: call it from its own thread.
-    /// Dismissing the notification leaves the suggestion pending (see `notify list`).
-    pub fn ask(lib: &Librarian, s: &Suggestion) {
-        let _ = lib.log("notification.shown", json!({ "suggestion": s.id }));
-        let output = Command::new("notify-send")
-            .args(["--app-name=yz", "-A", "accept=Accept", "-A", "reject=Reject"])
-            .arg(format!("Suggestion #{}", s.id))
-            .arg(&s.message)
-            .output();
-        let answer = match output {
-            Ok(out) => String::from_utf8_lossy(&out.stdout).trim().to_string(),
-            Err(e) => return eprintln!("[notification] notify-send failed: {e}"),
-        };
-        let result = match answer.as_str() {
-            "accept" => suggestion::accept(lib, s.id).map(|_| ()),
-            "reject" => suggestion::reject(lib, s.id).map(|_| ()),
-            _ => Ok(()),
-        };
-        if let Err(e) = result {
-            eprintln!("[notification] suggestion {}: {e}", s.id);
-            let _ = Command::new("notify-send").args(["--app-name=yz", "Could not apply suggestion"]).arg(e.to_string()).status();
-        }
-    }
-}
-
 /// The log of everything that happened. Shelf: "events".
 pub mod events {
     use crate::librarian::Librarian;
@@ -527,7 +483,6 @@ pub mod events {
         Ok(lib.records::<Event>("events")?.into_iter().skip(seen).collect())
     }
 }
-
 
 /// The personal dictionary the AI uses to interpret diary entries.
 /// Shelf: "dictionary" (one document). The AI reads it; it never writes it.

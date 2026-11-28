@@ -35,7 +35,9 @@ blocks.rs should take info(todos) from todo.rs and produce blocks(a data type) T
 
 ---
 
-- **Todo lists are scary.** Most of them show every todo at once. 
+- **Todo lists can be scary.** 
+Most of them show every todo at once. 
+All of them are disliked by homan conscionce
 Make the ai add them to timeline as suggestions
 
 The project is intended to support personal well-being
@@ -51,12 +53,109 @@ not for turning a person into a machine
 - **Future** holds what is *to do*: todos, daily recurring items, planned blocks.
 - **Now** is the boundary between them.
 
-Every module is a different view onto that timeline. The timeline is intended to account for the day without unaccounted gaps: sleep, work and other activities belong in it. 
+Every module is a different view onto that timeline. 
+The timeline is intended to account for the day without unaccounted gaps: sleep, work and other activities belong in it. 
+
+A dictionary or encyclopedia to store all the ideas of the user.
 
 One thing is done. at a time.
 You can listen to songs while cleaning the kitchen yes.
 But multitasking is a lie. A recent one at it.
 You have eighter cleaned the kitchen or listened the music. 
+
+
+| | Milestone | Target date | Exit criteria |
+|---|---|---|---|
+| M0 | Idea | Done | The idea is ready on my mind. |
+| M1 | Schmeatics | Done | The basics are laid out on paper. |
+| M1 | Skeleton. | --- | with its bugs and holes and todos the project is **shaped** on code. |
+| M2 | V0.1.0 | --- | App is usable. |
+| M3 | No bugs. | --- | --- |
+| M4 | --- | --- | --- |
+
+
+### M0: Idea 
+> While most of the project is ready on my mind 
+> there is a need for completing and deciding the mechanics of this project.
+> The system within is so complex it is hard to manage.
+
+
+### M1: Schmeatics
+- [ ]  
+- [ ]
+- [ ]
+- [ ]
+- [ ]
+- [ ]
+
+
+
+| ID  | Functional Requirement | Acceptance criteria |
+|---|---|---|
+| FR0 | Can read and write to file. | --- |
+| FR1 | | |
+| FR2 | | |
+| FR3 | | |
+| FR4 | | |
+| FR5 | | |
+
+
+
+> this is where i am. 
+> from here on out the text is not mine. 
+> The ai suggested these.
+
+
+| Milestone | Target date | Exit criteria |
+|---|---|---|
+| M0 Foundation | ___ | FR-1–FR-4 pass; records are encrypted from the first event |
+| M1 Capture & diary | ___ | FR-5–FR-10 pass; diary works in TUI and web from the same store |
+| M2 Timeline | ___ | FR-11–FR-14 and FR-22 pass (template briefing) |
+| M3 Local AI | ___ | FR-18–FR-21 pass; retrieval over your writing works; AI parse accuracy target met |
+| M4 Memory & search | ___ | FR-15–FR-17 and FR-25 pass |
+| M5 Polish | ___ | FR-23, FR-24, FR-26 and FR-27 pass; settings and themes done |
+
+**M0: Foundation**
+- [x] Repo scaffold (cargo, git)
+- [x] Central store at `~/YZ`
+- [x] `Entry` trait, generic `Store<T>`, `Module` trait
+- [ ] Shared `history.jsonl` event log + foreground view
+- [ ] Encrypted record format (ADR-014). Moved here from M5, because adding encryption later would mean migrating the whole log.
+
+**M1: Capture & diary**
+- [x] Axum diary web frontend (working)
+- [ ] Axum diary turned into a Life-OS module (`html` module + input `main`)
+- [ ] Diary in the ratatui TUI
+- [ ] Todo CRUD with tags, groups, projects
+- [ ] Quick capture with the rule-based parser
+
+**M2: Timeline**
+- [ ] Hour-by-hour day view + week view
+- [ ] Daily tab
+- [ ] Cubes tab + draggable blocks
+- [ ] Daily briefing (template-based)
+
+**M3: Local AI**
+- [ ] Provider trait + `NullProvider`
+- [ ] Ollama provider first, then llama.cpp
+- [ ] Prompt templates + token budget + confidence
+- [ ] NL parsing + prioritization suggestions with yes/no confirmation
+- [ ] Retrieval over your own writing (training phase 1)
+- [ ] AI-written daily briefing
+
+**M4: Memory & search**
+- [ ] Done list + habit maker/quitter
+- [ ] Notes
+- [ ] Systemwide tags + fzf search
+- [ ] JSON / Markdown export
+
+**M5: Polish**
+- [ ] Settings + theme selector
+- [ ] Blackbox isolation, beyond encryption
+- [ ] Model download helper
+- [ ] Packaging (PKGBUILD)
+- [ ] Diagnostics tab
+- [ ] Black cube shimeji companion
 
 
 ## Dictionary
@@ -77,6 +176,7 @@ You have eighter cleaned the kitchen or listened the music.
 | **One thing at a time** | The timeline does not support doing two things simultaneously. |
 | **Convenience is a signal** | Privacy and access should be deliberate; things not meant to be taken casually should not be made effortless to take. |
 
+
 ## 5. Environment
 
 | | |
@@ -90,16 +190,15 @@ You have eighter cleaned the kitchen or listened the music.
 | Search | fzf-based, systemwide |
 | VCS | git |
 
+
+
 ## 6. Hardware
 
 ### 6.1 Target machine — Huawei D 16
-
-| | |
-|---|---|
-| CPU | ___ (does it have AVX2?) |
-| RAM | ___ GB |
-| GPU | ___ (integrated / discrete, VRAM ___ GB) |
-| Free disk for models | ___ GB |
+This space is for platform specs.
+Not a problem yet.
+Our app does not require gigs of ram or cpu.
+yet.
 
 ### 6.2 What the AI needs
 
@@ -117,14 +216,7 @@ The model choice (ADR-010) and the training method (ADR-015) depend on the numbe
 ### In scope
 Everything in §8, built milestone by milestone (§23). The v1 cut line is defined in §23.
 
-### Out of scope
-- Multi-user / sync
-- Mobile apps
-- Email or calendar server integration
-- Cloud backup
-- Voice input (candidate for later)
-
-## 8. Modules & features
+## 8. Modules & features 
 
 | Module | Description |
 |---|---|
@@ -553,7 +645,7 @@ The separate **octahedron-shimeji** library (winit + wgpu, a clickable wandering
 | **Web page** | Binds to `127.0.0.1` only and requires a per-session token, since any local process can reach localhost. |
 | **Search** | The app decrypts in memory and pipes to fzf over stdin, so nothing decrypted is written to disk. |
 | **Model integrity** | SHA-256 is checked on every load (§13.5). |
-| **Logs** | Logs contain ids and errors only, never entry text (§18). |
+| **Logs** | Logs contain ids and errors only, never entry text (§18). |o
 
 ## 17. Configuration & environment
 
@@ -629,22 +721,6 @@ idle_lock_minutes = 30
 
 > Licenses as far as I know. Check with `cargo deny check licenses` or `cargo license`.
 
-| Dependency | Use | License |
-|---|---|---|
-| ratatui | TUI | MIT |
-| crossterm | Terminal backend | MIT |
-| axum + tokio | Web page | MIT |
-| serde + serde_json | JSONL | MIT / Apache-2.0 |
-| chrono | Dates and times | MIT / Apache-2.0 |
-| ulid | Ids | MIT |
-| tracing + tracing-appender | Logs | MIT |
-| chacha20poly1305 + argon2 | Encryption (proposed) | MIT / Apache-2.0 |
-| insta *(dev)* | Snapshot tests | Apache-2.0 |
-| fzf *(external)* | Search | MIT |
-| llama.cpp *(external)* | Inference | MIT |
-| Ollama *(external, optional)* | Inference | MIT |
-| Qwen2.5-3B-Instruct *(model candidate)* | Base model | **Qwen Research License, non-commercial.** Fine for personal use, but it matters if the companion website ever happens. |
-
 ## 22. Success metrics & definition of done
 
 **v1 is done when** (targets — adjust):
@@ -664,60 +740,6 @@ idle_lock_minutes = 30
 - AI suggestion acceptance rate (yes / total)
 - How many todos are visible on the default view
 
-## 23. Milestones
-
-**Cut line:** **v1 = M0 – M3.** M4 and M5 are v1.x.
-
-| Milestone | Target date | Exit criteria |
-|---|---|---|
-| M0 Foundation | ___ | FR-1–FR-4 pass; records are encrypted from the first event |
-| M1 Capture & diary | ___ | FR-5–FR-10 pass; diary works in TUI and web from the same store |
-| M2 Timeline | ___ | FR-11–FR-14 and FR-22 pass (template briefing) |
-| M3 Local AI | ___ | FR-18–FR-21 pass; retrieval over your writing works; AI parse accuracy target met |
-| M4 Memory & search | ___ | FR-15–FR-17 and FR-25 pass |
-| M5 Polish | ___ | FR-23, FR-24, FR-26 and FR-27 pass; settings and themes done |
-
-**M0: Foundation**
-- [ ] Repo scaffold (cargo, git)
-- [ ] Central store at `~/dortyuzlu`
-- [ ] `Entry` trait, generic `Store<T>`, `Module` trait
-- [ ] Shared `history.jsonl` event log + foreground view
-- [ ] Encrypted record format (ADR-014). Moved here from M5, because adding encryption later would mean migrating the whole log.
-
-**M1: Capture & diary**
-- [x] Axum diary web frontend (working)
-- [ ] Axum diary turned into a Life-OS module (`html` module + input `main`)
-- [ ] Diary in the ratatui TUI
-- [ ] Todo CRUD with tags, groups, projects
-- [ ] Quick capture with the rule-based parser
-
-**M2: Timeline**
-- [ ] Hour-by-hour day view + week view
-- [ ] Daily tab
-- [ ] Cubes tab + draggable blocks
-- [ ] Daily briefing (template-based)
-
-**M3: Local AI**
-- [ ] Provider trait + `NullProvider`
-- [ ] Ollama provider first, then llama.cpp
-- [ ] Prompt templates + token budget + confidence
-- [ ] NL parsing + prioritization suggestions with yes/no confirmation
-- [ ] Retrieval over your own writing (training phase 1)
-- [ ] AI-written daily briefing
-
-**M4: Memory & search**
-- [ ] Done list + habit maker/quitter
-- [ ] Notes
-- [ ] Systemwide tags + fzf search
-- [ ] JSON / Markdown export
-
-**M5: Polish**
-- [ ] Settings + theme selector
-- [ ] Blackbox isolation, beyond encryption
-- [ ] Model download helper
-- [ ] Packaging (PKGBUILD)
-- [ ] Diagnostics tab
-- [ ] Black cube shimeji companion
 
 ## 24. Risks & mitigations
 

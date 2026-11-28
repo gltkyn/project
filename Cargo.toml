@@ -26,6 +26,10 @@ path = "src/bin/notify.rs"
 name = "yzd"
 path = "src/bin/yzd/main.rs"
 
+[[bin]]
+name = "dict"
+path = "src/bin/dict.rs"
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
