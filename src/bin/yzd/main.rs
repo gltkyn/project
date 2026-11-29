@@ -81,9 +81,19 @@ async fn add_diary_entry(headers: HeaderMap, body: String) -> StatusCode {
 
 #[tokio::main]
 async fn main() {
-    // Start the background daemons. 
-    // These lines MUST be inside the main() function, not at the top of the file!
-    tokio::task::spawn_blocking(crate::librarian::run);
+    // The librarian claims its socket first; ai and notifier connect to it.
+    let listener = match librarian::bind() {
+        Ok(Some(l)) => l,
+        Ok(None) => {
+            eprintln!("yzd is already running");
+            std::process::exit(0);
+        }
+        Err(e) => {
+            eprintln!("[librarian] cannot bind socket: {e}");
+            std::process::exit(1);
+        }
+    };
+    tokio::task::spawn_blocking(move || librarian::serve(listener));
     tokio::task::spawn_blocking(ai::run);
     tokio::task::spawn_blocking(notifier::run);
 

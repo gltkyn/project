@@ -1,40 +1,40 @@
 // The Librarian Server: runs inside yzd as a background task.
-use project::protocol::{Request, Response};
+use project::protocol::{Envelope, Request, Response};
 use serde_json::json;
 use std::fs;
 use std::io::{self, BufRead, BufReader, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
-pub fn run() {
-    let home = std::env::var_os("HOME").expect("HOME is not set");
-    let root = PathBuf::from(home).join("YZ/data");
-    fs::create_dir_all(&root).unwrap();
-    let socket_path = root.join("librarian.sock");
-
-    // Remove stale socket if the previous daemon crashed
+/// Claim the socket. `Ok(None)` means another yzd is already serving it.
+/// Called before anything else in yzd starts, so the in-process clients
+/// (ai, notifier, diary page) find the socket ready instead of spawning a second yzd.
+pub fn bind() -> io::Result<Option<UnixListener>> {
+    let socket_path = project::librarian::socket_path()?;
     if socket_path.exists() {
-        if UnixStream::connect(&socket_path).is_err() {
-            let _ = fs::remove_file(&socket_path);
-        } else {
-            println!("[librarian] Already running.");
-            return;
+        if UnixStream::connect(&socket_path).is_ok() {
+            return Ok(None);
         }
+        // Stale socket left by a crashed daemon
+        fs::remove_file(&socket_path)?;
     }
-
-    let listener = match UnixListener::bind(&socket_path) {
-        Ok(l) => l,
-        Err(e) => return eprintln!("[librarian] Failed to bind socket: {}", e),
-    };
-    
+    let listener = UnixListener::bind(&socket_path)?;
     println!("[librarian] Listening on {:?}", socket_path);
+    Ok(Some(listener))
+}
 
+pub fn serve(listener: UnixListener) {
+    let root = match project::librarian::data_dir() {
+        Ok(r) => r,
+        Err(e) => return eprintln!("[librarian] no data dir: {e}"),
+    };
     for stream in listener.incoming() {
         match stream {
             Ok(stream) => {
                 let root = root.clone();
                 std::thread::spawn(move || {
-                    if let Err(e) = handle_client(stream, root) {
+                    if let Err(e) = handle_client(stream, &root) {
                         eprintln!("[librarian] Client error: {}", e);
                     }
                 });
@@ -44,38 +44,18 @@ pub fn run() {
     }
 }
 
-fn handle_client(mut stream: UnixStream, root: PathBuf) -> io::Result<()> {
-    // 1. Use the Linux Kernel to find out WHO is calling us
-    let cred = stream.peer_cred()?;
-    let pid = cred.pid();
-    
-    // 2. Read the process name (e.g., "todo", "yzd", "timeline")
-    let module = fs::read_to_string(format!("/proc/{}/comm", pid))
-        .unwrap_or_else(|_| "unknown".to_string())
-        .trim()
-        .to_string();
-
-    // 3. Read the request
+fn handle_client(mut stream: UnixStream, root: &Path) -> io::Result<()> {
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut line = String::new();
     reader.read_line(&mut line)?;
 
-    let req: Request = match serde_json::from_str(&line) {
-        Ok(r) => r,
-        Err(e) => {
-            let res = Response::Err(format!("invalid request: {}", e));
-            let _ = writeln!(stream, "{}", serde_json::to_string(&res)?);
-            return Ok(());
-        }
+    let res = match serde_json::from_str::<Envelope>(&line) {
+        Ok(env) => match process_request(env.request, root, &env.module) {
+            Ok(val) => Response::Ok(val),
+            Err(e) => Response::Err(e.to_string()),
+        },
+        Err(e) => Response::Err(format!("invalid request: {}", e)),
     };
-
-    // 4. Process and respond
-    let result = process_request(req, &root, &module);
-    let res = match result {
-        Ok(val) => Response::Ok(val),
-        Err(e) => Response::Err(e.to_string()),
-    };
-    
     writeln!(stream, "{}", serde_json::to_string(&res)?)?;
     Ok(())
 }
@@ -90,21 +70,8 @@ fn process_request(req: Request, root: &Path, module: &str) -> io::Result<serde_
                 Err(e) => Err(e),
             }
         }
-        Request::Records(shelf) => {
-            let path = file(root, &shelf)?;
-            let text = match fs::read_to_string(&path) {
-                Ok(t) => t,
-                Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(json!([])),
-                Err(e) => return Err(e),
-            };
-            let mut records = Vec::new();
-            for (i, l) in text.lines().enumerate() {
-                if l.trim().is_empty() { continue; }
-                let v: serde_json::Value = serde_json::from_str(l).map_err(|e| bad(&format!("{shelf} line {}", i + 1), e))?;
-                records.push(v);
-            }
-            Ok(serde_json::to_value(records).unwrap())
-        }
+        Request::Records(shelf) => read_records(root, &shelf, 0),
+        Request::RecordsFrom(shelf, skip) => read_records(root, &shelf, skip),
         Request::Put(shelf, value) => {
             let path = file(root, &shelf)?;
             let text = serde_json::to_string_pretty(&value).map_err(|e| bad(&shelf, e))?;
@@ -156,7 +123,7 @@ fn process_request(req: Request, root: &Path, module: &str) -> io::Result<serde_
             Ok(serde_json::to_value(names).unwrap())
         }
         Request::Log(action, data) => {
-            // The kernel told us who this is. We stamp it automatically.
+            // Stamped with the module name the client opened the librarian with.
             let event = json!({
                 "time": chrono::Local::now().to_rfc3339(),
                 "module": module, 
@@ -167,6 +134,23 @@ fn process_request(req: Request, root: &Path, module: &str) -> io::Result<serde_
             Ok(serde_json::Value::Null)
         }
     }
+}
+
+/// One JSON value per line. Skips the first `skip` records without parsing them.
+fn read_records(root: &Path, shelf: &str, skip: usize) -> io::Result<serde_json::Value> {
+    let path = file(root, shelf)?;
+    let text = match fs::read_to_string(&path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(json!([])),
+        Err(e) => return Err(e),
+    };
+    let mut records = Vec::new();
+    for (i, l) in text.lines().enumerate().filter(|(_, l)| !l.trim().is_empty()).skip(skip) {
+        let v: serde_json::Value =
+            serde_json::from_str(l).map_err(|e| bad(&format!("{shelf} line {}", i + 1), e))?;
+        records.push(v);
+    }
+    Ok(serde_json::Value::Array(records))
 }
 
 // --- Path Helpers ---
@@ -192,13 +176,16 @@ fn checked_name(name: &str) -> io::Result<&str> {
     Ok(name)
 }
 
+/// One write() call per line, so two appenders can't interleave half-lines.
 fn append_line(path: &Path, line: &str) -> io::Result<()> {
     let mut f = fs::OpenOptions::new().create(true).append(true).open(path)?;
-    writeln!(f, "{line}")
+    f.write_all(format!("{line}\n").as_bytes())
 }
 
+/// Unique temp name per write, so two writers never share one temp file.
 fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let tmp = path.with_extension("tmp");
+    static N: AtomicU64 = AtomicU64::new(0);
+    let tmp = path.with_extension(format!("tmp{}", N.fetch_add(1, Ordering::Relaxed)));
     fs::write(&tmp, bytes)?;
     fs::rename(tmp, path)
 }

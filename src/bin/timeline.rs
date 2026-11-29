@@ -61,7 +61,7 @@ struct App {
     scroll_start: f64,   // hour at left edge of the visible window (0.0 to WINDOW, spanning 2 weeks)
     visible_hours: f64,  // number of hours visible in the window
     blocks: Vec<TimelineBlock>,
-    selected_block: Option<usize>,
+    selected_block: Option<u64>, // block id; survives the 2 s reload
     block_row: u16,
     block_x: u16,
     block_width: u16,
@@ -117,7 +117,7 @@ impl App {
             if self.last_load.elapsed().as_secs() >= 2 {
                 self.blocks = load_blocks(&self.lib)?;
                 self.last_load = Instant::now();
-                if self.selected_block.is_some_and(|i| i >= self.blocks.len()) {
+                if self.selected_block.is_some_and(|id| !self.blocks.iter().any(|b| b.id == id)) {
                     self.selected_block = None;
                 }
             }
@@ -166,8 +166,8 @@ impl App {
             chunks[7], // live time label
         );
 
-        let (panel_title, panel_text) = if let Some(index) = self.selected_block {
-            if let Some(block) = self.blocks.get(index) {
+        let (panel_title, panel_text) = if let Some(id) = self.selected_block {
+            if let Some(block) = self.blocks.iter().find(|b| b.id == id) {
                 let now = Local::now();
                 let start_time = now + Duration::seconds(
                     ((block.start_hour - NOW) * 3600.0) as i64,
@@ -282,7 +282,7 @@ impl App {
                 continue;
             }
 
-            let display_text = if width >= block.title.len() as u16 + 2 {
+            let display_text = if width as usize >= block.title.chars().count() + 2 {
                 format!("┤{}├", block.title)
             } else if width >= 2 {
                 "──".to_string()
@@ -525,9 +525,11 @@ impl App {
                                     / self.block_width as f64;
                                 let hour = self.view_start
                                     + fraction * (self.view_end - self.view_start);
-                                self.selected_block = self.blocks.iter().position(|block| {
-                                    hour >= block.start_hour && hour < block.end_hour
-                                });
+                                self.selected_block = self
+                                    .blocks
+                                    .iter()
+                                    .find(|block| hour >= block.start_hour && hour < block.end_hour)
+                                    .map(|block| block.id);
                             } else {
                                 self.selected_block = None;
                             }
@@ -589,11 +591,12 @@ fn load_blocks(lib: &Librarian) -> io::Result<Vec<TimelineBlock>> {
 }
 
 fn main() -> io::Result<()> {
-    execute!(io::stdout(), crossterm::event::EnableMouseCapture)?;
-    let mut terminal = ratatui::init();
+    // Load first: if this fails, the terminal hasn't been touched yet.
     let mut app = App::new()?;
+    let mut terminal = ratatui::init();
+    execute!(io::stdout(), crossterm::event::EnableMouseCapture)?;
     let res = app.run(&mut terminal);
+    let _ = execute!(io::stdout(), crossterm::event::DisableMouseCapture);
     ratatui::restore();
-    execute!(io::stdout(), crossterm::event::DisableMouseCapture)?;
     res
 }
