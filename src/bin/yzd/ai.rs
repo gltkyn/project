@@ -9,11 +9,9 @@
 use chrono::{Local, Timelike};
 use project::block;
 use project::dictionary::{Dictionary, Entry as DictEntry};
-use project::events::{self, Event};
+use project::events::Event;
 use project::librarian::Librarian;
 use project::suggestion::{self, Action};
-use std::thread::sleep;
-use std::time::Duration;
 
 /// If true, *all* diary-derived `CreateTodo` suggestions are accepted
 /// immediately. Per-entry `auto_accept` still applies on top of this.
@@ -28,7 +26,12 @@ pub struct Ai {
 }
 
 impl Ai {
-    fn observe(&mut self, event: Event, live: bool) {
+    pub fn new(lib: Librarian) -> Self {
+        let dictionary = Dictionary::all(&lib).unwrap_or_default();
+        Ai { lib, memory: Vec::new(), dictionary }
+    }
+
+    pub fn observe(&mut self, event: Event, live: bool) {
         if live && event.module != "ai" {
             if event.action.starts_with("dict.") {
                 match Dictionary::all(&self.lib) {
@@ -109,23 +112,4 @@ fn split_fragments(text: &str) -> Vec<&str> {
         .map(|s| s.trim().trim_start_matches(['-', '*', '•', '–']).trim())
         .filter(|s| !s.is_empty())
         .collect()
-}
-
-/// Runs forever: read new events from the log every 2 seconds.
-pub fn run() {
-    let lib = match Librarian::open("ai") {
-        Ok(lib) => lib,
-        Err(e) => return eprintln!("[ai] cannot open library: {e}"),
-    };
-    let dictionary = Dictionary::all(&lib).unwrap_or_default();
-    let mut ai = Ai { lib: lib.clone(), memory: Vec::new(), dictionary };
-    let mut live = false;
-    loop {
-        match events::since(&lib, ai.memory.len()) {
-            Ok(new) => new.into_iter().for_each(|e| ai.observe(e, live)),
-            Err(e) => eprintln!("[ai] cannot read events: {e}"),
-        }
-        live = true;
-        sleep(Duration::from_secs(2));
-    }
 }

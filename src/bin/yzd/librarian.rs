@@ -6,7 +6,8 @@ use std::io::{self, BufRead, BufReader, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Component, Path, PathBuf};
 
-pub fn run() {
+/// Binds the socket, then serves clients on its own thread.
+pub fn start() {
     let home = std::env::var_os("HOME").expect("HOME is not set");
     let root = PathBuf::from(home).join("YZ/data");
     fs::create_dir_all(&root).unwrap();
@@ -29,6 +30,10 @@ pub fn run() {
     
     println!("[librarian] Listening on {:?}", socket_path);
 
+    std::thread::spawn(move || serve(listener, root));
+}
+
+fn serve(listener: UnixListener, root: PathBuf) {
     for stream in listener.incoming() {
         match stream {
             Ok(stream) => {

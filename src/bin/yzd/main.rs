@@ -12,7 +12,10 @@ mod ai;
 mod librarian;
 mod notifier;
 
+use project::events;
 use project::librarian::Librarian;
+use std::thread::sleep;
+use std::time::Duration;
 
 use axum::{
     http::{header, HeaderMap, StatusCode},
@@ -79,13 +82,41 @@ async fn add_diary_entry(headers: HeaderMap, body: String) -> StatusCode {
     }
 }
 
+/// The one daemon loop: reads each new event once and hands it to the
+/// notifier and the AI.
+fn background() {
+    // Returns once the socket is bound, so the library can be opened right after.
+    librarian::start();
+
+    let lib = match Librarian::open("yzd") {
+        Ok(lib) => lib,
+        Err(e) => return eprintln!("[yzd] cannot open library: {e}"),
+    };
+    let mut ai = ai::Ai::new(lib.clone());
+    // The first read is old history: the AI remembers it, nothing reacts to it.
+    let mut live = false;
+
+    loop {
+        match events::since(&lib, ai.memory.len()) {
+            Ok(new) => {
+                for event in new {
+                    if live {
+                        notifier::show(&lib, &event);
+                    }
+                    ai.observe(event, live);
+                }
+                live = true;
+            }
+            Err(e) => eprintln!("[yzd] cannot read events: {e}"),
+        }
+        sleep(Duration::from_secs(1));
+    }
+}
+
 #[tokio::main]
 async fn main() {
-    // Start the background daemons. 
-    // These lines MUST be inside the main() function, not at the top of the file!
-    tokio::task::spawn_blocking(crate::librarian::run);
-    tokio::task::spawn_blocking(ai::run);
-    tokio::task::spawn_blocking(notifier::run);
+    // One background run: librarian, AI and notifier.
+    tokio::task::spawn_blocking(background);
 
     let app = Router::new()
         .route("/", get(index))
