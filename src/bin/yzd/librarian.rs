@@ -47,7 +47,10 @@ pub fn serve(listener: UnixListener) {
 fn handle_client(mut stream: UnixStream, root: &Path) -> io::Result<()> {
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut line = String::new();
-    reader.read_line(&mut line)?;
+    if reader.read_line(&mut line)? == 0 {
+        // A client checking that yzd is alive: it connects and hangs up.
+        return Ok(());
+    }
 
     let res = match serde_json::from_str::<Envelope>(&line) {
         Ok(env) => match process_request(env.request, root, &env.module) {
