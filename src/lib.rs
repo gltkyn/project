@@ -412,11 +412,34 @@ pub mod diary {
     }
 }
 
+/// Rails on the timeline, side by side. Shelf: "tracks" (one entry per line).
+/// An entry lasts until the next one on its rail, so a rail holds one thing at a time.
+pub mod track {
+    use crate::librarian::Librarian;
+    use serde::{Deserialize, Serialize};
+    use serde_json::json;
+    use std::io;
+
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    pub struct Entry {
+        pub track: String,
+        pub name: String,
+        /// RFC 3339
+        pub start: String,
+    }
+
+    pub fn add(lib: &Librarian, entry: &Entry) -> io::Result<()> {
+        lib.add_record("tracks", entry)?;
+        lib.log("track.add", json!(entry))
+    }
+}
+
 /// What the AI writes back. Shelf: "suggestions" (one per line).
 /// The AI only suggests; a suggestion is applied only when the user accepts it.
 pub mod suggestion {
     use crate::block;
     use crate::todo;
+    use crate::track;
     use crate::librarian::{Librarian, not_found};
     use chrono::{Local, NaiveDate};
     use serde::{Deserialize, Serialize};
@@ -435,6 +458,8 @@ pub mod suggestion {
         PlaceTodo { todo_id: String, date: String, start_hour: f64, end_hour: f64 },
         /// Create a new todo. Used by diary interpretation.
         CreateTodo { text: String, info: String },
+        /// Start something on a timeline rail (location, activity).
+        Track { track: String, name: String, start: String },
         /// Just a message, nothing to apply.
         Message,
     }
@@ -484,6 +509,9 @@ pub mod suggestion {
                 }
                 Action::CreateTodo { text, info } => {
                     todo::add(lib, text, info)?;
+                }
+                Action::Track { track: rail, name, start } => {
+                    track::add(lib, &track::Entry { track: rail.clone(), name: name.clone(), start: start.clone() })?;
                 }
                 Action::Message => {}
             }

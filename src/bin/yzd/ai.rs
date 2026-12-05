@@ -3,39 +3,34 @@
 // Rule from PROJECT.md: the AI only suggests. It writes to `project::suggestion`,
 // never to todos or blocks. The notifier shows the suggestion; the user decides.
 //
-// Diary entries are interpreted here through the user's personal dictionary
-// (shelf "dictionary"). Each candidate task becomes a `CreateTodo` suggestion.
+// Diary entries are interpreted through the hand-written rules in
+// ~/YZ/data/rules/rules.toml (see rules.example.toml).
 
+use crate::rules::{self, Fired, Rules};
 use chrono::{Local, Timelike};
 use project::block;
-use project::dictionary::{Dictionary, Entry as DictEntry};
-use project::events::{self, Event};
+use project::events::Event;
 use project::librarian::Librarian;
 use project::suggestion::{self, Action};
-use std::thread::sleep;
-use std::time::Duration;
+use std::collections::HashMap;
+use std::io;
 
-/// If true, *all* diary-derived `CreateTodo` suggestions are accepted
-/// immediately. Per-entry `auto_accept` still applies on top of this.
-const AUTO_ACCEPT_DIARY: bool = false;
+/// Timeline rails a rule may write to. A new rail is a new name here.
+const TRACKS: [&str; 2] = ["location", "activity"];
 
 pub struct Ai {
     lib: Librarian,
     /// Everything that ever happened. The AI knows everything.
     pub memory: Vec<Event>,
-    /// Current personal dictionary; refreshed on `dict.*` events.
-    dictionary: Vec<DictEntry>,
 }
 
 impl Ai {
-    fn observe(&mut self, event: Event, live: bool) {
+    pub fn new(lib: Librarian) -> Self {
+        Ai { lib, memory: Vec::new() }
+    }
+
+    pub fn observe(&mut self, event: Event, live: bool) {
         if live && event.module != "ai" {
-            if event.action.starts_with("dict.") {
-                match Dictionary::all(&self.lib) {
-                    Ok(d) => self.dictionary = d,
-                    Err(e) => eprintln!("[ai] cannot reload dictionary: {e}"),
-                }
-            }
             println!("[ai] {} {}", event.module, event.action);
             if let Err(e) = self.think(&event) {
                 eprintln!("[ai] {e}");
@@ -44,7 +39,7 @@ impl Ai {
         self.memory.push(event);
     }
 
-    fn think(&self, event: &Event) -> std::io::Result<()> {
+    fn think(&self, event: &Event) -> io::Result<()> {
         match event.action.as_str() {
             "todo.add" => self.think_todo(event),
             "diary.entry" => self.think_diary(event),
@@ -52,7 +47,7 @@ impl Ai {
         }
     }
 
-    fn think_todo(&self, event: &Event) -> std::io::Result<()> {
+    fn think_todo(&self, event: &Event) -> io::Result<()> {
         let (Some(todo_id), Some(title)) = (event.data["id"].as_str(), event.data["todo"].as_str()) else {
             return Ok(());
         };
@@ -72,60 +67,52 @@ impl Ai {
         Ok(())
     }
 
-    /// Diary → personal dictionary → CreateTodo suggestions.
-    fn think_diary(&self, event: &Event) -> std::io::Result<()> {
+    /// Diary → rules.toml → suggestions.
+    fn think_diary(&self, event: &Event) -> io::Result<()> {
         let Some(text) = event.data["text"].as_str() else {
             return Ok(());
         };
-        let excerpt: String = text.chars().take(80).collect();
-        let when = event.time.get(..16).unwrap_or(&event.time).replace('T', " ");
-
-        for fragment in split_fragments(text) {
-            let Some((resolved, auto)) = Dictionary::resolve(&self.dictionary, fragment) else {
-                continue;
-            };
-            let info = if resolved != fragment {
-                format!("from diary {when}: \"{fragment}\" → {excerpt}")
-            } else {
-                format!("from diary {when}: {excerpt}")
-            };
-            let s = suggestion::add(
-                &self.lib,
-                &format!("Create todo: \"{resolved}\"?"),
-                Action::CreateTodo { text: resolved, info },
-            )?;
-            if AUTO_ACCEPT_DIARY || auto {
-                suggestion::accept(&self.lib, s.id)?;
+        match self.load_rules() {
+            Ok(rules) => {
+                for fired in rules::run(&rules, text) {
+                    self.suggest(fired, &event.time, text)?;
+                }
+            }
+            // yzd may have no terminal, so a typo in the file is shown to the user.
+            Err(e) => {
+                suggestion::add(&self.lib, &format!("rules.toml: {e}"), Action::Message)?;
             }
         }
         Ok(())
     }
-}
 
-/// Split a diary entry into candidate fragments. No interpretation —
-/// that lives in `Dictionary::resolve`.
-fn split_fragments(text: &str) -> Vec<&str> {
-    text.split(['\n', ';'])
-        .map(|s| s.trim().trim_start_matches(['-', '*', '•', '–']).trim())
-        .filter(|s| !s.is_empty())
-        .collect()
-}
-
-/// Runs forever: read new events from the log every 2 seconds.
-pub fn run() {
-    let lib = match Librarian::open("ai") {
-        Ok(lib) => lib,
-        Err(e) => return eprintln!("[ai] cannot open library: {e}"),
-    };
-    let dictionary = Dictionary::all(&lib).unwrap_or_default();
-    let mut ai = Ai { lib: lib.clone(), memory: Vec::new(), dictionary };
-    let mut live = false;
-    loop {
-        match events::since(&lib, ai.memory.len()) {
-            Ok(new) => new.into_iter().for_each(|e| ai.observe(e, live)),
-            Err(e) => eprintln!("[ai] cannot read events: {e}"),
+    /// Read again for every entry, so edits to the file apply at once.
+    fn load_rules(&self) -> io::Result<Rules> {
+        if !self.lib.list_notes("rules")?.iter().any(|n| n == "rules.toml") {
+            return Ok(Rules::new());
         }
-        live = true;
-        sleep(Duration::from_secs(2));
+        let text = self.lib.read_note("rules", "rules.toml")?;
+        let mut file: HashMap<String, Rules> = toml::from_str(&text).map_err(io::Error::other)?;
+        Ok(file.remove("rules").unwrap_or_default())
+    }
+
+    /// The outputs a rule can point to. A new kind of output is a new arm here.
+    fn suggest(&self, fired: Fired, time: &str, entry: &str) -> io::Result<()> {
+        let Fired { kind, text } = fired;
+        let clock = time.get(11..16).unwrap_or(time);
+        if TRACKS.contains(&kind.as_str()) {
+            let message = format!("Add {kind} \"{text}\" to the timeline at {clock}?");
+            let action = Action::Track { track: kind, name: text, start: time.to_string() };
+            suggestion::add(&self.lib, &message, action)?;
+        } else if kind == "todo" {
+            let excerpt: String = entry.chars().take(80).collect();
+            let message = format!("Create todo: \"{text}\"?");
+            let info = format!("from diary {clock}: {excerpt}");
+            suggestion::add(&self.lib, &message, Action::CreateTodo { text, info })?;
+        } else {
+            let message = format!("rules.toml: unknown kind \"{kind}\"");
+            suggestion::add(&self.lib, &message, Action::Message)?;
+        }
+        Ok(())
     }
 }
