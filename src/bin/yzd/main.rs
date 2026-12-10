@@ -11,6 +11,7 @@
 mod ai;
 mod librarian;
 mod notifier;
+mod rules;
 
 use project::librarian::Librarian;
 

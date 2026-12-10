@@ -29,6 +29,17 @@ pub fn run() {
     
     println!("[librarian] Listening on {:?}", socket_path);
 
+    // First run: write the default rules, so there is something to edit.
+    // Done here because only one librarian can hold the socket.
+    let rules = root.join("rules/rules.toml");
+    if !rules.exists() {
+        let written = fs::create_dir_all(root.join("rules"))
+            .and_then(|()| fs::write(&rules, crate::rules::DEFAULT));
+        if let Err(e) = written {
+            eprintln!("[librarian] cannot write rules.toml: {e}");
+        }
+    }
+
     for stream in listener.incoming() {
         match stream {
             Ok(stream) => {

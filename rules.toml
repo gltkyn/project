@@ -1,0 +1,73 @@
+# YZ rules: what the AI does. Your copy: ~/YZ/data/rules/rules.toml
+# It is re-read on every new diary line or todo, so no restart is needed.
+# Add a rule by appending a [[rule]] block. Order does not matter:
+# every rule that matches fires.
+#
+# FIXED (in code, not editable here)
+#   - The AI only suggests; nothing changes without your yes, unless you switch auto on.
+#   - It acts on two inputs: a diary entry and a newly added todo.
+#   - It looks for new events every 2 seconds, and never acts on old ones.
+#   - Dictionary entries (`dict add`) count as rules too.
+#
+# SPEC OF A RULE
+#   name     required, unique
+#   about    note for yourself
+#   on       "diary" (default) or "todo" (a todo was added)
+# Match (case ignored, any one item is enough):
+#   phrase   the whole fragment; {x} captures text: "i am in {where}"
+#   word     word(s) anywhere inside the fragment
+#   meaning  a meaning made by another rule (the chain); {x} works
+#            (on = "todo" may have no match: every new todo)
+# Result (at least one):
+#   means    new meanings, looked up again
+#   todo     suggest a new todo          (diary only)
+#   message  tell you something
+#   place    suggest a block today       (todo only)
+#   ignore   true = drop the fragment; beats every other rule
+#   auto     true = apply without asking (default false)
+# Results can use {x} from the match, and {text} (the whole input).
+
+max_chain = 8                 # how many meaning -> meaning steps are allowed
+
+[diary]
+split_on = [";", "\n"]        # one entry becomes several fragments
+strip = "-*•–"                # list marks removed from the start
+trim_end = ".!"               # removed from the end before matching
+unmatched = "todo"            # no rule gave a result: "todo" or "ignore"
+unmatched_min_chars = 3       # shorter unmatched fragments are dropped
+auto_accept_all = false       # true = every diary todo is added without asking
+
+[[rule]]
+name = "add-todo"
+about = "'add todo go walk' suggests the todo 'go walk'"
+phrase = ["add todo {thing}"]
+todo = "{thing}"
+
+[[rule]]
+name = "place-new-todo"
+about = "offer a new todo the first free whole hour left today"
+on = "todo"
+# hours = block length; from = earliest start; until = latest end (0-24)
+place = { hours = 1, from = 0, until = 23 }
+
+# EXAMPLES (remove the # to switch on)
+#
+# [[rule]]
+# name = "gym"
+# phrase = ["gym", "workout"]
+# todo = "go to the gym"
+#
+# [[rule]]
+# name = "i-am-in"
+# phrase = ["i am in {where}", "i'm in {where}"]
+# means = ["place:{where}"]
+#
+# [[rule]]
+# name = "at-a-place"
+# meaning = ["place:{where}"]
+# message = "You are in {where}."
+#
+# [[rule]]
+# name = "feelings-are-not-todos"
+# word = ["tired", "bored"]
+# ignore = true
