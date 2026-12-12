@@ -412,6 +412,176 @@ pub mod diary {
     }
 }
 
+/// The daily list: things that come back on a schedule. Shelf: "daily" (one document).
+/// Each morning the AI suggests adding the ones that are due to the todo list.
+pub mod daily {
+    use crate::librarian::{Librarian, not_found};
+    use chrono::{Datelike, NaiveDate, Weekday};
+    use serde::{Deserialize, Serialize};
+    use serde_json::json;
+    use std::io;
+
+    #[derive(Serialize, Deserialize, Debug, Clone, Default)]
+    pub struct DailyFile {
+        pub version: u32,
+        pub items: Vec<Item>,
+    }
+
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    pub struct Item {
+        pub id: u64,
+        pub text: String,
+        /// "daily", "weekdays", "weekends", days like "mon,thu", or "every 3"
+        pub repeat: String,
+        /// YYYY-MM-DD of the last day it was suggested
+        #[serde(default)]
+        pub last: Option<String>,
+    }
+
+    pub enum Repeat {
+        Days(Vec<Weekday>),
+        /// Every N days after the last time
+        Every(i64),
+    }
+
+    pub fn parse(spec: &str) -> Result<Repeat, String> {
+        use Weekday::*;
+        let spec = spec.trim().to_lowercase();
+        Ok(match spec.as_str() {
+            "daily" => Repeat::Days(vec![Mon, Tue, Wed, Thu, Fri, Sat, Sun]),
+            "weekdays" => Repeat::Days(vec![Mon, Tue, Wed, Thu, Fri]),
+            "weekends" => Repeat::Days(vec![Sat, Sun]),
+            _ => {
+                if let Some(n) = spec.strip_prefix("every ") {
+                    return match n.trim().parse::<i64>() {
+                        Ok(n) if n >= 1 => Ok(Repeat::Every(n)),
+                        _ => Err(format!("\"{spec}\": after \"every\" give a number of days, like \"every 3\"")),
+                    };
+                }
+                let days = spec
+                    .split([',', ' '])
+                    .filter(|d| !d.is_empty())
+                    .map(|d| d.parse::<Weekday>().map_err(|_| format!("unknown repeat \"{d}\" (try daily, weekdays, mon,thu or every 3)")))
+                    .collect::<Result<Vec<_>, _>>()?;
+                if days.is_empty() {
+                    return Err("empty repeat".to_string());
+                }
+                Repeat::Days(days)
+            }
+        })
+    }
+
+    /// Due on `day`, and not already suggested that day.
+    pub fn is_due(item: &Item, day: NaiveDate) -> bool {
+        let today = day.format("%Y-%m-%d").to_string();
+        if item.last.as_deref() == Some(today.as_str()) {
+            return false;
+        }
+        match parse(&item.repeat) {
+            Ok(Repeat::Days(days)) => days.contains(&day.weekday()),
+            Ok(Repeat::Every(n)) => match item.last.as_deref().and_then(|l| NaiveDate::parse_from_str(l, "%Y-%m-%d").ok()) {
+                Some(last) => (day - last).num_days() >= n,
+                None => true,
+            },
+            Err(_) => false,
+        }
+    }
+
+    pub fn all(lib: &Librarian) -> io::Result<Vec<Item>> {
+        Ok(lib.get::<DailyFile>("daily")?.items)
+    }
+
+    pub fn add(lib: &Librarian, text: &str, repeat: &str) -> io::Result<Item> {
+        parse(repeat).map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
+        lib.locked(|| {
+            let mut file: DailyFile = lib.get("daily")?;
+            file.version = file.version.max(1);
+            let item = Item {
+                id: file.items.iter().map(|i| i.id).max().unwrap_or(0) + 1,
+                text: text.trim().to_string(),
+                repeat: repeat.trim().to_lowercase(),
+                last: None,
+            };
+            file.items.push(item.clone());
+            lib.put("daily", &file)?;
+            lib.log("daily.add", json!(item))?;
+            Ok(item)
+        })
+    }
+
+    pub fn remove(lib: &Librarian, id: u64) -> io::Result<Item> {
+        lib.locked(|| {
+            let mut file: DailyFile = lib.get("daily")?;
+            let pos = file.items.iter().position(|i| i.id == id).ok_or_else(|| not_found(format!("no daily item with id {id}")))?;
+            let removed = file.items.remove(pos);
+            lib.put("daily", &file)?;
+            lib.log("daily.remove", json!(removed))?;
+            Ok(removed)
+        })
+    }
+
+    /// Remember that the item was suggested on `day`.
+    pub fn mark(lib: &Librarian, id: u64, day: &str) -> io::Result<()> {
+        lib.locked(|| {
+            let mut file: DailyFile = lib.get("daily")?;
+            if let Some(item) = file.items.iter_mut().find(|i| i.id == id) {
+                item.last = Some(day.to_string());
+                lib.put("daily", &file)?;
+            }
+            Ok(())
+        })
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        fn item(repeat: &str, last: Option<&str>) -> Item {
+            Item { id: 1, text: "x".into(), repeat: repeat.into(), last: last.map(String::from) }
+        }
+
+        fn day(s: &str) -> NaiveDate {
+            NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap()
+        }
+
+        #[test]
+        fn daily_is_due_every_day_until_suggested() {
+            assert!(is_due(&item("daily", None), day("2026-12-13")));
+            assert!(!is_due(&item("daily", Some("2026-12-13")), day("2026-12-13")));
+            assert!(is_due(&item("daily", Some("2026-12-12")), day("2026-12-13")));
+        }
+
+        #[test]
+        fn weekdays_skip_the_weekend() {
+            // 2026-12-12 is a Saturday, 2026-12-14 a Monday
+            assert!(!is_due(&item("weekdays", None), day("2026-12-12")));
+            assert!(is_due(&item("weekdays", None), day("2026-12-14")));
+            assert!(is_due(&item("weekends", None), day("2026-12-12")));
+        }
+
+        #[test]
+        fn named_days() {
+            assert!(is_due(&item("mon,thu", None), day("2026-12-14")));
+            assert!(is_due(&item("Mon Thu", None), day("2026-12-17")));
+            assert!(!is_due(&item("mon,thu", None), day("2026-12-15")));
+        }
+
+        #[test]
+        fn every_n_days_counts_from_the_last_time() {
+            assert!(is_due(&item("every 3", None), day("2026-12-12")));
+            assert!(!is_due(&item("every 3", Some("2026-12-11")), day("2026-12-13")));
+            assert!(is_due(&item("every 3", Some("2026-12-10")), day("2026-12-13")));
+        }
+
+        #[test]
+        fn bad_repeats_are_refused() {
+            for bad in ["", "sometimes", "every x", "every 0", "mon,funday"] {
+                assert!(parse(bad).is_err(), "{bad}");
+            }
+        }
+    }
+}
+
 /// Rails on the timeline, side by side. Shelf: "tracks" (one entry per line).
 /// An entry lasts until the next one on its rail, so a rail holds one thing at a time.
 pub mod track {

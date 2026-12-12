@@ -9,6 +9,7 @@
 use crate::rules::{self, Fired, Rules};
 use chrono::{Local, Timelike};
 use project::block;
+use project::daily;
 use project::events::Event;
 use project::librarian::Librarian;
 use project::suggestion::{self, Action};
@@ -23,6 +24,8 @@ const TRACKS: [&str; 2] = ["location", "activity"];
 /// Once a day, from this hour on, the AI picks one open todo at random and
 /// suggests doing it tomorrow.
 const DAILY_PICK_HOUR: u32 = 18;
+/// From this hour on, the AI suggests the day's items from the daily list.
+const DAILY_LIST_HOUR: u32 = 6;
 /// The hours of tomorrow it may put that todo into.
 const WAKING_HOURS: std::ops::Range<u32> = 9..22;
 
@@ -32,11 +35,13 @@ pub struct Ai {
     pub memory: Vec<Event>,
     /// The last day (YYYY-MM-DD) a daily pick was made, also across restarts.
     picked: String,
+    /// The last day the daily list was checked. Cleared when an item is added.
+    daily_checked: String,
 }
 
 impl Ai {
     pub fn new(lib: Librarian) -> Self {
-        Ai { lib, memory: Vec::new(), picked: String::new() }
+        Ai { lib, memory: Vec::new(), picked: String::new(), daily_checked: String::new() }
     }
 
     pub fn observe(&mut self, event: Event, live: bool) {
@@ -46,6 +51,9 @@ impl Ai {
                 eprintln!("[ai] {e}");
             }
         }
+        if event.action == "daily.add" {
+            self.daily_checked.clear();
+        }
         if event.action == "ai.daily_pick" {
             self.picked = event.data["date"].as_str().unwrap_or_default().to_string();
         }
@@ -53,10 +61,41 @@ impl Ai {
     }
 
     /// Called once a second by yzd, for what happens with time and not with an event.
-    pub fn tick(&self) {
+    pub fn tick(&mut self) {
+        if let Err(e) = self.daily_list() {
+            eprintln!("[ai] {e}");
+        }
         if let Err(e) = self.daily_pick() {
             eprintln!("[ai] {e}");
         }
+    }
+
+    /// Items of the daily list that are due today become "add this todo?" suggestions.
+    fn daily_list(&mut self) -> io::Result<()> {
+        let now = Local::now();
+        let today = now.date_naive();
+        let day = today.format("%Y-%m-%d").to_string();
+        if now.hour() < DAILY_LIST_HOUR || self.daily_checked == day {
+            return Ok(());
+        }
+        // Set first, so an error is shown once and not every second.
+        self.daily_checked = day.clone();
+        let open: Vec<String> =
+            todo::all(&self.lib)?.into_iter().filter(|t| t.is_open()).map(|t| t.todo.to_lowercase()).collect();
+        for item in daily::all(&self.lib)? {
+            if !daily::is_due(&item, today) {
+                continue;
+            }
+            daily::mark(&self.lib, item.id, &day)?;
+            // Yesterday's is still open: don't pile up a copy.
+            if open.contains(&item.text.to_lowercase()) {
+                continue;
+            }
+            let message = format!("Add daily todo \"{}\"?", item.text);
+            let action = Action::CreateTodo { text: item.text.clone(), info: format!("daily list: {}", item.repeat) };
+            suggestion::add(&self.lib, &message, action)?;
+        }
+        Ok(())
     }
 
     /// One random open todo a day, suggested for tomorrow. Accepting it makes a block.
