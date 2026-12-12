@@ -13,21 +13,30 @@ use project::events::Event;
 use project::librarian::Librarian;
 use project::suggestion::{self, Action};
 use project::todo;
+use serde_json::json;
 use std::collections::{BTreeSet, HashMap};
 use std::io;
 
 /// Timeline rails a rule may write to. A new rail is a new name here.
 const TRACKS: [&str; 2] = ["location", "activity"];
 
+/// Once a day, from this hour on, the AI picks one open todo at random and
+/// suggests doing it tomorrow.
+const DAILY_PICK_HOUR: u32 = 18;
+/// The hours of tomorrow it may put that todo into.
+const WAKING_HOURS: std::ops::Range<u32> = 9..22;
+
 pub struct Ai {
     lib: Librarian,
     /// Everything that ever happened. The AI knows everything.
     pub memory: Vec<Event>,
+    /// The last day (YYYY-MM-DD) a daily pick was made, also across restarts.
+    picked: String,
 }
 
 impl Ai {
     pub fn new(lib: Librarian) -> Self {
-        Ai { lib, memory: Vec::new() }
+        Ai { lib, memory: Vec::new(), picked: String::new() }
     }
 
     pub fn observe(&mut self, event: Event, live: bool) {
@@ -37,7 +46,50 @@ impl Ai {
                 eprintln!("[ai] {e}");
             }
         }
+        if event.action == "ai.daily_pick" {
+            self.picked = event.data["date"].as_str().unwrap_or_default().to_string();
+        }
         self.memory.push(event);
+    }
+
+    /// Called once a second by yzd, for what happens with time and not with an event.
+    pub fn tick(&self) {
+        if let Err(e) = self.daily_pick() {
+            eprintln!("[ai] {e}");
+        }
+    }
+
+    /// One random open todo a day, suggested for tomorrow. Accepting it makes a block.
+    fn daily_pick(&self) -> io::Result<()> {
+        let now = Local::now();
+        let today = now.format("%Y-%m-%d").to_string();
+        if now.hour() < DAILY_PICK_HOUR || self.picked == today {
+            return Ok(());
+        }
+        let tomorrow = now.date_naive().succ_opt().ok_or_else(|| io::Error::other("no tomorrow"))?;
+        let date = tomorrow.format("%Y-%m-%d").to_string();
+        let blocks = block::all(&self.lib)?;
+        let pending = suggestion::pending(&self.lib)?;
+        // Not todos that already have a block or a waiting suggestion.
+        let candidates: Vec<todo::Todo> = todo::all(&self.lib)?
+            .into_iter()
+            .filter(|t| t.is_open())
+            .filter(|t| !blocks.iter().any(|b| b.todo_id.as_deref() == Some(t.id.as_str())))
+            .filter(|t| !pending.iter().any(|s| matches!(&s.action, Action::PlaceTodo { todo_id, .. } if *todo_id == t.id)))
+            .collect();
+        let free = WAKING_HOURS
+            .map(|h| h as f64)
+            .find(|&h| !blocks.iter().any(|b| b.overlaps(&date, h, h + 1.0)));
+        let mut pick = None;
+        if let (false, Some(h)) = (candidates.is_empty(), free) {
+            let todo = &candidates[random(candidates.len())];
+            let message = format!("Do \"{}\" tomorrow at {:02}:00–{:02}:00?", todo.todo, h as u32, h as u32 + 1);
+            let action = Action::PlaceTodo { todo_id: todo.id.clone(), date, start_hour: h, end_hour: h + 1.0 };
+            suggestion::add(&self.lib, &message, action)?;
+            pick = Some(todo.id.clone());
+        }
+        // Logged even with no pick, so it is tried once a day and not once a second.
+        self.lib.log("ai.daily_pick", json!({ "date": today, "todo_id": pick }))
     }
 
     fn think(&self, event: &Event) -> io::Result<()> {
@@ -129,4 +181,10 @@ impl Ai {
         }
         Ok(())
     }
+}
+
+/// 0..n, from the standard library's randomly seeded hasher (no extra crate).
+fn random(n: usize) -> usize {
+    use std::hash::{BuildHasher, Hasher};
+    (std::collections::hash_map::RandomState::new().build_hasher().finish() % n as u64) as usize
 }

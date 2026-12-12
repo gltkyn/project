@@ -102,6 +102,9 @@ fn background() {
                     }
                     ai.observe(event, live);
                 }
+                if live {
+                    ai.tick();
+                }
                 live = true;
             }
             Err(e) => eprintln!("[yzd] cannot read events: {e}"),
