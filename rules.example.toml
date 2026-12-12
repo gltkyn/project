@@ -6,7 +6,9 @@
 # Left:  a word or phrase, or several joined with +. All of them must be in
 #        the same sentence, in any order.
 # Right: meanings (names you invent) and/or "suggest <kind> <text>".
-#        Kinds: location, activity, todo.
+#        Kinds: location, activity, todo, done.
+#        "suggest done" takes no text: it finds an open todo whose words are
+#        all in the sentence and asks to mark it done.
 # A name used as a meaning on the right is no longer read from the diary.
 # {name} inserts the word that gave the sentence that meaning.
 # Each left side may appear only once: to add to it, extend its list.
@@ -21,3 +23,7 @@
 "i'm in + place"   = ["suggest location {place}"]
 "i am + activity"  = ["suggest activity {activity}"]
 "i'm + activity"   = ["suggest activity {activity}"]
+
+"i finished" = ["suggest done"]
+"i did"      = ["suggest done"]
+"i have finished" = ["suggest done"]

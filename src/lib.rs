@@ -458,6 +458,8 @@ pub mod suggestion {
         PlaceTodo { todo_id: String, date: String, start_hour: f64, end_hour: f64 },
         /// Create a new todo. Used by diary interpretation.
         CreateTodo { text: String, info: String },
+        /// Mark an open todo done. Used by diary interpretation.
+        MarkDone { todo_id: String },
         /// Start something on a timeline rail (location, activity).
         Track { track: String, name: String, start: String },
         /// Just a message, nothing to apply.
@@ -509,6 +511,12 @@ pub mod suggestion {
                 }
                 Action::CreateTodo { text, info } => {
                     todo::add(lib, text, info)?;
+                }
+                Action::MarkDone { todo_id } => {
+                    if !todo::get(lib, todo_id)?.is_open() {
+                        return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("{todo_id} is already done or deleted")));
+                    }
+                    todo::set_status(lib, todo_id, todo::COMPLETED)?;
                 }
                 Action::Track { track: rail, name, start } => {
                     track::add(lib, &track::Entry { track: rail.clone(), name: name.clone(), start: start.clone() })?;

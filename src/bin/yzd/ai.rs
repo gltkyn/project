@@ -12,7 +12,8 @@ use project::block;
 use project::events::Event;
 use project::librarian::Librarian;
 use project::suggestion::{self, Action};
-use std::collections::HashMap;
+use project::todo;
+use std::collections::{BTreeSet, HashMap};
 use std::io;
 
 /// Timeline rails a rule may write to. A new rail is a new name here.
@@ -74,8 +75,10 @@ impl Ai {
         };
         match self.load_rules() {
             Ok(rules) => {
+                // Todos already suggested as done for this entry, so two rules don't ask twice.
+                let mut done = BTreeSet::new();
                 for fired in rules::run(&rules, text) {
-                    self.suggest(fired, &event.time, text)?;
+                    self.suggest(fired, &event.time, text, &mut done)?;
                 }
             }
             // yzd may have no terminal, so a typo in the file is shown to the user.
@@ -97,13 +100,24 @@ impl Ai {
     }
 
     /// The outputs a rule can point to. A new kind of output is a new arm here.
-    fn suggest(&self, fired: Fired, time: &str, entry: &str) -> io::Result<()> {
-        let Fired { kind, text } = fired;
+    fn suggest(&self, fired: Fired, time: &str, entry: &str, done: &mut BTreeSet<String>) -> io::Result<()> {
+        let Fired { kind, text, sentence } = fired;
         let clock = time.get(11..16).unwrap_or(time);
         if TRACKS.contains(&kind.as_str()) {
             let message = format!("Add {kind} \"{text}\" to the timeline at {clock}?");
             let action = Action::Track { track: kind, name: text, start: time.to_string() };
             suggestion::add(&self.lib, &message, action)?;
+        } else if kind == "done" {
+            // Only open todos that match the sentence; with none, say nothing.
+            let open: Vec<(String, String)> =
+                todo::all(&self.lib)?.into_iter().filter(|t| t.is_open()).map(|t| (t.id, t.todo)).collect();
+            for id in rules::matching_todos(&sentence, &open) {
+                if done.insert(id.to_string()) {
+                    let title = open.iter().find(|(i, _)| i == id).map_or(id, |(_, t)| t.as_str());
+                    let message = format!("Mark \"{title}\" done?");
+                    suggestion::add(&self.lib, &message, Action::MarkDone { todo_id: id.to_string() })?;
+                }
+            }
         } else if kind == "todo" {
             let excerpt: String = entry.chars().take(80).collect();
             let message = format!("Create todo: \"{text}\"?");

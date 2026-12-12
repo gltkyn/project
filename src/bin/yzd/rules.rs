@@ -13,6 +13,8 @@ pub type Rules = HashMap<String, Vec<String>>;
 pub struct Fired {
     pub kind: String,
     pub text: String,
+    /// The sentence that fired it, for kinds that look at the sentence (done).
+    pub sentence: String,
 }
 
 /// Meaning -> the words of the sentence that gave it that meaning.
@@ -59,7 +61,7 @@ fn run_sentence(rules: &Rules, meanings: &BTreeSet<String>, sentence: &str, fire
         }
         for (kind, template) in values.iter().filter_map(|v| suggestion_of(v)) {
             for text in fill(template, meanings, &facts, sentence) {
-                fired.insert(Fired { kind: kind.to_string(), text });
+                fired.insert(Fired { kind: kind.to_string(), text, sentence: sentence.trim().to_string() });
             }
         }
     }
@@ -88,8 +90,38 @@ fn find(name: &str, meanings: &BTreeSet<String>, facts: &Facts, sentence: &str) 
 /// "suggest location {place}" -> ("location", "{place}")
 fn suggestion_of(value: &str) -> Option<(&str, &str)> {
     let rest = value.trim().strip_prefix("suggest ")?.trim();
-    let (kind, text) = rest.split_once(' ')?;
-    Some((kind, text.trim()))
+    // "suggest done" has no text
+    Some(rest.split_once(' ').map_or((rest, ""), |(kind, text)| (kind, text.trim())))
+}
+
+const STOP: [&str; 9] = ["a", "an", "the", "to", "my", "of", "and", "for", "on"];
+
+/// Open todos whose words are all in the sentence. A todo is (id, title).
+/// "I finished the dentist call" finds "call the dentist".
+pub fn matching_todos<'a>(sentence: &str, todos: &'a [(String, String)]) -> Vec<&'a str> {
+    let sentence = words(sentence);
+    let have: BTreeSet<String> = sentence.split(' ').map(stem).collect();
+    todos
+        .iter()
+        .filter(|(_, title)| {
+            let title = words(title);
+            let need: Vec<String> = title.split(' ').filter(|w| !STOP.contains(w)).map(stem).collect();
+            !need.is_empty() && need.iter().all(|w| have.contains(w))
+        })
+        .map(|(id, _)| id.as_str())
+        .collect()
+}
+
+/// "finished" and "finish" are the same word.
+fn stem(word: &str) -> String {
+    for suffix in ["ing", "ed", "s"] {
+        if let Some(base) = word.strip_suffix(suffix) {
+            if base.len() >= 3 {
+                return base.to_string();
+            }
+        }
+    }
+    word.to_string()
 }
 
 /// Replace each {name}; several words for one name give several texts.
@@ -179,6 +211,26 @@ mod tests {
     #[test]
     fn parts_must_share_a_sentence() {
         assert!(got(&base(), "I am in a hurry. The library is closed").is_empty());
+    }
+
+    #[test]
+    fn done_has_no_text_and_keeps_the_sentence() {
+        let r = rules(&[("i finished", &["suggest done"])]);
+        let fired = run(&r, "I finished the dentist call. Nice day");
+        assert_eq!(fired.len(), 1);
+        assert_eq!((fired[0].kind.as_str(), fired[0].text.as_str()), ("done", ""));
+        assert_eq!(fired[0].sentence, "i finished the dentist call");
+    }
+
+    #[test]
+    fn done_finds_the_open_todo() {
+        let todos = vec![
+            ("todo-1".to_string(), "call the dentist".to_string()),
+            ("todo-2".to_string(), "buy milk".to_string()),
+        ];
+        assert_eq!(matching_todos("i finished the dentist call", &todos), ["todo-1"]);
+        assert_eq!(matching_todos("i called the dentist", &todos), ["todo-1"]);
+        assert!(matching_todos("i finished reading", &todos).is_empty());
     }
 
     #[test]
