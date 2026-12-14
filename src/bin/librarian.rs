@@ -263,6 +263,64 @@ async fn write(Query(q): Query<WriteQuery>, headers: HeaderMap, body: String) ->
     }
 }
 
+// ───────────────────────── ids ─────────────────────────
+
+/// One id at a time, so two callers can never get the same number.
+static ID_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+#[derive(Deserialize)]
+struct IdQuery {
+    stream: String,
+}
+
+/// Highest N among ids "<stream>-N" already in the stream (for streams that
+/// existed before the counter file did).
+async fn highest_id(stream: &str) -> u64 {
+    let Some(p) = safe_read_path(&format!("data/{stream}/stream.jsonl")).await else {
+        return 0;
+    };
+    let text = fs::read_to_string(p).await.unwrap_or_default();
+    let prefix = format!("{stream}-");
+    text.lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .filter_map(|v| v.get("id")?.as_str()?.strip_prefix(prefix.as_str())?.parse().ok())
+        .max()
+        .unwrap_or(0)
+}
+
+// POST /next-id?stream=todo   -> "todo-7"
+async fn next_id(Query(q): Query<IdQuery>, headers: HeaderMap) -> Response {
+    if !csrf_ok(&headers) {
+        return text_response(StatusCode::FORBIDDEN, "missing X-Requested-With: fetch".into());
+    }
+    let ok = !q.stream.is_empty()
+        && q.stream.len() <= 64
+        && q.stream.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !ok {
+        return text_response(StatusCode::BAD_REQUEST, "bad stream name".into());
+    }
+
+    let _guard = ID_LOCK.lock().await;
+    let counter = format!("data/{}/counter", q.stream);
+    let current = match safe_read_path(&counter).await {
+        Some(p) => fs::read_to_string(p).await.ok().and_then(|s| s.trim().parse().ok()),
+        None => None,
+    };
+    let current: u64 = match current {
+        Some(n) => n,
+        None => highest_id(&q.stream).await,
+    };
+    let next = current + 1;
+
+    let Some(target) = safe_write_path(&counter).await else {
+        return text_response(StatusCode::FORBIDDEN, "refused".into());
+    };
+    if let Err(e) = fs::write(&target, next.to_string()).await {
+        return text_response(StatusCode::INTERNAL_SERVER_ERROR, e.to_string());
+    }
+    text_response(StatusCode::OK, format!("{}-{next}\n", q.stream))
+}
+
 // ───────────────────────── diary (built-in action) ─────────────────────────
 
 async fn write_entry(body: &str) -> std::io::Result<()> {
@@ -500,6 +558,7 @@ async fn main() {
         .route("/event/:name", post(event))
         .route("/read", get(read))
         .route("/write", post(write))
+        .route("/next-id", post(next_id))
         .layer(middleware::from_fn(host_guard));
 
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", PORT))

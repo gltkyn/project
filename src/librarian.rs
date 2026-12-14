@@ -33,6 +33,7 @@ pub fn ask(event: &str, text: &str) -> Result<String> {
 /// An append-only stream of lines the librarian keeps for one program,
 /// stored at ~/YZ/data/<name>/stream.jsonl.
 pub struct Librarian {
+    name: String,
     path: String,
 }
 
@@ -47,8 +48,22 @@ impl Librarian {
             return Err(format!("bad stream name: {stream:?}"));
         }
         Ok(Self {
+            name: stream.to_string(),
             path: format!("data/{stream}/stream.jsonl"),
         })
+    }
+
+    /// A fresh id like "todo-7", handed out by the librarian so two programs
+    /// can never get the same one.
+    pub fn next_id(&self) -> Result<String> {
+        ureq::post(&format!("{BASE}/next-id"))
+            .query("stream", &self.name)
+            .set("X-Requested-With", "fetch")
+            .call()
+            .map_err(describe)?
+            .into_string()
+            .map(|s| s.trim().to_string())
+            .map_err(|e| e.to_string())
     }
 
     /// Append one line (the librarian adds the newline).

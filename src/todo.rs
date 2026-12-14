@@ -61,22 +61,13 @@ fn save(lib: &Librarian, t: &Todo) -> Result<()> {
     lib.append(&serde_json::to_string(t).map_err(|e| e.to_string())?)
 }
 
-fn next_id(items: &[Todo]) -> String {
-    let max = items
-        .iter()
-        .filter_map(|t| t.id.strip_prefix("todo-")?.parse::<u64>().ok())
-        .max()
-        .unwrap_or(0);
-    format!("todo-{}", max + 1)
-}
-
 pub fn add(lib: &Librarian, text: &str, info: &str) -> Result<Todo> {
     let text = text.trim();
     if text.is_empty() {
         return Err("Task description is empty.".into());
     }
     let t = Todo {
-        id: next_id(&all(lib)?),
+        id: lib.next_id()?,
         todo: text.to_string(),
         info: info.trim().to_string(),
         status: OPEN.into(),
@@ -148,12 +139,6 @@ mod tests {
         let items = fold(&lines);
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].status, COMPLETED);
-    }
-
-    #[test]
-    fn next_id_follows_highest() {
-        assert_eq!(next_id(&[]), "todo-1");
-        assert_eq!(next_id(&[t("todo-1", &[]), t("todo-4", &[])]), "todo-5");
     }
 
     #[test]
