@@ -49,6 +49,9 @@ _Last updated: 2026-12-14_
 
 # TODO
 
+## URGENT
+- [ ] **Check this `PROJECT.md` and remove duplicates** (the same item appears in several places, for example the library card and the "mark done" rules)
+
 ## Librarian
 - [ ] Library card API: any organ asks the librarian to add and remove its own info
 - [ ] Rules that mark todos done and create dones from diary text
@@ -71,6 +74,9 @@ _Last updated: 2026-12-14_
 - [ ] Dones are information about the user's life, not just marked todos
 - [ ] A done created from the diary is a record with a time of its own
 - [ ] Dones sit on the timeline as the past
+
+## Daily briefing
+- [ ] A short summary shown the first time the app is opened each day: what is on today, what is overdue, what to focus on. Pulled when you open the page, not pushed. _(think about it: the wording and the idea are not settled)_
 
 ## Daily
 - [ ] Daily list: things that come back every day or every weekday
