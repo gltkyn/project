@@ -6,7 +6,7 @@ alone it does not accomplish a full feat, together they are one app.
 
 Legend: `[x]` done · `[ ]` to do · *(parked)* not now · *(idea)* not decided
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-14 (evening)_
 
 ---
 
@@ -21,6 +21,7 @@ _Last updated: 2026-12-14_
   version of the user's life.
 - **Time model:** todos are plans (future), dones are the past, diary updates are now.
 - **One continuous timeline** molded into the user's life as time flows.
+- **Safety first.** The information handled here is crucial, so it is protected (see section 12).
 - **Logs are hidden**, like dotfiles, but live on the same pages as the user's own log.
 
 ---
@@ -59,7 +60,8 @@ Done
 - [x] The line is also kept as a normal diary entry (intended behaviour)
 
 To do
-- [ ] Diary lines that say something is done create an accomplished record (a done), not only a mark on a todo
+- [ ] **Interpreter:** the diary is connected to an interpreter that reads each line and decides what it is (a todo, a done, something happening now, a past event, a plan, a timed entry such as `14:00-15:30 Dentist`)
+- [ ] A line that says something is done creates an accomplished record (a done), not only a mark on a todo
 - [ ] Diary lines can mean now, past or plan
 - [ ] Diary page shows more than an input: todos, dones, timeline, notes
 - [ ] The diary page is where the hidden logs live too
@@ -110,18 +112,18 @@ To do
 
 ---
 
-## 8. Timeline (a TUI organ)
+## 8. Timeline
 
-Not the whole timeline functionality of the project, only a utility inside it. It is not
-standalone: it needs todos to work, and even then it does not do a full feat.
+One continuous timeline that is also the calendar: zoomed in on days it reads as an agenda,
+zoomed out further it becomes a calendar. It is an organ: it needs todos to work and is not
+standalone. Shown on the diary page.
 
 To do
-- [ ] TUI that puts blocks on a line
 - [ ] Date and time indicators
 - [ ] A "now" indicator
+- [ ] Blocks sit on it, in `~/YZ/data/blocks.json`, through the librarian
 - [ ] Library card: it asks the librarian to add and remove its own info
 - [ ] Block information page
-- [ ] Zoomed in on days it looks like an agenda; zoomed out further it becomes a calendar
 - [ ] One continuous timeline, not separate views
 - [ ] A gauge for "now" that paints the user's life
 - [ ] The machine can add todos to the timeline
@@ -160,14 +162,23 @@ To do
 
 ---
 
-## 12. Notifications
+## 12. Safety
+
+To do
+- [ ] Encryption at rest for everything in `~/YZ` (needed: the information is crucial)
+- [ ] Decide where the key lives and how it is unlocked
+- [ ] Keep access going through the librarian only, with the existing local-only checks
+
+---
+
+## 13. Notifications
 
 To do
 - [ ] Notifications for plans, blocks starting and things going stale
 
 ---
 
-## 13. Mascot (the feeling of life)
+## 14. Mascot (the feeling of life)
 
 To do
 - [ ] Shimeji mascot on the desktop
@@ -176,16 +187,21 @@ To do
 
 ---
 
-## 14. Ideas, parked and dropped
+## 15. Postponed
 
-- *(parked)* Rules check and dry-run
-- *(parked)* "Material ready" gauge: how long the user's learning material lasts before new material is needed
-- *(idea)* A list of what to do when there is time, and an anti-list of what is forbidden and what to do instead
-- Dropped: per-path lock (the librarian as sole writer makes it unnecessary)
+Everything not being done now, in one flat list:
+
+- Timeline TUI (a terminal view that puts blocks on a line; maybe later)
+- Rules check and dry-run
+- "Material ready" gauge: how long the user's learning material lasts before new material is needed
+- A list of what to do when there is time, and an anti-list of what is forbidden and what to do instead
+- Settings page
+
+Dropped: per-path lock (the librarian as sole writer makes it unnecessary), themes.
 
 ---
 
-## 15. How to run
+## 16. How to run
 
 ```
 ./install.sh          # builds, installs binaries, starts the librarian service
