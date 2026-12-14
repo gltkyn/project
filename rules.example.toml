@@ -1,0 +1,36 @@
+# ~/YZ/rules.toml  -  what the librarian does when something happens.
+# Edit this file any time; it is re-read on every event, no restart needed.
+# Parse errors are printed to the log:  journalctl --user -u librarian -f
+#
+# A rule has:
+#   on     = event name. "diary:add", or a prefix with *: "diary:*", "*"
+#   prefix = (optional) only match if the text starts with this; {rest} = text after it
+#   run    = (optional) command as a list: [program, arg, ...]. No shell is used.
+#            Placeholders: {text} {rest} {event}
+#            Use absolute paths or programs in the service PATH (~/.cargo/bin is in it).
+#            The command also gets env LIBRARIAN_EVENT / LIBRARIAN_TEXT.
+#   emit   = (optional) raise another event (goes through all rules again)
+#   text   = (optional) text for the emitted event (default: the current text)
+#
+# Events come from: the web page (diary:add), `ask-librarian <event> <text>`,
+# librarian_client::ask("event", "text") in your Rust binaries, and from emit.
+
+# Diary entry starting with "todo " -> run the todo binary.
+[[rule]]
+on     = "diary:add"
+prefix = "todo "
+run    = ["todo", "add", "{rest}"]
+
+# Another binary (e.g. diary) can ask for a todo directly: ask-librarian todo:add buy milk
+[[rule]]
+on  = "todo:add"
+run = ["todo", "add", "{text}"]
+
+# A rule that only raises another event: every diary entry also goes to "log:note".
+# [[rule]]
+# on   = "diary:add"
+# emit = "log:note"
+#
+# [[rule]]
+# on  = "log:*"
+# run = ["sh", "-c", "echo \"$(date -Is) $LIBRARIAN_EVENT: $LIBRARIAN_TEXT\" >> notes.log"]
