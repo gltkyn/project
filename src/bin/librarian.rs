@@ -28,6 +28,23 @@ use tokio::{fs, io::AsyncWriteExt};
 const PORT: u16 = 3000;
 /// How many events deep a chain (rule -> emit -> rule -> ...) may go.
 const MAX_DEPTH: u8 = 5;
+/// A rule's command is killed after this long.
+const COMMAND_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// One line in ~/YZ/data/librarian/events.log: what came in, what ran, how it ended.
+async fn log(msg: &str) {
+    let line = format!("{} {msg}\n", Local::now().format("%Y-%m-%d %H:%M:%S"));
+    let dir = yz_root().join("data").join("librarian");
+    let _ = fs::create_dir_all(&dir).await;
+    if let Ok(mut f) = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("events.log"))
+        .await
+    {
+        let _ = f.write_all(line.as_bytes()).await;
+    }
+}
 
 // ───────────────────────── page ─────────────────────────
 
@@ -129,13 +146,16 @@ async fn safe_read_path(rel: &str) -> Option<PathBuf> {
     full.starts_with(&root).then_some(full)
 }
 
+/// Relative, no "..", no ".", not empty.
+fn clean_rel(rel: &FsPath) -> bool {
+    !rel.as_os_str().is_empty() && rel.components().all(|c| matches!(c, Component::Normal(_)))
+}
+
 /// A path inside ~/YZ that may not exist yet (parent folders get created).
 async fn safe_write_path(rel: &str) -> Option<PathBuf> {
     let rel = FsPath::new(rel);
-    if rel.as_os_str().is_empty()
-        || rel.components().any(|c| !matches!(c, Component::Normal(_)))
-    {
-        return None; // absolute paths, "..", "." all refused
+    if !clean_rel(rel) {
+        return None;
     }
     let root = canonical_root().await?;
     let full = root.join(rel);
@@ -339,43 +359,47 @@ async fn run_builtin(event: &str, text: &str) -> std::io::Result<()> {
     Ok(())
 }
 
-fn spawn_command(event: &str, text: &str, depth: u8, argv: Vec<String>) {
+/// Run one rule command to the end (one by one), return what it printed.
+async fn run_command(event: &str, text: &str, depth: u8, argv: Vec<String>) -> String {
     let Some((prog, args)) = argv.split_first() else {
-        return;
+        return String::new();
     };
-    let child = tokio::process::Command::new(prog)
+    let run = tokio::process::Command::new(prog)
         .args(args)
         .current_dir(yz_root())
         .env("LIBRARIAN_EVENT", event)
         .env("LIBRARIAN_TEXT", text)
         .env("LIBRARIAN_DEPTH", (depth + 1).to_string())
         .stdin(Stdio::null())
-        .spawn();
+        .kill_on_drop(true)
+        .output();
 
-    match child {
-        Ok(mut c) => {
-            let (event, prog) = (event.to_string(), prog.clone());
-            // Don't block the request; just reap the process and log failures.
-            tokio::spawn(async move {
-                match c.wait().await {
-                    Ok(s) if !s.success() => eprintln!("[{event}] {prog} exited with {s}"),
-                    Err(e) => eprintln!("[{event}] {prog}: {e}"),
-                    _ => {}
-                }
-            });
+    let (note, out) = match tokio::time::timeout(COMMAND_TIMEOUT, run).await {
+        Ok(Ok(o)) => {
+            let mut out = String::from_utf8_lossy(&o.stdout).into_owned();
+            out.push_str(&String::from_utf8_lossy(&o.stderr));
+            (format!("{prog} exited with {}", o.status), out)
         }
-        Err(e) => eprintln!("[{event}] can't run {prog}: {e}"),
-    }
+        Ok(Err(e)) => (format!("can't run {prog}: {e}"), format!("can't run {prog}: {e}\n")),
+        Err(_) => (
+            format!("{prog} timed out"),
+            format!("{prog} timed out after {}s\n", COMMAND_TIMEOUT.as_secs()),
+        ),
+    };
+    log(&format!("[{event}] {note}")).await;
+    out
 }
 
 /// The one door everything goes through: page, other binaries, rules.
-async fn dispatch(event: String, text: String, depth: u8) -> std::io::Result<()> {
+async fn dispatch(event: String, text: String, depth: u8) -> std::io::Result<String> {
+    log(&format!("[{event}] in (depth {depth}): {}", text.replace('\n', " "))).await;
     // Built-in action of the incoming event. A failure here is reported to the caller.
     run_builtin(&event, &text).await?;
 
     let rules = load_rules().await; // re-read every time: edits apply immediately
     let mut queue = VecDeque::from([(event, text, depth)]);
     let mut first = true;
+    let mut reply = String::new();
 
     while let Some((ev, text, depth)) = queue.pop_front() {
         if depth > MAX_DEPTH {
@@ -406,7 +430,7 @@ async fn dispatch(event: String, text: String, depth: u8) -> std::io::Result<()>
 
             if let Some(run) = &r.run {
                 let argv = run.iter().map(|a| fill(a, &vars)).collect();
-                spawn_command(&ev, &text, depth, argv);
+                reply.push_str(&run_command(&ev, &text, depth, argv).await);
             }
             if let Some(next) = &r.emit {
                 let next_text = match &r.text {
@@ -417,16 +441,17 @@ async fn dispatch(event: String, text: String, depth: u8) -> std::io::Result<()>
             }
         }
     }
-    Ok(())
+    Ok(if reply.is_empty() { "ok\n".into() } else { reply })
 }
 
-async fn handle_event(name: String, headers: HeaderMap, body: String) -> StatusCode {
+async fn handle_event(name: String, headers: HeaderMap, body: String) -> Response {
+    let say = |status: StatusCode, msg: &str| text_response(status, msg.to_string());
     if !csrf_ok(&headers) {
-        return StatusCode::FORBIDDEN;
+        return say(StatusCode::FORBIDDEN, "missing X-Requested-With: fetch");
     }
     let depth = depth_of(&headers);
     if depth > MAX_DEPTH {
-        return StatusCode::LOOP_DETECTED;
+        return say(StatusCode::LOOP_DETECTED, "chain too deep");
     }
     let valid_name = !name.is_empty()
         && name.len() <= 64
@@ -434,25 +459,26 @@ async fn handle_event(name: String, headers: HeaderMap, body: String) -> StatusC
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, ':' | '-' | '_' | '.'));
     if !valid_name {
-        return StatusCode::BAD_REQUEST;
+        return say(StatusCode::BAD_REQUEST, "bad event name");
     }
 
     match dispatch(name.clone(), body.trim().to_string(), depth).await {
-        Ok(()) => StatusCode::OK,
+        Ok(reply) => text_response(StatusCode::OK, reply),
         Err(e) => {
             eprintln!("[{name}] {e}");
-            StatusCode::INTERNAL_SERVER_ERROR
+            log(&format!("[{name}] failed: {e}")).await;
+            text_response(StatusCode::INTERNAL_SERVER_ERROR, e.to_string())
         }
     }
 }
 
 // POST /add  (what app.js sends)  ==  POST /event/diary:add
-async fn add_diary_entry(headers: HeaderMap, body: String) -> StatusCode {
+async fn add_diary_entry(headers: HeaderMap, body: String) -> Response {
     handle_event("diary:add".into(), headers, body).await
 }
 
-// POST /event/todo:add   body = the text
-async fn event(Path(name): Path<String>, headers: HeaderMap, body: String) -> StatusCode {
+// POST /event/todo:add   body = the text   -> reply = what the rules' commands printed
+async fn event(Path(name): Path<String>, headers: HeaderMap, body: String) -> Response {
     handle_event(name, headers, body).await
 }
 
@@ -486,4 +512,41 @@ async fn main() {
     println!("http://localhost:{PORT}");
 
     axum::serve(listener, app).await.unwrap();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn event_patterns() {
+        assert!(event_matches("diary:add", "diary:add"));
+        assert!(!event_matches("diary:add", "diary:added"));
+        assert!(event_matches("diary:*", "diary:add"));
+        assert!(event_matches("*", "anything"));
+        assert!(!event_matches("log:*", "diary:add"));
+    }
+
+    #[test]
+    fn fill_is_single_pass() {
+        let vars = HashMap::from([("text", "{rest}"), ("rest", "x")]);
+        assert_eq!(fill("a {text} b", &vars), "a {rest} b");
+        assert_eq!(fill("{unknown} {", &vars), "{unknown} {");
+    }
+
+    #[test]
+    fn rules_parse() {
+        let r: Rules = toml::from_str(include_str!("../../rules.example.toml")).unwrap();
+        assert_eq!(r.rule.len(), 2);
+        assert_eq!(r.rule[0].prefix.as_deref(), Some("todo "));
+    }
+
+    #[test]
+    fn only_clean_relative_paths() {
+        assert!(clean_rel(FsPath::new("data/todo/stream.jsonl")));
+        assert!(!clean_rel(FsPath::new("")));
+        assert!(!clean_rel(FsPath::new("../x")));
+        assert!(!clean_rel(FsPath::new("/etc/passwd")));
+        assert!(!clean_rel(FsPath::new("./a")));
+    }
 }

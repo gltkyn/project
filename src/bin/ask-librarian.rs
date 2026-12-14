@@ -15,8 +15,11 @@ fn main() {
         let _ = std::io::stdin().read_to_string(&mut text);
     }
 
-    if let Err(e) = librarian_client::ask(&event, &text) {
-        eprintln!("ask-librarian: {e}");
-        std::process::exit(1);
+    match project::ask(&event, &text) {
+        Ok(reply) => print!("{reply}"),
+        Err(e) => {
+            eprintln!("ask-librarian: {e}");
+            std::process::exit(1);
+        }
     }
 }
