@@ -1,9 +1,10 @@
 [Unit]
-Description=Librarian: local web page, ~/YZ access and rules
+Description=Librarian: local web page, project library access and rules
 
 [Service]
 ExecStart=%h/.cargo/bin/librarian
 Environment=PATH=%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+Environment="LIBRARIAN_LIBRARY=@LIBRARY_DIR@"
 Restart=on-failure
 
 [Install]
