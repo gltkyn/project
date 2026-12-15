@@ -16,15 +16,16 @@ _Last updated: 2026-12-15_
 
 ## Principles
 
-- **The librarian is the automated mind.** It is the daemon, and the only thing that touches
-  `library/` (the the project's `library/` directory). Every other binary and part only
-  *asks* it to do things. There is no free will in the machine; the only free will is the user's.
+- **The librarian owns storage and operations.** It is the daemon and the only component
+  that reads or writes the project's `library/` directory. Other modules ask it to perform
+  operations; they do not manage stored files themselves. The user retains control and
+  authorizes actions.
 - **One app.** The diary page is not just an input box. Diary, daily, todo, done, timeline,
   notes and librarian only work together.
 - **Safety first, offline.** The information is crucial. It stays on the device and nothing
   leaves it.
-- **The machine feels alive:** responsive and active, with a mascot, and it simulates a
-  version of the user's life.
+- **The software is a tool, not a person.** It processes information and may suggest
+  actions, but it does not simulate a human, speak as a persona, or write on the user's behalf.
 - **Time model:** todos are plans (future), dones are the past, diary updates are now.
 - **One continuous timeline** molded into the user's life as time flows.
 - **Logs are hidden**, like dotfiles, but live on the same pages as the user's own log.
@@ -60,20 +61,20 @@ data conversions.
 - [x] Serves the diary page; host check and CSRF header check on every request
 - [x] Reads and writes only inside `library/` (no `..`, no symlinks out, `rules.toml` not writable over the web)
 - [x] Events from the page, from `ask-librarian`, from Rust bins (`ask()`) and from rules
-- [x] Rules in `~/YZ/rules.toml`, re-read on every event: `on` patterns (`diary:*`, `*`), `prefix`, `{rest}`, `run`, `emit`
+- [x] Rules in `library//rules.toml`, re-read on every event: `on` patterns (`diary:*`, `*`), `prefix`, `{rest}`, `run`, `emit`
 - [x] Chain depth limit (5) stops infinite loops
 - [x] The librarian is the sole manager of `library/`; other bins use `project::librarian`
 - [x] `ask()` returns a reply (what the rule commands printed); rule commands run one by one, 30 second timeout
-- [x] Event log in `~/YZ/data/librarian/events.log`
+- [x] Event log in `library//data/librarian/events.log`
 - [x] The librarian hands out ids (`POST /next-id`), so two programs never get the same one
-- [x] Append-only streams per program (`~/YZ/data/<name>/stream.jsonl`)
+- [x] Append-only streams per program (`library//data/<name>/stream.jsonl`)
 - [ ] Library card API: any organ asks the librarian to add and remove its own info #daily-work
 - [ ] Rules that mark todos done and create dones from diary text #daily-work
 - [ ] Rules that put todos on the timeline #daily-work
 - [ ] Hidden log pages shown next to the user's own log #secondary
 
 ## Diary (the browser input)
-- [x] Browser diary input; Enter saves the line to `~/YZ/data/browser/<date>/<time>.diary`
+- [x] Browser diary input; Enter saves the line to `library//data/browser/<date>/<time>.diary`
 - [x] A diary line starting with `todo ` makes a todo; the line is also kept as a diary entry (intended)
 - [ ] **Interpreter:** the diary is connected to an interpreter that reads each line and decides what it is (a todo, a done, something happening now, a past event, a plan, a timed entry such as `14:00-15:30 Dentist`) #daily-work
 - [ ] A line that says something is done creates an accomplished record (a done), not only a mark on a todo #daily-work
@@ -107,7 +108,7 @@ data conversions.
 - [ ] Daily items land on the timeline #daily-work
 
 ## Blocks (data type)
-- [ ] A block holds a todo or a done with time information (start, length, status), stored in `~/YZ/data/blocks.json` through the librarian #daily-work
+- [ ] A block holds a todo or a done with time information (start, length, status), stored in `library//data/blocks.json` through the librarian #daily-work
 - [ ] Plans can hang long or finish fast; a block can stretch or move #secondary
 - [ ] **Overlap rule:** blocks may overlap. When blocks overlap, one of them is chosen as the one really done #daily-work
 - [ ] Information blocks ("being in the house") and action blocks ("cleaned the house for 14 minutes") can overlap too, and they are not forced to be chosen between: you can be in the house and be cleaning it #secondary
