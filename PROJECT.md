@@ -56,35 +56,51 @@ place records on shelves using tags and determine which module (organ) needs
 which records. The book-and-shelf language is an analogy for this organization,
 not a human-like persona.
 
-### Common module structure and rule-driven operations
+### Module descriptions, librarian coordination and rules
 
-Every module follows the same general structure and exposes a known skeleton of
-information about itself: its module name, data/file type, collection of records,
-and the operations it supports (such as `add`, `rm`, `list`, `delete` and
-`info`). The librarian knows this module information. Because modules follow
-the same structure, the librarian can use one general mechanism to manage them
-rather than requiring a separate manager for every module.
+Modules are different from one another. Each has its own job, data, inputs,
+outputs and functions; they are not interchangeable and do not all perform the
+same operations. The descriptions of every module—including its identity and
+the information about its particular inputs and outputs—are kept in the
+`library/`. The librarian reads and uses those descriptions to understand how
+to work with each module. This shared description lets one librarian coordinate
+many different modules without pretending that the modules themselves are alike.
 
-The librarian's rules describe what to do for an action. Rules can specify the
-operation (for example, `add` or `rm`), the module name, the file or data
-type, and the information or destination needed to carry it out. The librarian
-reads and follows these rules, calling the appropriate module functions when
-information or a capability is needed. Modules provide those capabilities;
-the librarian coordinates the work and performs the resulting storage
-operations.
+The librarian is the coordinator and initiator of module work. Modules do not
+need to initiate requests to the librarian. When information is processed by
+the librarian, it also determines and pushes the required requests to the
+appropriate modules, using the module descriptions and rules. A module performs
+the work it is responsible for and returns the result through its defined
+output.
+
+The rules file is a user-configurable configuration file. It describes the
+workflow and the detailed behavior of the system: which event or action is being
+handled, which operation is required (such as `add` or `rm`), which module
+and data/file type are involved, what information must be obtained, and where
+the result should go. The user can change the rules file to change how these
+parts are connected and how the overall system behaves, without rewriting the
+underlying module code for every workflow. TOML and JSON are both possible
+formats; the final format and configuration structure are not yet settled.
+The current implementation uses `library/rules.toml`.
 
 For example, when the user enters a line in the browser diary and presses
 Enter, the browser sends the input to the librarian. The librarian reads the
 rules for that action. If the rules require date and time information, the
-librarian asks the clock module (`clock.rs`) for the current date and time and
-receives the result through its function. It then continues through the rules,
-which specify that the input must be appended to
+librarian calls the clock module (`clock.rs`) and receives the date and time
+through its defined output. It then continues through the rules, which specify
+that the input must be appended to
 `library/browser/<date>/<time>.diary`. The librarian performs that operation.
-The rules, not a separate hardcoded workflow in the browser or diary module,
-determine the steps and destination.
+The browser supplies the input; the librarian interprets the configured
+workflow, obtains required information, coordinates module calls and handles
+storage.
 
-This describes the intended architecture; individual modules and rule
-capabilities may still need to be implemented.
+The coder (the user) teaches the system by writing its code. The written
+descriptions and pseudocode in this document establish the intended design
+before that code is written. AI assistance must follow this specification and
+must not silently invent missing module behavior or connections.
+
+This describes the intended architecture; individual module descriptions,
+functions and rule capabilities may still need to be implemented.
 
 ### Timeline module
 
@@ -135,6 +151,7 @@ and pseudocode are the common source of truth that an AI model can understand
 and use consistently across the entire codebase.
 
 ## Librarian
+- [ ] Implement the clock module in `src/clock.rs`; provide the date/time output used by librarian rules #daily-work
 - [x] Librarian daemon on `127.0.0.1:3000`, run as a systemd user service (`install.sh`)
 - [x] Serves the diary page; host check and CSRF header check on every request
 - [x] Reads and writes only inside `library/` (no `..`, no symlinks out, `rules.toml` not writable over the web)
