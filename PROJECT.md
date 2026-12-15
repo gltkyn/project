@@ -61,20 +61,20 @@ data conversions.
 - [x] Serves the diary page; host check and CSRF header check on every request
 - [x] Reads and writes only inside `library/` (no `..`, no symlinks out, `rules.toml` not writable over the web)
 - [x] Events from the page, from `ask-librarian`, from Rust bins (`ask()`) and from rules
-- [x] Rules in `library//rules.toml`, re-read on every event: `on` patterns (`diary:*`, `*`), `prefix`, `{rest}`, `run`, `emit`
+- [x] Rules in `library/rules.toml`, re-read on every event: `on` patterns (`diary:*`, `*`), `prefix`, `{rest}`, `run`, `emit`
 - [x] Chain depth limit (5) stops infinite loops
 - [x] The librarian is the sole manager of `library/`; other bins use `project::librarian`
 - [x] `ask()` returns a reply (what the rule commands printed); rule commands run one by one, 30 second timeout
-- [x] Event log in `library//data/librarian/events.log`
+- [x] Event log in `library/data/librarian/events.log`
 - [x] The librarian hands out ids (`POST /next-id`), so two programs never get the same one
-- [x] Append-only streams per program (`library//data/<name>/stream.jsonl`)
+- [x] Append-only streams per program (`library/data/<name>/stream.jsonl`)
 - [ ] Library card API: any organ asks the librarian to add and remove its own info #daily-work
 - [ ] Rules that mark todos done and create dones from diary text #daily-work
 - [ ] Rules that put todos on the timeline #daily-work
 - [ ] Hidden log pages shown next to the user's own log #secondary
 
 ## Diary (the browser input)
-- [x] Browser diary input; Enter saves the line to `library//data/browser/<date>/<time>.diary`
+- [x] Browser diary input; Enter saves the line to `library/data/browser/<date>/<time>.diary`
 - [x] A diary line starting with `todo ` makes a todo; the line is also kept as a diary entry (intended)
 - [ ] **Interpreter:** the diary is connected to an interpreter that reads each line and decides what it is (a todo, a done, something happening now, a past event, a plan, a timed entry such as `14:00-15:30 Dentist`) #daily-work
 - [ ] A line that says something is done creates an accomplished record (a done), not only a mark on a todo #daily-work
@@ -108,22 +108,33 @@ data conversions.
 - [ ] Daily items land on the timeline #daily-work
 
 ## Blocks (data type)
-- [ ] A block holds a todo or a done with time information (start, length, status), stored in `library//data/blocks.json` through the librarian #daily-work
+A block is a time-occupying record represented as a rectangle on the timeline. It has a time interval
+(start and end, or start and duration) and its own information. A block does not have to originate
+from a todo or a done: an independent event such as sleeping from 21:00 to 06:00 is a block too.
+Blocks are the same general kind of record as todos, dones and dailies. A block may be related to
+one of those records, but that relationship is not a requirement for a block to exist.
+
+- [ ] Store and retrieve blocks through the librarian in `library/data/blocks.json` #daily-work
+- [ ] Define the block fields and how blocks relate, when applicable, to todos, dones and dailies #daily-work
 - [ ] Plans can hang long or finish fast; a block can stretch or move #secondary
 - [ ] **Overlap rule:** blocks may overlap. When blocks overlap, one of them is chosen as the one really done #daily-work
 - [ ] Information blocks ("being in the house") and action blocks ("cleaned the house for 14 minutes") can overlap too, and they are not forced to be chosen between: you can be in the house and be cleaning it #secondary
 
 ## Timeline
 One continuous timeline that is also the calendar: zoomed in on days it reads as an agenda,
-zoomed out further it becomes a calendar. An organ: it needs todos and is not standalone.
-Shown on the diary page.
+zoomed out further it becomes a calendar. It is an organ of the application, not a standalone
+data manager. It is shown on the diary page.
+
+The timeline asks the librarian for the blocks belonging to a particular day. The librarian
+retrieves those blocks from its storage and returns them; the timeline displays them. The
+timeline does not read library files, own block storage, or convert other records into blocks.
+Those data and storage operations belong to the librarian.
+
 - [ ] Date and time indicators #easy
 - [ ] A "now" indicator #easy #serotonin
-- [ ] Blocks sit on it #daily-work
-- [ ] Library card: it asks the librarian to add and remove its own info #daily-work
+- [ ] Display the day's blocks returned by the librarian #daily-work
 - [ ] Block information page #secondary
 - [ ] A gauge for "now" that paints the user's life #secondary
-- [ ] The machine can add todos to the timeline #secondary
 
 ## How to run
 
