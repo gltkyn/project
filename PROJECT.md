@@ -35,8 +35,8 @@ _Last updated: 2026-12-15_
 ## Architecture: modules and the librarian
 
 The application is made of modules that work with the librarian. Each module has
-its own data type and a collection (list) of records of that type. Each module
-has operations for reaching and working with its records, such as add, remove
+its own data type and a collection (list) of records of that type. Each module has
+operations for reaching and working with its records, such as add, remove
 (rm), list, delete and info. These operations are part of the module's interface;
 they do not give the module independent ownership of the stored files.
 
@@ -55,7 +55,6 @@ Tags and organization are also librarian-managed functions. The librarian can
 place records on shelves using tags and determine which module (organ) needs
 which records. The book-and-shelf language is an analogy for this organization,
 not a human-like persona.
-
 
 ### Common module structure and rule-driven operations
 
@@ -94,6 +93,46 @@ blocks. The librarian retrieves the relevant records from the project's
 `library/` directory and returns them. The timeline exposes the blocks on screen.
 It does not independently search library files, manage block storage, or perform
 data conversions.
+
+## Design and implementation order
+
+This project must be designed as a complete, interconnected system before its
+implementation is undertaken. It is not to be approached as a collection of
+ordinary, independent apps (for example, building a todo app or calendar first
+and trying to connect everything afterward). Its modules, data types, rules,
+programs and interfaces depend on one another. Designing those relationships
+first is necessary to avoid invented assumptions, incompatible interfaces and
+structural rewrites.
+
+The work proceeds in this order:
+
+1. **Complete the project description in this file.** Describe the whole system:
+   every program and module, its purpose and responsibilities, the data it
+   handles, what it owns or does not own, its functions, and its relationships
+   with the other parts. Describe the librarian's authority, module structure,
+   rules, storage, conversions, and the user-facing parts. Make the intended
+   behavior and boundaries explicit.
+2. **Write whole-system pseudocode.** Map the programs, modules, functions,
+   rules, interfaces, dependencies and data flows. Show how an action travels
+   through the system, which component calls which function, what information
+   is passed and returned, and where data is stored or retrieved. The pseudocode
+   must expose and resolve the connections between components, not merely
+   describe each component in isolation.
+3. **Implement the code as one coordinated system.** Once the project description
+   and pseudocode are sufficiently complete and their interfaces and data flows
+   agree, write the implementation according to that design. The code should
+   be developed against the shared architecture, not improvised independently
+   module by module.
+
+Do not begin full implementation while the whole-system description and
+pseudocode are still incomplete. During the design phase, discussion and
+documentation are the work: clarify uncertainties, record decisions here, and
+keep unresolved questions visible rather than silently guessing.
+
+This design-first process is especially important because the project is a
+novel and complex system for AI-assisted development. The written specification
+and pseudocode are the common source of truth that an AI model can understand
+and use consistently across the entire codebase.
 
 ## Librarian
 - [x] Librarian daemon on `127.0.0.1:3000`, run as a systemd user service (`install.sh`)
