@@ -2,9 +2,9 @@
 
 //! librarian: a local daemon.
 //!  - serves the diary page
-//!  - reads / writes files inside ~/YZ (and nowhere else)
+//!  - reads / writes files inside the project library directory (and nowhere else)
 //!  - receives events (from the page, from other binaries, from its own rules)
-//!    and runs the commands that ~/YZ/rules.toml attaches to them
+//!    and runs the commands that the project library directory/rules.toml attaches to them
 
 use std::{
     collections::{HashMap, VecDeque},
@@ -31,10 +31,10 @@ const MAX_DEPTH: u8 = 5;
 /// A rule's command is killed after this long.
 const COMMAND_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
-/// One line in ~/YZ/data/librarian/events.log: what came in, what ran, how it ended.
+/// One line in the project library directory/data/librarian/events.log: what came in, what ran, how it ended.
 async fn log(msg: &str) {
     let line = format!("{} {msg}\n", Local::now().format("%Y-%m-%d %H:%M:%S"));
-    let dir = yz_root().join("data").join("librarian");
+    let dir = library_root().join("data").join("librarian");
     let _ = fs::create_dir_all(&dir).await;
     if let Ok(mut f) = fs::OpenOptions::new()
         .create(true)
@@ -86,7 +86,7 @@ async fn script() -> impl IntoResponse {
 
 /// DNS-rebinding guard: only answer requests addressed to localhost.
 /// (Without this, a hostile website could point its own domain at 127.0.0.1
-/// and read ~/YZ through your browser.)
+/// and read the project library directory through your browser.)
 async fn host_guard(req: Request, next: Next) -> Response {
     let ok = req
         .headers()
@@ -129,17 +129,24 @@ fn text_response(status: StatusCode, body: String) -> Response {
         .into_response()
 }
 
-// ───────────────────────── ~/YZ files ─────────────────────────
+// ───────────────────────── the project library directory files ─────────────────────────
 
-fn yz_root() -> PathBuf {
-    PathBuf::from(std::env::var("HOME").expect("HOME is not set")).join("YZ")
+/// The service sets LIBRARIAN_LIBRARY to the project's library/ directory.
+/// When run manually from the project root, fall back to ./library.
+fn library_root() -> PathBuf {
+    match std::env::var_os("LIBRARIAN_LIBRARY") {
+        Some(path) if !path.is_empty() => PathBuf::from(path),
+        _ => std::env::current_dir()
+            .expect("could not determine current directory")
+            .join("library"),
+    }
 }
 
 async fn canonical_root() -> Option<PathBuf> {
-    fs::canonicalize(yz_root()).await.ok()
+    fs::canonicalize(library_root()).await.ok()
 }
 
-/// Existing file or directory inside ~/YZ. `..` and symlinks that lead out are refused.
+/// Existing file or directory inside the project library directory. `..` and symlinks that lead out are refused.
 async fn safe_read_path(rel: &str) -> Option<PathBuf> {
     let root = canonical_root().await?;
     let full = fs::canonicalize(root.join(rel)).await.ok()?;
@@ -151,7 +158,7 @@ fn clean_rel(rel: &FsPath) -> bool {
     !rel.as_os_str().is_empty() && rel.components().all(|c| matches!(c, Component::Normal(_)))
 }
 
-/// A path inside ~/YZ that may not exist yet (parent folders get created).
+/// A path inside the project library directory that may not exist yet (parent folders get created).
 async fn safe_write_path(rel: &str) -> Option<PathBuf> {
     let rel = FsPath::new(rel);
     if !clean_rel(rel) {
@@ -326,7 +333,7 @@ async fn next_id(Query(q): Query<IdQuery>, headers: HeaderMap) -> Response {
 async fn write_entry(body: &str) -> std::io::Result<()> {
     let now = Local::now();
 
-    let directory = yz_root()
+    let directory = library_root()
         .join("data")
         .join("browser")
         .join(now.format("%Y-%m-%d").to_string());
@@ -397,7 +404,7 @@ fn fill(s: &str, vars: &HashMap<&str, &str>) -> String {
 }
 
 async fn load_rules() -> Rules {
-    let Ok(text) = fs::read_to_string(yz_root().join("rules.toml")).await else {
+    let Ok(text) = fs::read_to_string(library_root().join("rules.toml")).await else {
         return Rules::default();
     };
     match toml::from_str(&text) {
@@ -424,7 +431,7 @@ async fn run_command(event: &str, text: &str, depth: u8, argv: Vec<String>) -> S
     };
     let run = tokio::process::Command::new(prog)
         .args(args)
-        .current_dir(yz_root())
+        .current_dir(library_root())
         .env("LIBRARIAN_EVENT", event)
         .env("LIBRARIAN_TEXT", text)
         .env("LIBRARIAN_DEPTH", (depth + 1).to_string())
@@ -544,9 +551,9 @@ async fn event(Path(name): Path<String>, headers: HeaderMap, body: String) -> Re
 
 #[tokio::main]
 async fn main() {
-    // Commands run with ~/YZ as working directory, so it must exist.
-    if let Err(e) = fs::create_dir_all(yz_root().join("data")).await {
-        eprintln!("couldn't create {}: {e}", yz_root().display());
+    // Commands run with the project library directory as working directory, so it must exist.
+    if let Err(e) = fs::create_dir_all(library_root().join("data")).await {
+        eprintln!("couldn't create {}: {e}", library_root().display());
         std::process::exit(1);
     }
 
