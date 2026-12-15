@@ -34,19 +34,27 @@ _Last updated: 2026-12-15_
 
 ## Architecture: modules and the librarian
 
-The application is made of modules. Each module has its own data type and the list
-of records of that type. A module's records are reached and operated on through
-functions such as add, remove, list, delete and info.
+The application is made of modules that work with the librarian. Each module has
+its own data type and a collection (list) of records of that type. Each module
+has operations for reaching and working with its records, such as add, remove
+(rm), list, delete and info. These operations are part of the module's interface;
+they do not give the module independent ownership of the stored files.
 
-The librarian has authority over the modules and is the single owner of data and
-storage. Modules do not independently own or manipulate their files. They ask
-the librarian to perform operations. The librarian holds the functions that read,
-write, organize and otherwise operate on stored data.
+The librarian has authority above the modules and is the central owner of data,
+storage and the functions that operate on it. It holds the files and lists (the
+library's shelves), and provides the ways to read, write, organize, tag and
+retrieve records. Modules ask the librarian for the data and operations they need;
+they do not independently manage the library files.
 
-The librarian also owns the functions that convert information between data
-types. For example, adding time information to a todo can turn it into a block.
-That conversion is a librarian-managed operation, not something a display module
-performs for itself.
+The librarian also holds the conversion functions between data types. For
+example, adding time information to a todo can turn it into a block. The
+conversion is performed through the librarian's functions, rather than by a
+module independently changing or copying stored data.
+
+Tags and organization are also librarian-managed functions. The librarian can
+place records on shelves using tags and determine which module (organ) needs
+which records. The book-and-shelf language is an analogy for this organization,
+not a human-like persona.
 
 ### Timeline module
 
@@ -121,6 +129,9 @@ one of those records, but that relationship is not a requirement for a block to 
 - [ ] Information blocks ("being in the house") and action blocks ("cleaned the house for 14 minutes") can overlap too, and they are not forced to be chosen between: you can be in the house and be cleaning it #secondary
 
 ## Timeline
+**Current development focus: timeline.** Work on this part as one focused subsystem
+before moving on to other parts of the larger project.
+
 One continuous timeline that is also the calendar: zoomed in on days it reads as an agenda,
 zoomed out further it becomes a calendar. It is an organ of the application, not a standalone
 data manager. It is shown on the diary page.
