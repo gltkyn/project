@@ -102,6 +102,97 @@ must not silently invent missing module behavior or connections.
 This describes the intended architecture; individual module descriptions,
 functions and rule capabilities may still need to be implemented.
 
+### Interpretation rules prototype
+
+A separate rules-engine prototype explores how the system can interpret information
+before deciding which module operations are needed. It is distinct from the
+librarian's existing event-triggered command rules in `library/rules.toml`.
+
+The prototype accepts an input entry and a set of hand-written rules. It divides
+the entry into sentences, normalizes their words, and checks them against rule
+patterns. Some rules derive meanings (facts) from literal words or phrases.
+Derived meanings can be used by other rules, so the engine repeatedly applies
+meaning-producing rules until no new facts are found. This is a forward-chaining
+process.
+
+After deriving the available facts, the prototype evaluates suggestion rules.
+Suggestions can contain placeholders such as `{place}`; these are filled using
+the words associated with the corresponding derived meaning. Multiple matching
+values can produce multiple suggestions. Repeated suggestions are deduplicated.
+
+The prototype therefore separates three things:
+- Literal words found in the input.
+- Meanings/facts derived from those words by rules.
+- Suggestions produced from the resulting facts.
+
+The prototype is currently a pure transformation: it receives rules and text
+and returns suggestions. It does not read or write files, dispatch module
+operations, or itself authorize actions.
+
+Its relationship to the librarian's configurable workflows remains to be
+designed. In particular, the system must distinguish interpretation rules
+(which derive facts and possible suggestions) from action/dispatch rules
+(which specify which module operation to call, with what arguments, and where
+its result goes). Whether these are separate rule files, separate sections, or
+stages in one configuration is undecided.
+
+### Event history prototype
+
+The event log is an append-only historical record. New events are appended;
+previous event records are not edited in place. Each event receives its own
+sequential event ID, a timestamp, and a versioned JSON payload. Event IDs are
+independent of the IDs assigned to records such as todos and messages.
+
+At initialization, the event-log prototype scans the existing event log and
+the counter file to determine the next event ID, avoiding reuse of IDs after a
+restart. Each new payload receives an event-version field if it does not
+already contain one. The prototype also scans event payloads for the largest
+todo and message IDs, which can help recover record counters.
+
+The event history is intended to support auditing and post-mortem debugging.
+It is also identified as a possible source for future processing cursors and
+undo/recovery facilities. These uses are goals, not fully specified behavior:
+the cursor format and ownership, replay rules, undo semantics, retention,
+concurrent access, and behavior when a write fails still need decisions.
+
+The event log records occurrences; it does not interpret their meaning or
+decide which module should act. Interpretation and coordination are separate
+responsibilities.
+
+### Relationship between interpretation, coordination, and event history
+
+The intended responsibilities are distinct:
+- The interpretation stage derives facts and may produce suggestions from
+  incoming information.
+- The librarian coordinates work. It uses the module descriptions and
+  configured workflows to decide which module operations are required, sends
+  requests, receives results, and handles storage.
+- The event log preserves a history of events and results so that the system
+  can inspect what happened later.
+
+The complete flow connecting these responsibilities has not yet been fixed.
+The design must specify which inputs create events, whether interpretation
+runs before or after an event is recorded, how a suggestion becomes a
+module-operation request, how user authorization is represented, how module
+results are recorded, and how repeated or failed processing is handled. These
+questions must be resolved in the whole-system pseudocode rather than assumed.
+
+### Module operation contracts still to define
+
+Each module description in the library must eventually specify, in a consistent
+and machine-readable way:
+- The module's identity and purpose.
+- The operations it exposes.
+- The input fields and types required by each operation.
+- The output fields and types returned by each operation.
+- How success, failure, and invalid input are represented.
+- Which information the librarian supplies, and which information the module
+  returns.
+
+The exact description format and operation schema are not yet decided. The
+librarian remains responsible for dispatch and storage; a module performs only
+the work defined by its own contract.
+
 ### Timeline module
 
 The timeline is a monitor. To display a day, it asks the librarian for that day's
