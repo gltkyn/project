@@ -392,7 +392,7 @@ and use consistently across the entire codebase.
 - [ ] **Pinned:** the user can pin a todo to a time on the timeline #easy
 - [ ] **Suggested:** the system can suggest a todo to be done (the user decides) #secondary
 - [ ] **Given up:** a todo can be marked "given up" (it then goes to the notes) #easy
-- [ ] **Tags:** todos have tags (instead of a status enum; for example: waiting, pinned, suggested, given up). Tags are managed by the librarian and can be given to any item, not only todos. The librarian uses them like a real librarian: items are the "books", the tags place them on "shelves", and the librarian knows who needs to "read" each one (which organ gets it). Only an analogy, but the librarian really acts this way #daily-work
+- [ ] **Tags:** Todo tags are separate from the `is_done` completion field; tags do not replace completion state. Tags are managed by the Librarian and can be given to any item, not only Todos. The librarian uses them like a real librarian: items are the "books", the tags place them on "shelves", and the librarian knows who needs to "read" each one (which organ gets it). Only an analogy, but the librarian really acts this way #daily-work
 
 ## Done (the past)
 - [ ] A done list: the inverse of the todo list #easy #serotonin
