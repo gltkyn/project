@@ -17,7 +17,7 @@ _Last updated: 2026-12-15_
 ## Principles
 
 - **The librarian is the automated mind.** It is the daemon, and the only thing that touches
-  `~/YZ` (the old name of this folder was `~/dortyuzlu`). Every other binary and part only
+  `library/` (the the project's `library/` directory). Every other binary and part only
   *asks* it to do things. There is no free will in the machine; the only free will is the user's.
 - **One app.** The diary page is not just an input box. Diary, daily, todo, done, timeline,
   notes and librarian only work together.
@@ -31,14 +31,38 @@ _Last updated: 2026-12-15_
 
 ---
 
+## Architecture: modules and the librarian
+
+The application is made of modules. Each module has its own data type and the list
+of records of that type. A module's records are reached and operated on through
+functions such as add, remove, list, delete and info.
+
+The librarian has authority over the modules and is the single owner of data and
+storage. Modules do not independently own or manipulate their files. They ask
+the librarian to perform operations. The librarian holds the functions that read,
+write, organize and otherwise operate on stored data.
+
+The librarian also owns the functions that convert information between data
+types. For example, adding time information to a todo can turn it into a block.
+That conversion is a librarian-managed operation, not something a display module
+performs for itself.
+
+### Timeline module
+
+The timeline is a monitor. To display a day, it asks the librarian for that day's
+blocks. The librarian retrieves the relevant records from the project's
+`library/` directory and returns them. The timeline exposes the blocks on screen.
+It does not independently search library files, manage block storage, or perform
+data conversions.
+
 ## Librarian
 - [x] Librarian daemon on `127.0.0.1:3000`, run as a systemd user service (`install.sh`)
 - [x] Serves the diary page; host check and CSRF header check on every request
-- [x] Reads and writes only inside `~/YZ` (no `..`, no symlinks out, `rules.toml` not writable over the web)
+- [x] Reads and writes only inside `library/` (no `..`, no symlinks out, `rules.toml` not writable over the web)
 - [x] Events from the page, from `ask-librarian`, from Rust bins (`ask()`) and from rules
 - [x] Rules in `~/YZ/rules.toml`, re-read on every event: `on` patterns (`diary:*`, `*`), `prefix`, `{rest}`, `run`, `emit`
 - [x] Chain depth limit (5) stops infinite loops
-- [x] The librarian is the sole manager of `~/YZ`; other bins use `project::librarian`
+- [x] The librarian is the sole manager of `library/`; other bins use `project::librarian`
 - [x] `ask()` returns a reply (what the rule commands printed); rule commands run one by one, 30 second timeout
 - [x] Event log in `~/YZ/data/librarian/events.log`
 - [x] The librarian hands out ids (`POST /next-id`), so two programs never get the same one
@@ -118,9 +142,9 @@ The hard or yet impossible todos, grouped like the project above.
 
 ## Safety
 - [x] Nothing leaves the device: no data sent anywhere
-- [ ] Encryption at rest for everything in `~/YZ` #daily-work
+- [ ] Encryption at rest for everything in `library/` #daily-work
 - [ ] Decide where the key lives and how it is unlocked #daily-work
-- [ ] Access to `~/YZ` goes through the librarian only #easy
+- [ ] Access to `library/` goes through the librarian only #easy
 - [ ] **Search:** is a network client in a loop (the localhost `ureq` client in the library, used by `ask()`) a safety hazard for our project? #easy
 - [ ] Detailed safety controls: passphrase to key with Argon2id and per-record XChaCha20-Poly1305, key kept in memory only with an idle lock, file permissions 700/600, a per-session token for the web page, logs that never contain entry text, no passphrase recovery
 
