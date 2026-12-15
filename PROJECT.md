@@ -41,6 +41,40 @@ _Last updated: 2026-12-16_
 
 ---
 
+## Product purpose and experience
+
+The project exists to help the user manage time and everyday life in a way that protects
+personal well-being. It is not meant to turn life into a productivity scorecard or make
+the user behave like a machine.
+
+- **Human first.** The system can record, structure and reason about activities, but it
+  cannot experience them. Feelings and lived experience matter more than a numerical
+  account of the day. The software should support a person rather than measure or punish
+  them.
+- **A tool, not a dependency.** An early description called the app a "prosthesis for the
+  scrambled mind": something that helps organize attention and life. A successful outcome
+  is that the user becomes more able to manage life without depending on the app.
+- **Non-punitive organization.** A large backlog should not confront the user as one
+  frightening wall of overdue work. The app should help the user digest, group, review
+  and surface relevant items without hiding or destroying the underlying records.
+- **Convenient capture.** Adding information should be quick and trustworthy. The app
+  should start quickly, keep the input path simple and avoid making ordinary capture
+  cumbersome. The current browser Diary and terminal commands are prototypes for this
+  experience; the eventual mobile input surface is not yet designed.
+- **Privacy by default.** Convenience and inconvenience are deliberate signals: private
+  information should not be exposed casually. Access should be narrow by default and
+  widened deliberately.
+- **A continuous account of life.** The intended Timeline should account for ordinary
+  time as well as notable tasks: sleep, work, meals, rest and other periods matter too.
+  A complete timeline is an aspiration, not permission to invent unrecorded events.
+- **One active occupation at a time.** The occupation layer should represent one actual
+  activity at a time. Other independent layers, such as location, can describe the same
+  interval at the same time.
+
+The user originally described the project as a way to resist a life organized entirely
+around industrial productivity and calculation. This is design rationale, not a feature
+that the software should preach or enforce.
+
 ## Architecture: modules and the librarian
 
 The application is made of modules that work with the librarian. Each module has
@@ -75,22 +109,34 @@ the information about its particular inputs and outputs—are kept in the
 to work with each module. This shared description lets one librarian coordinate
 many different modules without pretending that the modules themselves are alike.
 
-The librarian is the coordinator and initiator of module work. Modules do not
-need to initiate requests to the librarian. When information is processed by
-the librarian, it also determines and pushes the required requests to the
-appropriate modules, using the module descriptions and rules. A module performs
-the work it is responsible for and returns the result through its defined
-output.
+The Librarian is the only coordinator and initiator of cross-module work. An
+interface or organ can submit an event/input to it, but an organ does not decide
+which other organ should act. The Librarian reads the module descriptions and rules,
+then invokes the required operations and passes their results to the next step.
+The user grants authority through explicit commands and the rules they write; the
+user does not need to approve every internal step of a configured chain. An
+interpreted future plan is different: it first appears as a ghost Block for the
+user to validate, move, postpone or remove.
 
-The rules file is a user-configurable configuration file. It describes the
-workflow and the detailed behavior of the system: which event or action is being
-handled, which operation is required (such as `add` or `rm`), which module
-and data/file type are involved, what information must be obtained, and where
-the result should go. The user can change the rules file to change how these
-parts are connected and how the overall system behaves, without rewriting the
-underlying module code for every workflow. TOML and JSON are both possible
-formats; the final format and configuration structure are not yet settled.
-The current implementation uses `library/rules.toml`.
+Dispatch rules are user-authored configuration. They describe which event or action
+is being handled, which operation is required (such as `add` or `rm`), which module
+and data type are involved, what information must be obtained, and where each result
+goes. The user writes the rule database and decides how the organs are connected.
+A rule can be a chain of many small steps. For example, one event may add a Todo,
+create or change a Timeline Block, update another module and write the results to the
+Diary log, all sequentially. Each step does one thing; the Librarian performs the steps
+in order. The user-authored rule database is trusted configuration, not a place where
+the Librarian independently invents its own behavior.
+
+The intended files are:
+- `library/modules.toml`: manually authored module descriptions and operation
+  contracts (what each organ can receive and return).
+- `library/rules.toml`: dispatch/action rules that connect events to module operations.
+- A separate interpretation-rule resource/file: language patterns, phrase meanings
+  and derived facts.
+
+Interpretation rules and dispatch rules are separate responsibilities. The current
+dispatch rules use TOML.
 
 For example, when the user enters a line in the browser diary and presses
 Enter, the browser sends the input to the librarian. The librarian reads the
@@ -133,8 +179,6 @@ functions and rule capabilities may still need to be implemented.
   user may validate, move, postpone or remove.
 - The Librarian asks the user when required information is missing. It does not invent a
   duration, time, location or other required field.
-- For a missing or ambiguous piece of user information, ask the user once and wait for
-  their response; do not repeatedly prompt while the answer is pending.
 - Ghost placement has no fixed recalculation timetable. Place the ghost in a suitable
   gap; if that gap becomes occupied, the Librarian decides when and where it should
   wander to another suitable gap.
@@ -219,16 +263,16 @@ stages in one configuration is undecided.
 
 ### Event history prototype
 
-The event log is an append-only historical record. New events are appended;
-previous event records are not edited in place. Each event receives its own
-sequential event ID, a timestamp, and a versioned JSON payload. Event IDs are
-independent of the IDs assigned to records such as todos and messages.
+The event history is append-only: new records are appended and old history lines are
+not edited in place. Each event/history record has a timestamp and a versioned payload.
+The user's later decision is that events and all module records share one universal ID
+system owned by the Librarian. The earlier prototype's separate event-ID namespace is
+superseded.
 
-At initialization, the event-log prototype scans the existing event log and
-the counter file to determine the next event ID, avoiding reuse of IDs after a
-restart. Each new payload receives an event-version field if it does not
-already contain one. The prototype also scans event payloads for the largest
-todo and message IDs, which can help recover record counters.
+At initialization, the event-history prototype scans its existing records and counter
+state to recover the next universal ID without reusing an existing ID. Payloads carry
+a schema/version field. This is prototype behavior; the final universal ID format and
+counter-recovery procedure still need a precise implementation contract.
 
 The event history is intended to support auditing and post-mortem debugging.
 It is also identified as a possible source for future processing cursors and
@@ -236,27 +280,23 @@ undo/recovery facilities. These uses are goals, not fully specified behavior:
 the cursor format and ownership, replay rules, undo semantics, retention,
 concurrent access, and behavior when a write fails still need decisions.
 
-The event log records occurrences; it does not interpret their meaning or
-decide which module should act. Interpretation and coordination are separate
-responsibilities.
+The Diary's machine-written history records events, processing steps, results and
+failures. It does not interpret their meaning or decide which organ should act;
+interpretation and coordination belong to the Librarian's processing pipeline.
 
 ### Relationship between interpretation, coordination, and event history
 
-The intended responsibilities are distinct:
-- The interpretation stage derives facts and may produce suggestions from
-  incoming information.
-- The librarian coordinates work. It uses the module descriptions and
-  configured workflows to decide which module operations are required, sends
-  requests, receives results, and handles storage.
-- The event log preserves a history of events and results so that the system
-  can inspect what happened later.
+The responsibilities are distinct:
+- The interpretation stage derives facts and possible suggestions from incoming text.
+- The Librarian coordinates work. It reads module descriptions and configured dispatch
+  rules, invokes operations, receives results and handles storage.
+- Machine-written Diary history preserves events, results, processing state and failures.
 
-The complete flow connecting these responsibilities has not yet been fixed.
-The design must specify which inputs create events, whether interpretation
-runs before or after an event is recorded, how a suggestion becomes a
-module-operation request, how user authorization is represented, how module
-results are recorded, and how repeated or failed processing is handled. These
-questions must be resolved in the whole-system pseudocode rather than assumed.
+The flow is specified in the whole-system pseudocode: an input creates an event, the
+event is written as a machine-written Diary record, it enters the Librarian's FIFO queue,
+and its configured rule chain is processed one step at a time. Interpretation produces
+structured facts/suggestions; dispatch rules convert those into module operations.
+Results and failures are recorded in the Diary history.
 
 ### Module operation contracts still to define
 
@@ -270,9 +310,39 @@ and machine-readable way:
 - Which information the librarian supplies, and which information the module
   returns.
 
-The exact description format and operation schema are not yet decided. The
-librarian remains responsible for dispatch and storage; a module performs only
+The intended description file is `library/modules.toml`, written and maintained by
+the user. Each module lists the operations it can accept, the fields it needs and the
+structured results it can return. The exact field schema remains to be finalized.
+The Librarian remains responsible for dispatch and storage; a module performs only
 the work defined by its own contract.
+
+### Runtime and module design principles
+
+The Librarian is intended to be a persistent local daemon. It should start when the
+device starts, remain available between user interactions and restore its working
+state after restarts. It should be ready to respond quickly without constantly
+consuming significant CPU. Non-urgent work may be deferred to a more convenient
+time rather than keeping the machine busy. The existing Linux prototype uses a
+systemd user service; the final mobile runtime will need a platform-appropriate
+equivalent.
+
+Module boundaries are based on responsibility, not on visible tabs. A module hides
+one kind of decision or data behavior that may change independently. The old design
+notes call this the Unix philosophy: each organ should do one job well, accept
+information and return information so tools can work together. It should not need
+to know which screen is currently open.
+
+Rust functions, library modules and separate executables are all acceptable
+implementations of an organ. For example, the Todo terminal command is only a
+convenient input adapter: a command such as `todo add buy milk` submits a Todo
+addition to the Librarian. The current Todo binary is not intended to become a
+separate source of authority or storage manager. Likewise, a future Timeline TUI
+asks the Librarian for Blocks and submits edits through it.
+
+The core data and operations should not depend on a particular interface toolkit.
+The temporary Linux version may use a browser Diary and a terminal/TUI, but the
+intended mobile application must reuse the same domain behavior without requiring
+Ratatui, Crossterm or the browser frontend.
 
 ### Timeline module
 
@@ -293,15 +363,21 @@ For example:
 
 - The user has a todo: `Make a pie`.
 - Its metadata says it takes `30 minutes` and should be done `at home`.
-- The timeline has a free one-hour gap tomorrow, from `8` to `9` in the
-  afternoon, at a time and place compatible with the todo.
-- As part of its regular processing, the librarian runs the code and rules
-  responsible for recognising available time gaps and todos with duration
-  information.
-- The librarian finds the pie todo, determines that it fits the available gap,
-  and places it on the timeline with a ghost time.
-- When that time arrives, the user is notified. The user does the task, and it
-  is marked/recorded as completed.
+- The Timeline has a free one-hour gap tomorrow from `20:00` to `21:00`
+  (8–9 in the evening), at a place compatible with the Todo.
+- The Librarian checks that the Todo contains the information needed for placement.
+  If its duration, location or another required field is missing, the appropriate
+  organ identifies the missing fields and returns them to the Librarian.
+- The Librarian invokes the question/input organ to ask the user. For example:
+  "You said you will bathe. When?" The user supplies the missing value; the system
+  does not invent it.
+- The Librarian finds a compatible free gap and puts a ghost Block there.
+- The ghost is only a proposal. The user validates it to turn it into a normal
+  planned Block, or moves, postpones or removes it.
+- When the proposed time approaches or arrives, the notification system asks what
+  the user is doing. If the user is occupied with something else, the ghost moves
+  to another suitable gap. If the user does the task, the actual start and finish
+  are recorded and the work becomes a Done record.
 
 This example describes a behavior the system should eventually support. It
 does not mean the entire scheduling intelligence must be implemented first.
@@ -430,14 +506,18 @@ one of those records, but that relationship is not a requirement for a block to 
 **Current development focus: timeline.** Work on this part as one focused subsystem
 before moving on to other parts of the larger project.
 
-One continuous timeline that is also the calendar: zoomed in on days it reads as an agenda,
-zoomed out further it becomes a calendar. It is an organ of the application, not a standalone
-data manager. It is shown on the diary page.
+One continuous Timeline that is also the calendar: zoomed in it reads as an agenda;
+at a week scale it shows the flow of the week; zoomed farther out it reads as a
+calendar/month view. The user also imagined a view that could fold/wrap into seven
+weekday columns. That is a visual experiment, not a finalized layout. The Timeline
+is an organ of the application, not a standalone data manager. It is currently
+expected to have a TUI in the temporary Linux prototype; the final mobile UI is
+postponed.
 
-The timeline asks the librarian for the blocks belonging to a particular day. The librarian
-retrieves those blocks from its storage and returns them; the timeline displays them. The
-timeline does not read library files, own block storage, or convert other records into blocks.
-Those data and storage operations belong to the librarian.
+The Timeline asks the Librarian for Blocks in a date range. The Librarian retrieves
+and returns the records; the Timeline displays them. The Timeline does not read
+library files, own Block storage or convert other records into Blocks. It is a
+read/display interface at first; exact editing interactions are not finalized.
 
 - [ ] Date and time indicators #easy
 - [ ] A "now" indicator #easy #serotonin
@@ -446,10 +526,118 @@ Those data and storage operations belong to the librarian.
 - [ ] A gauge for "now" that paints the user's life #secondary
 - [ ] Notification system and notification panel for ghost Blocks, prompts and reminders #daily-work
 - [ ] Ask user at ghost time what they are doing; move ghost to another gap when occupied #daily-work
-- [ ] Define the rules that trigger/cadence ghost-time recalculation #daily-work
+- [ ] When a ghost's proposed gap becomes occupied, the Librarian decides when and where to move it to another suitable gap #daily-work
 - [ ] Record actual start/end; early start moves a Block to now and early finish trims unused time #daily-work
 - [ ] One-week scheduling horizon and deadline-incoming suggestions #daily-work
 
+
+### Record relationships and lifecycle details retained from the earlier notes
+
+**Todo organization.** A Todo is a plan, not an already-scheduled Block. It may have
+a title, notes/specifications, tags, a group, optional due date/deadline, estimated
+duration, place/context, priority/urgency, creation time and relationships to other
+Todos. Not every field is mandatory. Missing required information is found by the
+appropriate organ and asked from the user. The user also needs a review operation
+for going through Todos and correcting their metadata.
+
+Older notes proposed these Todo groups: easily done/quick wins, needs daily work,
+resurfaces every day, secondary, and feel-good ("serotonin") items. Other proposed
+classifications were long-running tasks, tasks blocked by another Todo, due-dated
+tasks, urgency and creation date. These are retained as candidate organization
+methods, not a finalized group vocabulary. Tags remain separate from the
+`is_done` field; one Todo may carry several tags. The default Todo presentation
+should avoid making a very large backlog equally prominent, while still allowing
+the user to inspect the complete collection.
+
+**Dependencies and decomposition.** A Todo may depend on another Todo before it can
+begin. A prerequisite can be required by many different Todos. A Todo can also be
+broken into child parts: for example, Todo D may contain E, F and G, and completing
+the required parts completes the larger task. These are related but distinct
+relationships (prerequisite versus subtask). Their exact data structure is open:
+the user described a branching tree, while shared prerequisites can form a more
+general dependency graph. Do not confuse these links with the current prototype's
+`blocks` list, which cascades completion; that implementation behavior is not
+yet the final dependency contract.
+
+**Done records.** Done is a separate collection/file and records what actually
+happened, not merely a Todo disappearing from the active list. A Done may be
+created directly from Diary text without any Todo. When a Todo is completed,
+its `is_done` state is updated and a distinct Done record may be created and
+linked to it. Actual start/end time and other known information belong to the
+accomplishment record. Done history should remain available for the Timeline.
+
+**Daily definitions and occurrences.** Daily is a recurring list of Todo-like
+definitions, not a list of completed occurrences. A daemon-side process checks
+which definitions are due and adds a new copy to the main Todo collection:
+daily, every two days, weekly or another configured recurrence. Each generated
+copy is a distinct Todo occurrence and must not be generated twice for the
+same recurrence date. A Today view may combine Daily items, ordinary Todos
+and Dones. Daily definitions and their generated occurrences must remain
+distinguishable.
+
+**Habit is a later, separate concept.** The older notes also describe a Habit
+maker/quitter: creating good routines to occupy time previously used by unwanted
+habits, while tracking both starting and quitting habits. This is not the same
+as Daily recurrence. Habit definitions, their dated occurrences/check-ins,
+targets and actual results need their own design when that module is resumed.
+Examples from the notes include sleep routines, waking time, going to school on
+weekdays, and recording a count when trying to reduce smoking.
+
+**Blocks and templates.** A scheduled Block has a time interval and appears on
+the Timeline. It may be created directly by the Librarian or connected to a
+Todo, Done or Daily occurrence; it may also exist independently (sleep is an
+example). The earlier notes also proposed reusable Block templates, such as
+"guitar practice — 20 minutes" and "guitar practice — 1 hour", which can be
+placed into a schedule. Whether templates are a separate record type from
+scheduled Block instances remains open.
+
+### Timeline time, layers and placement behavior
+
+The Timeline has several parallel information lines describing the same person
+over the same time span. The first two are:
+
+1. **Occupation/activity:** what the user is doing and where their time is going.
+   Only one competing occupation should be treated as the actual activity at a time.
+2. **Location:** where the user is.
+
+Other lines/layers are undecided. Different layers can overlap: "studying" can
+occupy the activity line while "in the library" occupies the location line for
+the same interval. Two conflicting activities on the same line cannot both be
+treated as the one that really happened; the Librarian asks the user to resolve
+the contradiction.
+
+A gap is initially considered free when no Block occupies the relevant layer.
+Location and other compatibility requirements may also matter. Scheduling uses
+a one-week horizon. The Librarian fills suitable gaps one Todo at a time. A
+separate deadline-incoming rule can notice approaching deadlines and suggest
+moving relevant Todos earlier. No independent periodic recalculation schedule
+is required: the Librarian decides when a ghost needs to move, especially when
+its proposed gap becomes occupied.
+
+A future Block may be flexible. The user gave the example of inserting a
+10-hour PC gaming Block tomorrow and having other future Blocks "scooch and
+jiggle" to make room. Later Habit rules may also let a good-habit Block take
+space from a bad-habit Block. The exact movement, priority, pinned-time and
+stretching rules are open; do not implement a rigid displacement policy by
+guessing.
+
+When a planned activity starts before its ghost/scheduled time, its Block moves
+to immediately after the current time and records the actual start. When it
+finishes early, the unused trailing part of the Block is cut off and the actual
+end is recorded. A scheduled end time alone never proves the task was completed.
+
+Time handling must also preserve activities that cross midnight. Earlier examples
+include sleeping from 21:00 or 23:00 until 06:00 the next day. The original start
+date, end date and local times must remain correct. Date/time validation,
+timezone behavior and daylight-saving transitions need tests; a valid overnight
+Block must not be truncated or assigned to the wrong day.
+
+**Location inference remains open.** One earlier note says that when the user
+reports doing something in a library rather than at home, that location should
+be recorded automatically, while also suggesting that the rest of the interval
+may be understood as time at home. This note is ambiguous about the default
+location and how gaps between explicit locations are inferred. The system must
+not silently decide that policy without a clearer rule.
 
 ## Whole-system pseudocode
 
@@ -846,7 +1034,6 @@ The app wants everything. Importing melts it all down onto the timeline.
 - [ ] The shimeji taking over the cursor
 
 ## Timeline
-- [ ] Timeline TUI (a terminal view that puts blocks on a line)
 - [ ] OS activity logs (for example htop) shown on the timeline
 - [ ] Onboarding: two prompts seed an ordinary-day timeline (describe a normal day, then say what you would change)
 
@@ -864,4 +1051,105 @@ The app wants everything. Importing melts it all down onto the timeline.
 - [ ] A companion website for other users
 - [ ] Obsidian integration
 
+## Habits and tracking
+
+- [ ] Habit maker and quitter: help establish good routines and reduce/quit unwanted ones. The idea is to fill time with good habits rather than merely remove a bad habit and leave an empty interval. #secondary
+- [ ] Habit definitions, dated occurrences/check-ins, targets and actual results; completing one occurrence must not end the habit itself. #secondary
+- [ ] Track countable behaviors the user is reducing (the older example was recording how many times the user smoked). #secondary
+- [ ] Sleep/wake routines, weekday routines and other measurable targets. #secondary
+- [ ] Later allow good-habit Blocks to override or displace bad-habit Blocks according to explicit rules. #secondary
+
+## Learning-material readiness
+
+- [ ] A material-readiness gauge for a subject the user is learning or working on. It should show whether enough learning/work material is prepared and how long it is expected to last. #secondary
+- [ ] Example: the user is learning French and has no book or listening material ready. During the first ten minutes, the user finds a suitable book/audio resource and records a Todo saying it will take about two hours. The system now knows there are two hours of French material ready.
+- [ ] The user can state that the prepared material will last a week. The system then marks the user as having enough French material for roughly one week and reminds them to prepare more before it runs out. The concept can also apply to work materials. #secondary
+
+## Allowed-time and anti-lists
+
+- [ ] A list of things the user is allowed to do when free, plus an anti-list of things the user wants to avoid and what to do instead. #secondary
+- [ ] The original examples of allowed activities were eating, meal preparation, self-care, bathing and working on the project. These are examples, not a fixed list. #secondary
+- [ ] The broader categories in the original notes were: things I am allowed to do; things I do; things I do not want to do anymore; things I do not want to do more; things I no longer do; and things I am not allowed to do. #secondary
+
+## Onboarding and daily briefing
+
+- [ ] Optional "normal day" onboarding: ask the user to describe an ordinary day (wake time, meals, workdays versus days off), then ask what they would like to change. #secondary
+- [ ] Optional daily briefing on first app opening of the day: today's items, overdue items and possible focus. Its wording and whether it is needed are not decided. #secondary
+
+## Diary suggestions and review ideas
+
+- [ ] Suggestions may resurface saved notes, bookmarks and things the user meant to read or do, rather than letting them remain forgotten. #secondary
+- [ ] Help review and group a large Todo backlog so it becomes digestible. #secondary
+- [ ] When Diary entries describe accomplishments, suggest creating Done records; when they describe a possible plan, suggest a Todo/ghost Block. Never assume that every sentence is a task. #secondary
+- [ ] Suggest reviewing how the day was spent when the recorded schedule leaves too little room for the user's stated goals. #secondary
+- [ ] The earlier notes also proposed reflective prompts that encourage the user to write about worries or problems. The software must not write those reflections on the user's behalf. #secondary
+- [ ] A suggestion may be withdrawn when the reason for it is no longer relevant; it must not be acted on after its reason has disappeared. #secondary
+
+## Additional future inputs and observations
+
+- [ ] Mental-chronometry / sensory input experiments, including possible Arduino sensors. #secondary
+- [ ] Optional PC activity ingestion (for example, OS activity records or htop-derived usage) into Timeline. If the computer may be used by someone else, the user must identify/confirm who was using it before assigning activity to their life. #secondary
+- [ ] If activity ingestion is ever built, explore distinguishing broad PC activities such as work, gaming, reading and browsing, and identifying unwanted doomscrolling sessions. Do not assume an activity category without sufficient evidence. #secondary
+- [ ] A local observation/diagnostics panel showing runtime state and useful statistics (for example queue state, processing progress, storage/event counts and the last error). #secondary
+
+## Notes, dictionary and research collections
+
+- [ ] The user can highlight/select a Diary passage and copy it into a structured destination. The destinations have different purposes and styles. #secondary
+- [ ] Big notebook for general notes and ideas. #secondary
+- [ ] Dictionary, with user notes beneath dictionary entries. Candidate dictionary sources are listed in `notes/dict.md`. #secondary
+- [ ] Encyclopedia. #secondary
+- [ ] Questions notebook, where each page is a question and its research/answer. #secondary
+- [ ] Writing corner for the user's own ideas, thoughts and words. #secondary
+- [ ] Bucket-list module. #secondary
+
+## Import and integrations
+
+- [ ] Import other Todo applications, notes and bookmarks. Imported records should be listed, sorted and grouped before being integrated into the Timeline. #secondary
+- [ ] Obsidian integration. #secondary
+- [ ] A companion website/social space was mentioned only as a blueprint; it is not part of the current local application scope. #secondary
+
+## Mascot concept
+
+- [ ] The newer visual idea is a magical book with a pitch-black cover. Opening it reveals a black page that unfolds/folds out and takes the shape of a cube. The blackbox-like appearance was previously rejected because it evoked the Kaaba of Masjid al-Haram; the book-to-cube concept is the alternative. #secondary
+- [ ] Earlier shimeji behavior ideas: the cube rotates/bounces like a screensaver, clicking opens the app/TUI, dragging it away from a window keeps it away from that window, it may sit above or behind windows or leave the screen, and it has no emotional/pet-like responses. Cursor takeover was an optional later experiment. #secondary
+
+## Historical proposals and experiments (not current requirements)
+
+Older LIFE/Life-OS drafts proposed a conventional local language-model layer (for example llama.cpp or Ollama), prompt templates, token budgets, confidence scoring, embeddings/retrieval over Diary/Done/Notes, and later LoRA fine-tuning on accepted/rejected suggestions. These are historical alternatives, not the current design. The current direction is a manually authored English phrase/meaning and interpretation-rule system coordinated by the Librarian; the project does not depend on a generative language model.
+
+Older drafts also proposed that an AI must obtain a separate yes/no approval before every individual change. That is not the current workflow: the user-authored dispatch rules and explicit commands authorize configured internal steps; interpreted plans are represented as ghost Blocks for the user to validate. The user remains in control of actual plans, conflicts, postponements and removals.
+
+The older project called itself LIFE, Life-OS or Blackbox and used paths such as `~/dortyuzlu`. Those are historical names and storage proposals, not the current repository or library path. Names considered in old notes include `parazilla` and `librian`; no final product name has been selected.
+
+A separate older prototype called MACHINE (including earlier Makhynor/Mashynaar concepts and an experimental 256-slot × 1 KB working-memory sketch) is not a second subsystem of this project. It is historical prototype material. Only generally relevant ideas—persistent local runtime, controlled write jurisdiction, safe restart and an observation panel—are retained here as product requirements or future ideas.
+
+Older timeline code snapshots experimented with one time view at three scopes (agenda/day, timeline/week, calendar/month), a centered multi-week window, zooming, scrolling and selecting a Block. These are implementation experiments, not a final UI specification. The current agreed direction is one continuous Timeline, a seven-day scheduling horizon and a future mobile interface.
+
+Older specifications also discussed encrypted-at-rest storage from the first event, encrypted per-record JSONL, snapshots, deterministic event replay, schema upcasters, backups before upgrades, and recovery from a truncated final log line. Encryption is currently postponed. Versioning, safe writes, preservation of valid records, backups, replay and detailed crash-recovery semantics remain technical design decisions; do not treat every older proposal as accepted.
+
+Older non-goals included multi-user collaboration/synchronization, cloud backup, cloud AI, external calendar-server integration (Google/CalDAV), publishing Diary entries and voice input in the first version. These remain out of scope unless the user explicitly reopens them. The phone route through Termux was an earlier experiment; the current product destination is a mobile application, with the platform-specific architecture still to be designed.
+
+
 Dropped for good: the per-path lock, themes, export as JSON and Markdown.
+
+
+## Source-note audit and precedence
+
+This specification consolidates distinct project-related information from:
+
+- The current repository's `notes/` directory, including `notes/librarian.md`,
+  `notes/dict.md`, `notes/name.md` and the files under `notes/ideas/`.
+- The organized historical notes archive, including the original vision/feature dump,
+  Life-OS project specification, philosophy draft, module philosophy, runtime and
+  Diary notes, AI role/suggestion notes, development journal, idea notebook,
+  dictionary references and code snapshots.
+- Earlier specifications `Project(1).md`, `PROJECT(2).md` and the older MACHINE
+  specification, plus project-related discussions and decisions recorded in chat.
+
+The older notes archive is retained separately; this file is a consolidated working
+specification, not a replacement for the source archive. Repeated statements have been
+merged. Where an older proposal conflicts with a newer explicit decision, the newer
+decision governs and the older proposal is labelled historical/superseded above.
+Personal reflections and unrelated PC/shell diagnostic logs were not converted into
+software requirements. Their relevant human-first design rationale has been retained.
+
