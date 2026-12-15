@@ -56,6 +56,37 @@ place records on shelves using tags and determine which module (organ) needs
 which records. The book-and-shelf language is an analogy for this organization,
 not a human-like persona.
 
+
+### Common module structure and rule-driven operations
+
+Every module follows the same general structure and exposes a known skeleton of
+information about itself: its module name, data/file type, collection of records,
+and the operations it supports (such as `add`, `rm`, `list`, `delete` and
+`info`). The librarian knows this module information. Because modules follow
+the same structure, the librarian can use one general mechanism to manage them
+rather than requiring a separate manager for every module.
+
+The librarian's rules describe what to do for an action. Rules can specify the
+operation (for example, `add` or `rm`), the module name, the file or data
+type, and the information or destination needed to carry it out. The librarian
+reads and follows these rules, calling the appropriate module functions when
+information or a capability is needed. Modules provide those capabilities;
+the librarian coordinates the work and performs the resulting storage
+operations.
+
+For example, when the user enters a line in the browser diary and presses
+Enter, the browser sends the input to the librarian. The librarian reads the
+rules for that action. If the rules require date and time information, the
+librarian asks the clock module (`clock.rs`) for the current date and time and
+receives the result through its function. It then continues through the rules,
+which specify that the input must be appended to
+`library/browser/<date>/<time>.diary`. The librarian performs that operation.
+The rules, not a separate hardcoded workflow in the browser or diary module,
+determine the steps and destination.
+
+This describes the intended architecture; individual modules and rule
+capabilities may still need to be implemented.
+
 ### Timeline module
 
 The timeline is a monitor. To display a day, it asks the librarian for that day's
