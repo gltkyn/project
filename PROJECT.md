@@ -165,7 +165,7 @@ The hard or yet impossible todos, grouped like the project above.
 - [ ] **Dictionary:** import any dictionary for word to meaning on the PC, with the user's own notes below each entry (candidate sources are in `notes/dict.md`) #secondary
 - [ ] **Encyclopedia:** the same idea for encyclopedias #secondary
 - [ ] **Questions notebook:** every page is a question of the user, answered by some research #secondary
-- [ ] **Personal newspaper corner:** a place for the user's own ideas and words #secondary
+- [ ] **Writing corner:** a dedicated place for the user to write their own ideas, thoughts and words #secondary
 
 ## Importer
 The app wants everything. Importing melts it all down onto the timeline.
@@ -196,6 +196,7 @@ The app wants everything. Importing melts it all down onto the timeline.
 - [ ] Rules check and dry-run
 
 ## Interface and outside
+- [ ] Open tickets #secondary
 - [ ] Notifications, shown on the web page
 - [ ] Systemwide fzf search
 - [ ] Settings page
