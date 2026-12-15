@@ -16,16 +16,25 @@ _Last updated: 2026-12-16_
 
 ## Principles
 
-- **The librarian owns storage and operations.** It is the daemon and the only component
-  that reads or writes the project's `library/` directory. Other modules ask it to perform
-  operations; they do not manage stored files themselves. The user retains control and
-  authorizes actions.
+- **The Librarian is the Brain.** It is the only coordinating and decision-making
+  component. Organs are simple tools with defined inputs, outputs and operations; they do
+  not think or coordinate independently.
+- **One authority.** Every input, request, addition, edit and removal goes through the
+  Librarian. It alone reads and writes the project's `library/` directory and owns the
+  universal ID allocator.
+- **One FIFO execution line.** The Librarian processes one queued item at a time, one
+  operation step at a time. It marks progress and reports failures rather than silently
+  abandoning work.
 - **One app.** The diary page is not just an input box. Diary, daily, todo, done, timeline,
   notes and librarian only work together.
 - **Safety first, offline.** The information is crucial. It stays on the device and nothing
   leaves it.
 - **The software is a tool, not a person.** It processes information and may suggest
   actions, but it does not simulate a human, speak as a persona, or write on the user's behalf.
+- **Prototype and destination.** The current prototype uses Linux, a browser Diary and
+  terminal programs. The intended full application is mobile (iOS). Separate executables
+  versus in-process functions are implementation details, provided every operation goes
+  through the Librarian.
 - **Time model:** todos are plans (future), dones are the past, diary updates are now.
 - **One continuous timeline** molded into the user's life as time flows.
 - **Logs are hidden**, like dotfiles, but live on the same pages as the user's own log.
@@ -265,12 +274,12 @@ blocks. The librarian retrieves the relevant records from the project's
 It does not independently search library files, manage block storage, or perform
 data conversions.
 
-### Initial scheduling example: zero-inertia todos and ghost time
+### Initial scheduling example: incomplete Todos and ghost time
 
-One of the first behaviors to build toward is a rule that pushes todos with
-`0` inertia onto the timeline using a **ghost time**. A ghost time is a
-proposed time placement for a todo; it is not a time the user has explicitly
-pinned or confirmed.
+One of the first behaviors to build toward is a rule that finds incomplete Todos,
+obtains missing information from the user, and places suitable Todos on the Timeline
+using a **ghost time**. "Zero inertia" is not currently a numeric Todo field. A ghost
+time is a proposed placement, not a time the user has explicitly pinned or confirmed.
 
 For example:
 
