@@ -110,6 +110,34 @@ blocks. The librarian retrieves the relevant records from the project's
 It does not independently search library files, manage block storage, or perform
 data conversions.
 
+### Initial scheduling example: zero-inertia todos and ghost time
+
+One of the first behaviors to build toward is a rule that pushes todos with
+`0` inertia onto the timeline using a **ghost time**. A ghost time is a
+proposed time placement for a todo; it is not a time the user has explicitly
+pinned or confirmed.
+
+For example:
+
+- The user has a todo: `Make a pie`.
+- Its metadata says it takes `30 minutes` and should be done `at home`.
+- The timeline has a free one-hour gap tomorrow, from `8` to `9` in the
+  afternoon, at a time and place compatible with the todo.
+- As part of its regular processing, the librarian runs the code and rules
+  responsible for recognising available time gaps and todos with duration
+  information.
+- The librarian finds the pie todo, determines that it fits the available gap,
+  and places it on the timeline with a ghost time.
+- When that time arrives, the user is notified. The user does the task, and it
+  is marked/recorded as completed.
+
+This example describes a behavior the system should eventually support. It
+does not mean the entire scheduling intelligence must be implemented first.
+The initial goal is to build the facilities that make such behavior possible:
+modules with their distinct inputs and outputs, metadata, timeline data,
+configurable rules, and librarian coordination. More sophisticated functions
+and behaviors can then be built on top of those foundations.
+
 ## Design and implementation order
 
 This project must be designed as a complete, interconnected system before its
