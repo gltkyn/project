@@ -133,6 +133,14 @@ functions and rule capabilities may still need to be implemented.
   user may validate, move, postpone or remove.
 - The Librarian asks the user when required information is missing. It does not invent a
   duration, time, location or other required field.
+- For a missing or ambiguous piece of user information, ask the user once and wait for
+  their response; do not repeatedly prompt while the answer is pending.
+- Ghost placement has no fixed recalculation timetable. Place the ghost in a suitable
+  gap; if that gap becomes occupied, the Librarian decides when and where it should
+  wander to another suitable gap.
+- Browser-session token details are not a priority for the temporary Linux prototype.
+  Revisit authentication when designing the mobile application.
+
 - The event history is a machine-written part of the Diary. Diary lines are either
   user-written entries or machine-written records. An event is a request/disturbance:
   an interface or organ gives new input to the Librarian.
@@ -618,6 +626,9 @@ INTERPRET(text):
         add only facts not already known
     UNTIL no new facts are produced
 
+    (An implementation safety guard may prevent an accidental endless rule cycle.
+     Its exact technical value is an implementation detail, not a user decision.)
+
     find contradictory facts
     report contradictions to Librarian for user notification
 
@@ -631,8 +642,11 @@ END
 ```
 
 The Interpreter is a pure transformation: it does not write files or call organs.
-Forward chaining ends when a complete pass produces no new facts. Multiple facts and
-suggestions are allowed. Uncertain future intentions can produce ghost Blocks.
+Forward chaining ends when a complete pass produces no new facts. An internal safety
+guard may prevent accidental endless rule cycles; the user does not need to choose its
+technical limit. Multiple facts and suggestions are allowed. If user information is
+needed to resolve an ambiguity, ask once and wait for the response. Uncertain future
+intentions can produce ghost Blocks.
 An explicit command such as `todo add ...` is a direct request: perform it and notify
 the user; the user can remove it if mistaken.
 
@@ -715,9 +729,10 @@ them when possible. Basic scheduling fills gaps sequentially. A missing duration
 asked from the user, never guessed.
 
 Ghosts wander until validated or removed. The user may validate, move, postpone or remove
-one. At its scheduled time the notification system asks what the user is doing. If busy,
-the ghost moves to another suitable gap. The exact triggers/cadence for recalculating
-ghost placements are **OPEN**.
+one. The Librarian places a ghost in a suitable gap. If that gap becomes occupied, the
+Librarian decides when and where to move it to another suitable gap; there is no separate
+fixed recalculation timetable. At its scheduled time the notification system asks what
+the user is doing. If busy, the ghost moves to another suitable gap.
 
 ### 9. Actual time and completion
 
@@ -800,7 +815,8 @@ The hard or yet impossible todos, grouped like the project above.
 - [ ] Decide where the key lives and how it is unlocked #daily-work
 - [ ] Access to `library/` goes through the librarian only #easy
 - [ ] **Search:** is a network client in a loop (the localhost `ureq` client in the library, used by `ask()`) a safety hazard for our project? #easy
-- [ ] Detailed safety controls: passphrase to key with Argon2id and per-record XChaCha20-Poly1305, key kept in memory only with an idle lock, file permissions 700/600, a per-session token for the web page, logs that never contain entry text, no passphrase recovery
+- [ ] Detailed safety controls: passphrase to key with Argon2id and per-record XChaCha20-Poly1305, key kept in memory only with an idle lock, file permissions 700/600, logs that never contain entry text, no passphrase recovery
+- [ ] Design authentication/session handling for the intended mobile app; do not spend time polishing a browser-only session token for the temporary Linux prototype
 
 ## Notes (the big notebook)
 - [ ] A huge notebook the user fills while living; given-up and not-doable todos go here #daily-work
