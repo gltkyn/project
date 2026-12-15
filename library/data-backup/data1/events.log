@@ -1,0 +1,193 @@
+[2026-11-14 15:29:16.927] ===== session started =====
+[2026-11-14 15:29:16.928] LOAD  6 todos from todos.json
+[2026-11-14 15:29:16.928] LOAD  1 messages from messages.log
+[2026-11-14 15:29:18.569] KEY   Tab (active tab: Todo)
+[2026-11-14 15:29:18.569] TAB   Todo -> Input
+[2026-11-14 15:29:18.887] KEY   Tab (active tab: Input)
+[2026-11-14 15:29:18.887] TAB   Input -> Todo
+[2026-11-14 15:29:19.120] KEY   Tab (active tab: Todo)
+[2026-11-14 15:29:19.120] TAB   Todo -> Input
+[2026-11-14 15:29:19.325] KEY   Tab (active tab: Input)
+[2026-11-14 15:29:19.326] TAB   Input -> Todo
+[2026-11-14 15:29:19.689] KEY   Tab (active tab: Todo)
+[2026-11-14 15:29:19.689] TAB   Todo -> Input
+[2026-11-14 15:29:20.512] KEY   Char('i') (active tab: Input)
+[2026-11-14 15:29:20.996] KEY   Char('e') (active tab: Input)
+[2026-11-14 15:29:20.997] INPUT mode Normal -> Editing
+[2026-11-14 15:29:21.320] KEY   Char('a') (active tab: Input)
+[2026-11-14 15:29:21.321] INPUT cursor right 0 -> 1
+[2026-11-14 15:29:21.321] INPUT typed 'a' (buf len 1, cursor 1)
+[2026-11-14 15:29:21.528] KEY   Char('e') (active tab: Input)
+[2026-11-14 15:29:21.528] INPUT cursor right 1 -> 2
+[2026-11-14 15:29:21.528] INPUT typed 'e' (buf len 2, cursor 2)
+[2026-11-14 15:29:21.544] KEY   Char('h') (active tab: Input)
+[2026-11-14 15:29:21.544] INPUT cursor right 2 -> 3
+[2026-11-14 15:29:21.544] INPUT typed 'h' (buf len 3, cursor 3)
+[2026-11-14 15:29:21.676] KEY   Char('a') (active tab: Input)
+[2026-11-14 15:29:21.676] INPUT cursor right 3 -> 4
+[2026-11-14 15:29:21.676] INPUT typed 'a' (buf len 4, cursor 4)
+[2026-11-14 15:29:21.691] KEY   Char('l') (active tab: Input)
+[2026-11-14 15:29:21.691] INPUT cursor right 4 -> 5
+[2026-11-14 15:29:21.691] INPUT typed 'l' (buf len 5, cursor 5)
+[2026-11-14 15:29:21.804] KEY   Char('d') (active tab: Input)
+[2026-11-14 15:29:21.804] INPUT cursor right 5 -> 6
+[2026-11-14 15:29:21.804] INPUT typed 'd' (buf len 6, cursor 6)
+[2026-11-14 15:29:21.844] KEY   Char('f') (active tab: Input)
+[2026-11-14 15:29:21.844] INPUT cursor right 6 -> 7
+[2026-11-14 15:29:21.845] INPUT typed 'f' (buf len 7, cursor 7)
+[2026-11-14 15:29:22.035] KEY   Enter (active tab: Input)
+[2026-11-14 15:29:22.035] INPUT submit "aehaldf" (timestamp 2026-11-14 15:29:22)
+[2026-11-14 15:29:22.035] SAVE  appended message -> messages.log
+[2026-11-14 15:29:22.035] INPUT buffer cleared, cursor reset
+[2026-11-14 15:29:22.440] KEY   Tab (active tab: Input)
+[2026-11-14 15:29:23.070] KEY   Esc (active tab: Input)
+[2026-11-14 15:29:23.070] INPUT mode Editing -> Normal
+[2026-11-14 15:29:23.495] KEY   Tab (active tab: Input)
+[2026-11-14 15:29:23.495] TAB   Input -> Todo
+[2026-11-14 15:29:24.131] KEY   Char('j') (active tab: Todo)
+[2026-11-14 15:29:24.132] TODO  selection None -> Some(0)
+[2026-11-14 15:29:24.440] KEY   Char('j') (active tab: Todo)
+[2026-11-14 15:29:24.440] TODO  selection Some(0) -> Some(1)
+[2026-11-14 15:29:24.768] KEY   Char('h') (active tab: Todo)
+[2026-11-14 15:29:24.768] TODO  selection Some(1) -> None
+[2026-11-14 15:29:25.098] KEY   Char('k') (active tab: Todo)
+[2026-11-14 15:29:25.098] TODO  selection None -> Some(18446744073709551615)
+[2026-11-14 15:29:25.612] KEY   Char('l') (active tab: Todo)
+[2026-11-14 15:29:25.612] TODO  toggled item[5] 'Refactor list example' Completed -> Todo
+[2026-11-14 15:29:25.613] SAVE  6 todos -> todos.json
+[2026-11-14 15:29:25.866] KEY   Char('k') (active tab: Todo)
+[2026-11-14 15:29:25.866] TODO  selection Some(5) -> Some(4)
+[2026-11-14 15:29:26.110] KEY   Char('l') (active tab: Todo)
+[2026-11-14 15:29:26.110] TODO  toggled item[4] 'Pay the bills' Completed -> Todo
+[2026-11-14 15:29:26.110] SAVE  6 todos -> todos.json
+[2026-11-14 15:29:26.281] KEY   Char('k') (active tab: Todo)
+[2026-11-14 15:29:26.281] TODO  selection Some(4) -> Some(3)
+[2026-11-14 15:29:26.494] KEY   Char('l') (active tab: Todo)
+[2026-11-14 15:29:26.494] TODO  toggled item[3] 'Walk with your dog' Completed -> Todo
+[2026-11-14 15:29:26.494] SAVE  6 todos -> todos.json
+[2026-11-14 15:29:27.079] KEY   Char('q') (active tab: Todo)
+[2026-11-14 15:29:27.080] APP   quit requested (todo tab)
+[2026-11-14 15:29:27.080] ===== session ended =====
+[2026-11-14 15:54:51.263] evt-1 | {"action":"seed","error":"missing field `id` at line 6 column 3","type":"todo-load-error"}
+[2026-11-14 15:54:51.263] evt-2 | {"id":"todo-1","info":"I can't hold my inner voice. He tells me to rewrite the complete universe with Rust","status":"Todo","todo":"Rewrite everything with Rust!","type":"todo-seed"}
+[2026-11-14 15:54:51.263] evt-3 | {"id":"todo-2","info":"Yes, you heard that right. Go and replace your tui with Ratatui.","status":"Completed","todo":"Rewrite all of your tui apps with Ratatui","type":"todo-seed"}
+[2026-11-14 15:54:51.263] evt-4 | {"id":"todo-3","info":"Minnak loves to be pet by you! Don't forget to pet and give some treats!","status":"Todo","todo":"Pet your cat","type":"todo-seed"}
+[2026-11-14 15:54:51.263] evt-5 | {"id":"todo-4","info":"Max is bored, go walk with him!","status":"Todo","todo":"Walk with your dog","type":"todo-seed"}
+[2026-11-14 15:54:51.263] evt-6 | {"id":"todo-5","info":"Pay the train subscription!!!","status":"Completed","todo":"Pay the bills","type":"todo-seed"}
+[2026-11-14 15:54:51.263] evt-7 | {"id":"todo-6","info":"If you see this info that means I completed this task!","status":"Completed","todo":"Refactor list example","type":"todo-seed"}
+[2026-11-14 15:54:51.263] evt-8 | {"messages_loaded":0,"next_evt":8,"next_msg":1,"next_todo":7,"todos_loaded":6,"type":"session-start"}
+[2026-11-14 15:54:52.616] evt-9 | {"code":"Tab","tab":"Todo","type":"key"}
+[2026-11-14 15:54:52.616] evt-10 | {"from":"Todo","to":"Input","type":"tab-switch"}
+[2026-11-14 15:54:52.980] evt-11 | {"code":"Tab","tab":"Input","type":"key"}
+[2026-11-14 15:54:52.980] evt-12 | {"from":"Input","to":"Todo","type":"tab-switch"}
+[2026-11-14 15:54:53.597] evt-13 | {"code":"Char('j')","tab":"Todo","type":"key"}
+[2026-11-14 15:54:53.597] evt-14 | {"from":null,"to":"todo-1","type":"todo-select"}
+[2026-11-14 15:54:53.920] evt-15 | {"code":"Char('l')","tab":"Todo","type":"key"}
+[2026-11-14 15:54:53.920] evt-16 | {"from":"Todo","id":"todo-1","to":"Completed","type":"todo-toggle"}
+[2026-11-14 15:54:53.921] evt-17 | {"count":6,"type":"save-todos"}
+[2026-11-14 15:54:54.308] evt-18 | {"code":"Char('j')","tab":"Todo","type":"key"}
+[2026-11-14 15:54:54.309] evt-19 | {"from":"todo-1","to":"todo-2","type":"todo-select"}
+[2026-11-14 15:54:54.478] evt-20 | {"code":"Char('j')","tab":"Todo","type":"key"}
+[2026-11-14 15:54:54.478] evt-21 | {"from":"todo-2","to":"todo-3","type":"todo-select"}
+[2026-11-14 15:54:54.817] evt-22 | {"code":"Char('k')","tab":"Todo","type":"key"}
+[2026-11-14 15:54:54.817] evt-23 | {"from":"todo-3","to":"todo-2","type":"todo-select"}
+[2026-11-14 15:54:55.093] evt-24 | {"code":"Char('h')","tab":"Todo","type":"key"}
+[2026-11-14 15:54:55.093] evt-25 | {"from":"todo-2","to":null,"type":"todo-select"}
+[2026-11-14 15:54:56.172] evt-26 | {"code":"Esc","tab":"Todo","type":"key"}
+[2026-11-14 15:54:56.172] evt-27 | {"tab":"Todo","type":"quit-requested"}
+[2026-11-14 15:54:56.173] evt-28 | {"type":"session-end"}
+[2026-11-14 15:54:57.401] evt-29 | {"count":6,"type":"todo-load"}
+[2026-11-14 15:54:57.401] evt-30 | {"messages_loaded":0,"next_evt":30,"next_msg":1,"next_todo":7,"todos_loaded":6,"type":"session-start"}
+[2026-11-14 15:54:58.137] evt-31 | {"code":"Char('j')","tab":"Todo","type":"key"}
+[2026-11-14 15:54:58.137] evt-32 | {"from":null,"to":"todo-1","type":"todo-select"}
+[2026-11-14 15:54:58.683] evt-33 | {"code":"Char('l')","tab":"Todo","type":"key"}
+[2026-11-14 15:54:58.683] evt-34 | {"from":"Completed","id":"todo-1","to":"Todo","type":"todo-toggle"}
+[2026-11-14 15:54:58.683] evt-35 | {"count":6,"type":"save-todos"}
+[2026-11-14 15:54:59.052] evt-36 | {"code":"Char('j')","tab":"Todo","type":"key"}
+[2026-11-14 15:54:59.052] evt-37 | {"from":"todo-1","to":"todo-2","type":"todo-select"}
+[2026-11-14 15:54:59.187] evt-38 | {"code":"Char('l')","tab":"Todo","type":"key"}
+[2026-11-14 15:54:59.187] evt-39 | {"from":"Completed","id":"todo-2","to":"Todo","type":"todo-toggle"}
+[2026-11-14 15:54:59.188] evt-40 | {"count":6,"type":"save-todos"}
+[2026-11-14 15:54:59.830] evt-41 | {"code":"Char('k')","tab":"Todo","type":"key"}
+[2026-11-14 15:54:59.830] evt-42 | {"from":"todo-2","to":"todo-1","type":"todo-select"}
+[2026-11-14 15:55:00.842] evt-43 | {"code":"Char('j')","tab":"Todo","type":"key"}
+[2026-11-14 15:55:00.842] evt-44 | {"from":"todo-1","to":"todo-2","type":"todo-select"}
+[2026-11-14 15:55:01.502] evt-45 | {"code":"Char('j')","tab":"Todo","type":"key"}
+[2026-11-14 15:55:01.502] evt-46 | {"from":"todo-2","to":"todo-3","type":"todo-select"}
+[2026-11-14 15:55:01.542] evt-47 | {"code":"Char('j')","tab":"Todo","type":"key"}
+[2026-11-14 15:55:01.542] evt-48 | {"from":"todo-3","to":"todo-4","type":"todo-select"}
+[2026-11-14 15:55:01.582] evt-49 | {"code":"Char('j')","tab":"Todo","type":"key"}
+[2026-11-14 15:55:01.582] evt-50 | {"from":"todo-4","to":"todo-5","type":"todo-select"}
+[2026-11-14 15:55:01.622] evt-51 | {"code":"Char('j')","tab":"Todo","type":"key"}
+[2026-11-14 15:55:01.622] evt-52 | {"from":"todo-5","to":"todo-6","type":"todo-select"}
+[2026-11-14 15:55:01.662] evt-53 | {"code":"Char('j')","tab":"Todo","type":"key"}
+[2026-11-14 16:06:59.966] evt-54 | {"app":"ratatui-persist-two-tabs","ev":1,"type":"boot"}
+[2026-11-14 16:06:59.966] evt-55 | {"count":6,"ev":1,"file":"todos.json","from_version":0,"to_version":1,"type":"data-migrated"}
+[2026-11-14 16:06:59.966] evt-56 | {"ev":1,"file":"messages.log","from_version":0,"to_version":1,"type":"data-migrated"}
+[2026-11-14 16:06:59.966] evt-57 | {"ev":1,"file":"counters.json","from_version":0,"to_version":1,"type":"data-migrated"}
+[2026-11-14 16:06:59.967] evt-58 | {"count":6,"ev":1,"source":"todos.json","type":"todo-load","version":1}
+[2026-11-14 16:06:59.967] evt-59 | {"count":0,"ev":1,"type":"msg-load"}
+[2026-11-14 16:06:59.967] evt-60 | {"ev":1,"messages_loaded":0,"next_evt":58,"next_msg":1,"next_todo":7,"todos_loaded":6,"type":"session-start"}
+[2026-11-14 16:07:07.300] evt-61 | {"code":"Char('j')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-14 16:07:07.300] evt-62 | {"ev":1,"from":null,"to":"todo-1","type":"todo-select"}
+[2026-11-14 16:07:08.473] evt-63 | {"code":"Char('h')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-14 16:07:08.474] evt-64 | {"ev":1,"from":"todo-1","to":null,"type":"todo-select"}
+[2026-11-14 16:07:09.471] evt-65 | {"code":"Char('l')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-14 16:07:09.471] evt-66 | {"ev":1,"reason":"nothing-selected","type":"todo-toggle-ignored"}
+[2026-11-14 16:07:10.988] evt-67 | {"code":"Esc","ev":1,"tab":"Todo","type":"key"}
+[2026-11-14 16:07:10.989] evt-68 | {"ev":1,"tab":"Todo","type":"quit-requested"}
+[2026-11-14 16:07:10.989] evt-69 | {"ev":1,"type":"session-end"}
+[2026-11-14 16:07:13.744] evt-70 | {"app":"ratatui-persist-two-tabs","ev":1,"type":"boot"}
+[2026-11-14 16:07:13.744] evt-71 | {"count":6,"ev":1,"source":"todos.json","type":"todo-load","version":1}
+[2026-11-14 16:07:13.744] evt-72 | {"count":0,"ev":1,"type":"msg-load"}
+[2026-11-14 16:07:13.744] evt-73 | {"ev":1,"messages_loaded":0,"next_evt":71,"next_msg":1,"next_todo":7,"todos_loaded":6,"type":"session-start"}
+[2026-11-14 16:07:15.238] evt-74 | {"code":"Char('k')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:26.993] evt-75 | {"app":"ratatui-persist-two-tabs","ev":1,"type":"boot"}
+[2026-11-15 09:39:26.994] evt-76 | {"count":6,"ev":1,"source":"todos.json","type":"todo-load","version":1}
+[2026-11-15 09:39:26.994] evt-77 | {"count":0,"ev":1,"type":"msg-load"}
+[2026-11-15 09:39:26.995] evt-78 | {"ev":1,"messages_loaded":0,"next_evt":76,"next_msg":1,"next_todo":7,"todos_loaded":6,"type":"session-start"}
+[2026-11-15 09:39:28.768] evt-79 | {"code":"Char('j')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:28.768] evt-80 | {"ev":1,"from":null,"to":"todo-1","type":"todo-select"}
+[2026-11-15 09:39:29.246] evt-81 | {"code":"Char('l')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:29.247] evt-82 | {"ev":1,"from":"Todo","id":"todo-1","to":"Completed","type":"todo-toggle"}
+[2026-11-15 09:39:29.247] evt-83 | {"count":6,"ev":1,"type":"save-todos"}
+[2026-11-15 09:39:29.450] evt-84 | {"code":"Char('j')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:29.450] evt-85 | {"ev":1,"from":"todo-1","to":"todo-2","type":"todo-select"}
+[2026-11-15 09:39:29.614] evt-86 | {"code":"Char('l')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:29.614] evt-87 | {"ev":1,"from":"Todo","id":"todo-2","to":"Completed","type":"todo-toggle"}
+[2026-11-15 09:39:29.615] evt-88 | {"count":6,"ev":1,"type":"save-todos"}
+[2026-11-15 09:39:29.810] evt-89 | {"code":"Char('j')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:29.810] evt-90 | {"ev":1,"from":"todo-2","to":"todo-3","type":"todo-select"}
+[2026-11-15 09:39:29.953] evt-91 | {"code":"Char('k')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:29.953] evt-92 | {"ev":1,"from":"todo-3","to":"todo-2","type":"todo-select"}
+[2026-11-15 09:39:30.124] evt-93 | {"code":"Char('l')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:30.125] evt-94 | {"ev":1,"from":"Completed","id":"todo-2","to":"Todo","type":"todo-toggle"}
+[2026-11-15 09:39:30.125] evt-95 | {"count":6,"ev":1,"type":"save-todos"}
+[2026-11-15 09:39:30.666] evt-96 | {"code":"Char('l')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:30.667] evt-97 | {"ev":1,"from":"Todo","id":"todo-2","to":"Completed","type":"todo-toggle"}
+[2026-11-15 09:39:30.667] evt-98 | {"count":6,"ev":1,"type":"save-todos"}
+[2026-11-15 09:39:30.841] evt-99 | {"code":"Char('j')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:30.841] evt-100 | {"ev":1,"from":"todo-2","to":"todo-3","type":"todo-select"}
+[2026-11-15 09:39:30.992] evt-101 | {"code":"Char('l')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:30.993] evt-102 | {"ev":1,"from":"Todo","id":"todo-3","to":"Completed","type":"todo-toggle"}
+[2026-11-15 09:39:30.993] evt-103 | {"count":6,"ev":1,"type":"save-todos"}
+[2026-11-15 09:39:31.148] evt-104 | {"code":"Char('j')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:31.149] evt-105 | {"ev":1,"from":"todo-3","to":"todo-4","type":"todo-select"}
+[2026-11-15 09:39:31.278] evt-106 | {"code":"Char('l')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:31.278] evt-107 | {"ev":1,"from":"Todo","id":"todo-4","to":"Completed","type":"todo-toggle"}
+[2026-11-15 09:39:31.279] evt-108 | {"count":6,"ev":1,"type":"save-todos"}
+[2026-11-15 09:39:32.206] evt-109 | {"code":"Char('q')","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:32.206] evt-110 | {"ev":1,"tab":"Todo","type":"quit-requested"}
+[2026-11-15 09:39:32.206] evt-111 | {"ev":1,"type":"session-end"}
+[2026-11-15 09:39:36.070] evt-112 | {"app":"ratatui-persist-two-tabs","ev":1,"type":"boot"}
+[2026-11-15 09:39:36.071] evt-113 | {"count":6,"ev":1,"source":"todos.json","type":"todo-load","version":1}
+[2026-11-15 09:39:36.071] evt-114 | {"count":0,"ev":1,"type":"msg-load"}
+[2026-11-15 09:39:36.071] evt-115 | {"ev":1,"messages_loaded":0,"next_evt":113,"next_msg":1,"next_todo":7,"todos_loaded":6,"type":"session-start"}
+[2026-11-15 09:39:37.250] evt-116 | {"code":"Tab","ev":1,"tab":"Todo","type":"key"}
+[2026-11-15 09:39:37.250] evt-117 | {"ev":1,"from":"Todo","to":"Input","type":"tab-switch"}
+[2026-11-15 09:40:10.811] evt-118 | {"code":"Char('c')","ev":1,"tab":"Input","type":"key"}
+[2026-11-15 09:40:11.834] evt-119 | {"code":"Char('z')","ev":1,"tab":"Input","type":"key"}
+[2026-11-15 09:40:12.176] evt-120 | {"code":"Char('q')","ev":1,"tab":"Input","type":"key"}
+[2026-11-15 09:40:12.176] evt-121 | {"ev":1,"tab":"Input","type":"quit-requested"}
+[2026-11-15 09:40:12.176] evt-122 | {"ev":1,"type":"session-end"}
+

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": 1,
+      "kind": "expand",
+      "trigger": "gym",
+      "expansion": "go to the gym",
+      "auto_accept": true
+    },
+    {
+      "id": 2,
+      "kind": "expand",
+      "trigger": "standup",
+      "expansion": "Daily standup",
+      "auto_accept": false
+    },
+    {
+      "id": 3,
+      "kind": "ignore",
+      "trigger": "checking-in",
+      "expansion": "",
+      "auto_accept": false
+    },
+    {
+      "id": 4,
+      "kind": "pin",
+      "trigger": "1:1",
+      "expansion": "",
+      "auto_accept": false
+    }
+  ]
+}

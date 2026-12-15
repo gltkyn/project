@@ -1,0 +1,3 @@
+{"date":"2026-11-26","done":false,"end_hour":15.5,"id":1,"start_hour":14.0,"title":"Reading"}
+{"id":2,"date":"2026-11-27","start_hour":14.0,"end_hour":15.0,"title":"Rewrite everything with Rust!","done":false,"todo_id":"todo-1"}
+{"id":3,"date":"2026-12-04","start_hour":19.0,"end_hour":20.0,"title":"I want to go to mosque for maghrib","done":false,"todo_id":"todo-106"}

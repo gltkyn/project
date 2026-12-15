@@ -1,0 +1,683 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "todo-1",
+      "status": "Discarded",
+      "todo": "Rewrite everything with Rust!",
+      "info": "I can't hold my inner voice. He tells me to rewrite the complete universe with Rust"
+    },
+    {
+      "id": "todo-2",
+      "status": "Completed",
+      "todo": "Rewrite all of your tui apps with Ratatui",
+      "info": "Yes, you heard that right. Go and replace your tui with Ratatui."
+    },
+    {
+      "id": "todo-3",
+      "status": "Completed",
+      "todo": "Pet your cat",
+      "info": "Minnak loves to be pet by you! Don't forget to pet and give some treats!"
+    },
+    {
+      "id": "todo-4",
+      "status": "Completed",
+      "todo": "Walk with your dog",
+      "info": "Max is bored, go walk with him!"
+    },
+    {
+      "id": "todo-5",
+      "status": "Completed",
+      "todo": "Pay the bills",
+      "info": "Pay the train subscription!!!"
+    },
+    {
+      "id": "todo-6",
+      "status": "Completed",
+      "todo": "Refactor list example",
+      "info": "If you see this info that means I completed this task!"
+    },
+    {
+      "id": "todo-7",
+      "status": "Completed",
+      "todo": "hello",
+      "info": "."
+    },
+    {
+      "id": "todo-8",
+      "status": "Completed",
+      "todo": "hello",
+      "info": ""
+    },
+    {
+      "id": "todo-9",
+      "status": "Completed",
+      "todo": "hello",
+      "info": "123"
+    },
+    {
+      "id": "todo-10",
+      "status": "Completed",
+      "todo": "aisldkfhiaslıdıviaısnv",
+      "info": "iasdudbviasljbvaisdv"
+    },
+    {
+      "id": "todo-11",
+      "status": "Completed",
+      "todo": "hello",
+      "info": "a"
+    },
+    {
+      "id": "todo-12",
+      "status": "Completed",
+      "todo": "clear my room",
+      "info": ""
+    },
+    {
+      "id": "todo-13",
+      "status": "Todo",
+      "todo": "guitar",
+      "info": "daily daily-0 (30 min)"
+    },
+    {
+      "id": "todo-14",
+      "status": "Todo",
+      "todo": "guitar",
+      "info": "daily daily-0 (30 min)"
+    },
+    {
+      "id": "todo-15",
+      "status": "Todo",
+      "todo": "hello",
+      "info": ""
+    },
+    {
+      "id": "todo-16",
+      "status": "Pending",
+      "todo": "nvim script to sort lines based on their names",
+      "info": ""
+    },
+    {
+      "id": "todo-17",
+      "status": "Pending",
+      "todo": "keybarod press latency is too musch",
+      "info": ""
+    },
+    {
+      "id": "todo-18",
+      "status": "Pending",
+      "todo": "search rofi-tools",
+      "info": ""
+    },
+    {
+      "id": "todo-19",
+      "status": "Pending",
+      "todo": "qutebrowser darkmode blacklist",
+      "info": ""
+    },
+    {
+      "id": "todo-20",
+      "status": "Pending",
+      "todo": "change from pywall to ricemood",
+      "info": ""
+    },
+    {
+      "id": "todo-21",
+      "status": "Pending",
+      "todo": "qutebrowser keybinding to change ui to a bigger more readable size. toggle.",
+      "info": ""
+    },
+    {
+      "id": "todo-22",
+      "status": "Pending",
+      "todo": "strudel",
+      "info": ""
+    },
+    {
+      "id": "todo-23",
+      "status": "Pending",
+      "todo": "https://wiki.archlinux.org/title/I3#Save_and_restore_the_window_layout",
+      "info": ""
+    },
+    {
+      "id": "todo-24",
+      "status": "Pending",
+      "todo": "library mode: silence speakers. etc..",
+      "info": ""
+    },
+    {
+      "id": "todo-25",
+      "status": "Pending",
+      "todo": "little floating terminal",
+      "info": ""
+    },
+    {
+      "id": "todo-26",
+      "status": "Pending",
+      "todo": "use specialized todo for differing fields of life and different urgencies related to deepness of the topic",
+      "info": ""
+    },
+    {
+      "id": "todo-27",
+      "status": "Pending",
+      "todo": "have everything about this computer related to configuration listed and documented in a file. for example screen size x,y",
+      "info": ""
+    },
+    {
+      "id": "todo-28",
+      "status": "Pending",
+      "todo": "do i3print better. add fullscreen clip and more",
+      "info": ""
+    },
+    {
+      "id": "todo-29",
+      "status": "Pending",
+      "todo": "what is making me select the same line on nvim.j if nvim.wrap is in effect?",
+      "info": ""
+    },
+    {
+      "id": "todo-30",
+      "status": "Pending",
+      "todo": "is there no better way to open next instance in nvim",
+      "info": ""
+    },
+    {
+      "id": "todo-31",
+      "status": "Pending",
+      "todo": "folder wiev should be closing after selection if the selection make cursor move and opening is 2 keystrokes while going back is 3",
+      "info": ""
+    },
+    {
+      "id": "todo-32",
+      "status": "Pending",
+      "todo": "i3ipc python script learn",
+      "info": ""
+    },
+    {
+      "id": "todo-33",
+      "status": "Pending",
+      "todo": "make search tabs. add directories for marks qutebrowser",
+      "info": ""
+    },
+    {
+      "id": "todo-34",
+      "status": "Pending",
+      "todo": "did not like the mmdr, makr it better.",
+      "info": ""
+    },
+    {
+      "id": "todo-35",
+      "status": "Pending",
+      "todo": "learn:  -j sevki_efendi_mashq.pdf output_folder/img",
+      "info": ""
+    },
+    {
+      "id": "todo-36",
+      "status": "Pending",
+      "todo": "modify mod+p so that a keypress quits; multiple images can be stored; clipboard intergration; fullscreen integration; etc...",
+      "info": ""
+    },
+    {
+      "id": "todo-37",
+      "status": "Pending",
+      "todo": "learn 2 kunoot duas",
+      "info": ""
+    },
+    {
+      "id": "todo-38",
+      "status": "Pending",
+      "todo": "A script that cycles through Unicode characters or tiny SVG icons based on system state.",
+      "info": "The Minimalist Flex: * Idle: ( ^_^)\n\nHigh CPU: ( >_<) \n\nLow Battery: ( -_ -) ..."
+    },
+    {
+      "id": "todo-39",
+      "status": "Pending",
+      "todo": "add to blackbox daily reminder of todo's",
+      "info": ""
+    },
+    {
+      "id": "todo-40",
+      "status": "Pending",
+      "todo": "notifications to be on the bottom left.",
+      "info": ""
+    },
+    {
+      "id": "todo-41",
+      "status": "Pending",
+      "todo": "find a way to know what to do",
+      "info": ""
+    },
+    {
+      "id": "todo-42",
+      "status": "Pending",
+      "todo": "terminal popup which dies after execution of code.",
+      "info": ""
+    },
+    {
+      "id": "todo-43",
+      "status": "Pending",
+      "todo": "idea: replace rofi with nvim.",
+      "info": ""
+    },
+    {
+      "id": "todo-44",
+      "status": "Pending",
+      "todo": "ghost trİck phantom detective",
+      "info": ""
+    },
+    {
+      "id": "todo-45",
+      "status": "Pending",
+      "todo": "learn 3 languages at the same time.",
+      "info": ""
+    },
+    {
+      "id": "todo-46",
+      "status": "Pending",
+      "todo": "del downloaded https://youtube.com/playlist?list=PLIFGSgMy3P80QJOoAkkhJmbuk3X5JFx6A&si=Rb2mm_D9ANoefUGT",
+      "info": ""
+    },
+    {
+      "id": "todo-47",
+      "status": "Pending",
+      "todo": "add zen mode to nvim",
+      "info": ""
+    },
+    {
+      "id": "todo-48",
+      "status": "Pending",
+      "todo": "add yazi(with space+y) and zathura to nvim",
+      "info": ""
+    },
+    {
+      "id": "todo-49",
+      "status": "Pending",
+      "todo": "nvim messages clear add",
+      "info": ""
+    },
+    {
+      "id": "todo-50",
+      "status": "Deleted",
+      "todo": "a",
+      "info": ""
+    },
+    {
+      "id": "todo-51",
+      "status": "Completed",
+      "todo": "check system for xrandr display resolution necessity.",
+      "info": ""
+    },
+    {
+      "id": "todo-52",
+      "status": "Completed",
+      "todo": "https://www.youtube.com/watch?v=8vk5z9VAaBQ",
+      "info": ""
+    },
+    {
+      "id": "todo-53",
+      "status": "Completed",
+      "todo": "i3statsrsgithub config",
+      "info": ""
+    },
+    {
+      "id": "todo-54",
+      "status": "Completed",
+      "todo": "Move your config to /etc/i3/config.",
+      "info": "Delete (or rename) the ~/.config/i3/config file in both user accounts."
+    },
+    {
+      "id": "todo-55",
+      "status": "Completed",
+      "todo": "shorten the 13status 3 pixels.",
+      "info": ""
+    },
+    {
+      "id": "todo-56",
+      "status": "Completed",
+      "todo": "alacritty size decrease",
+      "info": ""
+    },
+    {
+      "id": "todo-57",
+      "status": "Pending",
+      "todo": "g b trudeu",
+      "info": ""
+    },
+    {
+      "id": "todo-58",
+      "status": "Pending",
+      "todo": "add nvim ctrl+hjkl to utilize mod+hlkj when a wall is present.",
+      "info": ""
+    },
+    {
+      "id": "todo-59",
+      "status": "Pending",
+      "todo": "cbeck out nushell. Also ion, starship and atuin",
+      "info": ""
+    },
+    {
+      "id": "todo-60",
+      "status": "Pending",
+      "todo": "write a series tracker",
+      "info": ""
+    },
+    {
+      "id": "todo-61",
+      "status": "Pending",
+      "todo": "nvim does not add lines to end. Fix it.",
+      "info": ""
+    },
+    {
+      "id": "todo-62",
+      "status": "Pending",
+      "todo": "nedamet ne demek",
+      "info": ""
+    },
+    {
+      "id": "todo-63",
+      "status": "Pending",
+      "todo": "alpha.nvim failed and i liked the initial layout.",
+      "info": ""
+    },
+    {
+      "id": "todo-64",
+      "status": "Pending",
+      "todo": "vocal mode for speaker",
+      "info": ""
+    },
+    {
+      "id": "todo-65",
+      "status": "Pending",
+      "todo": "add timer to change color of i3 bar.",
+      "info": ""
+    },
+    {
+      "id": "todo-66",
+      "status": "Pending",
+      "todo": "#[derive(Debug)]",
+      "info": ""
+    },
+    {
+      "id": "todo-67",
+      "status": "Pending",
+      "todo": "nvim flash",
+      "info": ""
+    },
+    {
+      "id": "todo-68",
+      "status": "Pending",
+      "todo": "rust ardu",
+      "info": ""
+    },
+    {
+      "id": "todo-69",
+      "status": "Pending",
+      "todo": "ardunio bacteria",
+      "info": ""
+    },
+    {
+      "id": "todo-70",
+      "status": "Pending",
+      "todo": "soulseek",
+      "info": ""
+    },
+    {
+      "id": "todo-71",
+      "status": "Pending",
+      "todo": "just drifting - psychic tv",
+      "info": ""
+    },
+    {
+      "id": "todo-72",
+      "status": "Pending",
+      "todo": "nvim next file in directory shortcut",
+      "info": ""
+    },
+    {
+      "id": "todo-73",
+      "status": "Pending",
+      "todo": "is there no better way to resize windows in nvim",
+      "info": ""
+    },
+    {
+      "id": "todo-74",
+      "status": "Pending",
+      "todo": "how to access to system tray from rofi",
+      "info": ""
+    },
+    {
+      "id": "todo-75",
+      "status": "Pending",
+      "todo": "keybinding confict in nvimm clippy and harpoon",
+      "info": ""
+    },
+    {
+      "id": "todo-76",
+      "status": "Pending",
+      "todo": "a software which scans my folders and findout which keys are available for which programs.",
+      "info": ""
+    },
+    {
+      "id": "todo-77",
+      "status": "Pending",
+      "todo": "in nvim statusbar, make it understand if it is main.smth file and show the parent folder.",
+      "info": ""
+    },
+    {
+      "id": "todo-78",
+      "status": "Pending",
+      "todo": "why match keyword does not take ; to end",
+      "info": ""
+    },
+    {
+      "id": "todo-79",
+      "status": "Pending",
+      "todo": "set up perl-file-mimeinfo",
+      "info": ""
+    },
+    {
+      "id": "todo-80",
+      "status": "Pending",
+      "todo": "glue helocopters blade with cement for plastic",
+      "info": ""
+    },
+    {
+      "id": "todo-81",
+      "status": "Pending",
+      "todo": "change wallpaper for adjusting acorrding to the statusbar.",
+      "info": ""
+    },
+    {
+      "id": "todo-82",
+      "status": "Pending",
+      "todo": "download folder dungeon",
+      "info": ""
+    },
+    {
+      "id": "todo-83",
+      "status": "Pending",
+      "todo": "learn about inotify",
+      "info": ""
+    },
+    {
+      "id": "todo-84",
+      "status": "Pending",
+      "todo": "learn about inotify",
+      "info": ""
+    },
+    {
+      "id": "todo-85",
+      "status": "Pending",
+      "todo": "nvim always opens and closes the debug line before the numbers. Make it permanent so that it does not mvoe whole screen every time it opens and closes. make it make the changes ...",
+      "info": ""
+    },
+    {
+      "id": "todo-86",
+      "status": "Pending",
+      "todo": "add neorg and",
+      "info": ""
+    },
+    {
+      "id": "todo-87",
+      "status": "Deleted",
+      "todo": "hello",
+      "info": ""
+    },
+    {
+      "id": "todo-88",
+      "status": "Todo",
+      "todo": "ai will work every 5 or 10 seconds.",
+      "info": ""
+    },
+    {
+      "id": "todo-89",
+      "status": "Todo",
+      "todo": "the timeline is not functional.\nThe body is there but the past blocks are not rescheduled nor does the todos are synced with it.",
+      "info": ""
+    },
+    {
+      "id": "todo-90",
+      "status": "Todo",
+      "todo": "Ask ethical hackers to hack into your app.",
+      "info": ""
+    },
+    {
+      "id": "todo-91",
+      "status": "Deleted",
+      "todo": "first",
+      "info": "Turns out not the first."
+    },
+    {
+      "id": "todo-92",
+      "status": "Deleted",
+      "todo": "test task",
+      "info": ""
+    },
+    {
+      "id": "todo-93",
+      "status": "Deleted",
+      "todo": "try notifications",
+      "info": ""
+    },
+    {
+      "id": "todo-94",
+      "status": "Deleted",
+      "todo": "try notifications",
+      "info": ""
+    },
+    {
+      "id": "todo-95",
+      "status": "Deleted",
+      "todo": "try notifications",
+      "info": ""
+    },
+    {
+      "id": "todo-96",
+      "status": "Deleted",
+      "todo": "try notifications",
+      "info": ""
+    },
+    {
+      "id": "todo-97",
+      "status": "Deleted",
+      "todo": "try notifications",
+      "info": ""
+    },
+    {
+      "id": "todo-98",
+      "status": "Todo",
+      "todo": "mute button leaving makes it toggle. Long pressing it opens soundpanel.",
+      "info": ""
+    },
+    {
+      "id": "todo-99",
+      "status": "Todo",
+      "todo": "my possessions list.\ndictionary.\nedc.\nMy Abilities.\n",
+      "info": ""
+    },
+    {
+      "id": "todo-100",
+      "status": "Todo",
+      "todo": "list maker function in project.",
+      "info": ""
+    },
+    {
+      "id": "todo-101",
+      "status": "Todo",
+      "todo": "choose between manual and digital writing for the proejct.",
+      "info": ""
+    },
+    {
+      "id": "todo-102",
+      "status": "Todo",
+      "todo": "http://localhost:3000 - 127.0.0.1:3000 -> these are so common i guess.  Make a code that chooses a free one.",
+      "info": ""
+    },
+    {
+      "id": "todo-103",
+      "status": "Todo",
+      "todo": "learan and tech turkish",
+      "info": ""
+    },
+    {
+      "id": "todo-104",
+      "status": "Todo",
+      "todo": "translate your notes to turkish.",
+      "info": ""
+    },
+    {
+      "id": "todo-105",
+      "status": "Todo",
+      "todo": "work harder.",
+      "info": ""
+    },
+    {
+      "id": "todo-106",
+      "status": "Todo",
+      "todo": "I want to go to mosque for maghrib",
+      "info": "from diary 2026-12-04 18:25: I want to go to mosque for maghrib"
+    },
+    {
+      "id": "todo-107",
+      "status": "Todo",
+      "todo": "check out 'call of juarez'",
+      "info": ""
+    },
+    {
+      "id": "todo-108",
+      "status": "Todo",
+      "todo": "test",
+      "info": ""
+    },
+    {
+      "id": "todo-109",
+      "status": "Todo",
+      "todo": "test",
+      "info": ""
+    },
+    {
+      "id": "todo-110",
+      "status": "Todo",
+      "todo": "i am not happy with the window management of my current nvim setup",
+      "info": ""
+    },
+    {
+      "id": "todo-111",
+      "status": "Deleted",
+      "todo": "add time indor ot todos.",
+      "info": ""
+    },
+    {
+      "id": "todo-112",
+      "status": "Todo",
+      "todo": "add time indormation of todos.",
+      "info": ""
+    },
+    {
+      "id": "todo-113",
+      "status": "Todo",
+      "todo": "why is grep so fast\n",
+      "info": ""
+    }
+  ]
+}

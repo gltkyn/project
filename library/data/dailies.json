@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "daily-0",
+      "text": "guitar",
+      "duration_min": 30,
+      "status": "Active",
+      "source": {
+        "Ai": {
+          "suggestion_id": "sugg-e919fdd4269112aa"
+        }
+      },
+      "created_at": "2026-11-17",
+      "last_fired_date": "2026-11-21"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+- eat.
+- meal prep.
+- self care.
+- bath.
+- work on project.
+- 

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "todo-1",
+    "status": "Todo",
+    "todo": "Rewrite everything with Rust!",
+    "info": "I can't hold my inner voice. He tells me to rewrite the complete universe with Rust"
+  },
+  {
+    "id": "todo-2",
+    "status": "Todo",
+    "todo": "Rewrite all of your tui apps with Ratatui",
+    "info": "Yes, you heard that right. Go and replace your tui with Ratatui."
+  },
+  {
+    "id": "todo-3",
+    "status": "Todo",
+    "todo": "Pet your cat",
+    "info": "Minnak loves to be pet by you! Don't forget to pet and give some treats!"
+  },
+  {
+    "id": "todo-4",
+    "status": "Todo",
+    "todo": "Walk with your dog",
+    "info": "Max is bored, go walk with him!"
+  },
+  {
+    "id": "todo-5",
+    "status": "Completed",
+    "todo": "Pay the bills",
+    "info": "Pay the train subscription!!!"
+  },
+  {
+    "id": "todo-6",
+    "status": "Completed",
+    "todo": "Refactor list example",
+    "info": "If you see this info that means I completed this task!"
+  }
+]

@@ -1,0 +1,70 @@
+{"action":"todo.add","data":{"id":"todo-92","info":"","status":"Todo","todo":"test task"},"module":"todo","time":"2026-11-27T12:11:46.816944265+03:00"}
+{"action":"block.add","data":{"date":"2026-11-27","done":false,"end_hour":15.0,"id":2,"start_hour":14.0,"title":"Rewrite everything with Rust!","todo_id":"todo-1"},"module":"blocks","time":"2026-11-27T12:12:14.272848513+03:00"}
+{"action":"todo.add","data":{"id":"todo-93","info":"","status":"Todo","todo":"try notifications"},"module":"todo","time":"2026-11-27T12:29:07.712717593+03:00"}
+{"action":"todo.add","data":{"id":"todo-94","info":"","status":"Todo","todo":"try notifications"},"module":"todo","time":"2026-11-27T12:30:47.088701093+03:00"}
+{"action":"todo.add","data":{"id":"todo-95","info":"","status":"Todo","todo":"try notifications"},"module":"todo","time":"2026-11-27T12:30:48.765666399+03:00"}
+{"action":"todo.add","data":{"id":"todo-96","info":"","status":"Todo","todo":"try notifications"},"module":"todo","time":"2026-11-27T12:32:47.556393992+03:00"}
+{"action":"ai.suggest","data":{"action":{"date":"2026-11-27","end_hour":14.0,"kind":"place_todo","start_hour":13.0,"todo_id":"todo-96"},"id":1,"message":"Put \"try notifications\" today at 13:00–14:00?","status":"pending","time":"2026-11-27T12:32:49.461279095+03:00"},"module":"ai","time":"2026-11-27T12:32:49.461521408+03:00"}
+{"action":"notification.shown","data":{"suggestion":1},"module":"notification","time":"2026-11-27T12:32:49.463995829+03:00"}
+{"action":"todo.add","data":{"id":"todo-97","info":"","status":"Todo","todo":"try notifications"},"module":"todo","time":"2026-11-27T12:53:05.732657245+03:00"}
+{"action":"diary.entry","data":{"text":"buy milk"},"module":"yzd","time":"2026-11-27T13:28:50.685763864+03:00"}
+{"action":"ai.suggest","data":{"action":{"info":"from diary 2026-11-27 13:28: buy milk","kind":"create_todo","text":"buy milk"},"id":2,"message":"Create todo: \"buy milk\"?","status":"pending","time":"2026-11-27T13:28:52.015139864+03:00"},"module":"ai","time":"2026-11-27T13:28:52.015554913+03:00"}
+{"action":"notification.shown","data":{"suggestion":2},"module":"notification","time":"2026-11-27T13:28:52.018458191+03:00"}
+{"action":"diary.entry","data":{"text":"call mom, book dentist"},"module":"yzd","time":"2026-11-27T13:29:05.335104759+03:00"}
+{"action":"ai.suggest","data":{"action":{"info":"from diary 2026-11-27 13:29: call mom, book dentist","kind":"create_todo","text":"call mom, book dentist"},"id":3,"message":"Create todo: \"call mom, book dentist\"?","status":"pending","time":"2026-11-27T13:29:06.020303068+03:00"},"module":"ai","time":"2026-11-27T13:29:06.020511002+03:00"}
+{"action":"notification.shown","data":{"suggestion":3},"module":"notification","time":"2026-11-27T13:29:06.026859613+03:00"}
+{"action":"dict.add","data":{"auto_accept":true,"expansion":"go to the gym","id":1,"kind":"expand","trigger":"gym"},"module":"dict","time":"2026-11-27T16:14:28.206614599+03:00"}
+{"action":"dict.add","data":{"auto_accept":false,"expansion":"Daily standup","id":2,"kind":"expand","trigger":"standup"},"module":"dict","time":"2026-11-27T16:14:34.588615681+03:00"}
+{"action":"dict.add","data":{"auto_accept":false,"expansion":"","id":3,"kind":"ignore","trigger":"checking-in"},"module":"dict","time":"2026-11-27T16:14:37.133308021+03:00"}
+{"action":"dict.add","data":{"auto_accept":false,"expansion":"","id":4,"kind":"pin","trigger":"1:1"},"module":"dict","time":"2026-11-27T16:14:42.093378794+03:00"}
+{"action":"diary.entry","data":{"text":"dvit"},"module":"yzd","time":"2026-11-28T15:02:27.713918859+03:00"}
+{"action":"ai.suggest","data":{"action":{"info":"from diary 2026-11-28 15:02: dvit","kind":"create_todo","text":"dvit"},"id":4,"message":"Create todo: \"dvit\"?","status":"pending","time":"2026-11-28T15:02:29.195215161+03:00"},"module":"ai","time":"2026-11-28T15:02:29.195367185+03:00"}
+{"action":"notification.shown","data":{"suggestion":4},"module":"notification","time":"2026-11-28T15:02:29.217591148+03:00"}
+{"action":"diary.entry","data":{"text":"hello"},"module":"yzd","time":"2026-12-04T17:57:46.875462949+03:00"}
+{"action":"ai.suggest","data":{"action":{"info":"from diary 2026-12-04 17:57: hello","kind":"create_todo","text":"hello"},"id":5,"message":"Create todo: \"hello\"?","status":"pending","time":"2026-12-04T17:57:47.646488642+03:00"},"module":"ai","time":"2026-12-04T17:57:47.646803253+03:00"}
+{"action":"notification.shown","data":{"suggestion":5},"module":"notification","time":"2026-12-04T17:57:47.815338028+03:00"}
+{"action":"suggestion.reject","data":{"id":5,"message":"Create todo: \"hello\"?"},"module":"notification","time":"2026-12-04T17:57:56.160163441+03:00"}
+{"action":"diary.entry","data":{"text":"I am in a library now"},"module":"yzd","time":"2026-12-04T17:58:13.741537514+03:00"}
+{"action":"ai.suggest","data":{"action":{"info":"from diary 2026-12-04 17:58: I am in a library now","kind":"create_todo","text":"I am in a library now"},"id":6,"message":"Create todo: \"I am in a library now\"?","status":"pending","time":"2026-12-04T17:58:15.661603349+03:00"},"module":"ai","time":"2026-12-04T17:58:15.661892851+03:00"}
+{"action":"notification.shown","data":{"suggestion":6},"module":"notification","time":"2026-12-04T17:58:15.844117634+03:00"}
+{"action":"suggestion.reject","data":{"id":6,"message":"Create todo: \"I am in a library now\"?"},"module":"notification","time":"2026-12-04T17:58:29.227626684+03:00"}
+{"action":"diary.entry","data":{"text":"The code i use rn is not done"},"module":"yzd","time":"2026-12-04T17:58:50.556170651+03:00"}
+{"action":"ai.suggest","data":{"action":{"info":"from diary 2026-12-04 17:58: The code i use rn is not done","kind":"create_todo","text":"The code i use rn is not done"},"id":7,"message":"Create todo: \"The code i use rn is not done\"?","status":"pending","time":"2026-12-04T17:58:51.683127513+03:00"},"module":"ai","time":"2026-12-04T17:58:51.683355280+03:00"}
+{"action":"notification.shown","data":{"suggestion":7},"module":"notification","time":"2026-12-04T17:58:51.884588323+03:00"}
+{"action":"diary.entry","data":{"text":"I want to go to mosque for maghrib"},"module":"yzd","time":"2026-12-04T18:25:27.759499331+03:00"}
+{"action":"ai.suggest","data":{"action":{"info":"from diary 2026-12-04 18:25: I want to go to mosque for maghrib","kind":"create_todo","text":"I want to go to mosque for maghrib"},"id":8,"message":"Create todo: \"I want to go to mosque for maghrib\"?","status":"pending","time":"2026-12-04T18:25:28.569252271+03:00"},"module":"ai","time":"2026-12-04T18:25:28.569531870+03:00"}
+{"action":"notification.shown","data":{"suggestion":8},"module":"notification","time":"2026-12-04T18:25:28.667725723+03:00"}
+{"action":"todo.add","data":{"id":"todo-106","info":"from diary 2026-12-04 18:25: I want to go to mosque for maghrib","status":"Todo","todo":"I want to go to mosque for maghrib"},"module":"notification","time":"2026-12-04T18:25:36.301758430+03:00"}
+{"action":"suggestion.accept","data":{"id":8,"message":"Create todo: \"I want to go to mosque for maghrib\"?"},"module":"notification","time":"2026-12-04T18:25:36.302564810+03:00"}
+{"action":"ai.suggest","data":{"action":{"date":"2026-12-04","end_hour":20.0,"kind":"place_todo","start_hour":19.0,"todo_id":"todo-106"},"id":9,"message":"Put \"I want to go to mosque for maghrib\" today at 19:00–20:00?","status":"pending","time":"2026-12-04T18:25:36.575668873+03:00"},"module":"ai","time":"2026-12-04T18:25:36.575858524+03:00"}
+{"action":"notification.shown","data":{"suggestion":9},"module":"notification","time":"2026-12-04T18:25:36.679274584+03:00"}
+{"action":"block.add","data":{"date":"2026-12-04","done":false,"end_hour":20.0,"id":3,"start_hour":19.0,"title":"I want to go to mosque for maghrib","todo_id":"todo-106"},"module":"notification","time":"2026-12-04T18:25:44.323213489+03:00"}
+{"action":"suggestion.accept","data":{"id":9,"message":"Put \"I want to go to mosque for maghrib\" today at 19:00–20:00?"},"module":"notification","time":"2026-12-04T18:25:44.324705642+03:00"}
+{"action":"diary.entry","data":{"text":"hello"},"module":"yzd","time":"2026-12-04T18:55:34.619569969+03:00"}
+{"action":"ai.suggest","data":{"action":{"info":"from diary 2026-12-04 18:55: hello","kind":"create_todo","text":"hello"},"id":10,"message":"Create todo: \"hello\"?","status":"pending","time":"2026-12-04T18:55:36.064128699+03:00"},"module":"ai","time":"2026-12-04T18:55:36.064278869+03:00"}
+{"action":"notification.shown","data":{"suggestion":10},"module":"notification","time":"2026-12-04T18:55:36.551734362+03:00"}
+{"action":"diary.entry","data":{"text":"hello"},"module":"yzd","time":"2026-12-04T19:04:59.886622046+03:00"}
+{"action":"ai.suggest","data":{"action":{"info":"from diary 2026-12-04 19:04: hello","kind":"create_todo","text":"hello"},"id":11,"message":"Create todo: \"hello\"?","status":"pending","time":"2026-12-04T19:05:00.455981223+03:00"},"module":"ai","time":"2026-12-04T19:05:00.456212219+03:00"}
+{"action":"notification.shown","data":{"suggestion":11},"module":"notification","time":"2026-12-04T19:05:01.331654522+03:00"}
+{"action":"diary.entry","data":{"text":"hello"},"module":"yzd","time":"2026-12-05T12:40:10.366824526+03:00"}
+{"action":"diary.entry","data":{"text":"hmmmm"},"module":"yzd","time":"2026-12-05T12:40:15.385553810+03:00"}
+{"action":"diary.entry","data":{"text":"I am in a library"},"module":"yzd","time":"2026-12-05T12:40:38.941020221+03:00"}
+{"action":"ai.suggest","data":{"action":{"kind":"track","name":"library","start":"2026-12-05T12:40:38.941020221+03:00","track":"location"},"id":12,"message":"Add location \"library\" to the timeline at 12:40?","status":"pending","time":"2026-12-05T12:40:39.192043583+03:00"},"module":"ai","time":"2026-12-05T12:40:39.192824115+03:00"}
+{"action":"diary.entry","data":{"text":"i am at my house"},"module":"yzd","time":"2026-12-05T12:40:49.598772507+03:00"}
+{"action":"diary.entry","data":{"text":"hmmm"},"module":"yzd","time":"2026-12-05T12:40:57.242120016+03:00"}
+{"action":"diary.entry","data":{"text":"i am at my house"},"module":"yzd","time":"2026-12-05T12:41:03.147880209+03:00"}
+{"action":"diary.entry","data":{"text":"I am at a library"},"module":"yzd","time":"2026-12-05T12:41:12.861122533+03:00"}
+{"action":"diary.entry","data":{"text":"This is test"},"module":"yzd","time":"2026-12-05T12:41:16.378442740+03:00"}
+{"action":"diary.entry","data":{"text":"i"},"module":"yzd","time":"2026-12-05T12:45:00.480478744+03:00"}
+{"action":"diary.entry","data":{"text":"hello"},"module":"yzd","time":"2026-12-05T12:45:03.052850531+03:00"}
+{"action":"diary.entry","data":{"text":"hello"},"module":"yzd","time":"2026-12-05T22:39:41.783807323+03:00"}
+{"action":"diary.entry","data":{"text":"ramideyim"},"module":"yzd","time":"2026-12-09T20:57:20.026734552+03:00"}
+{"action":"diary.entry","data":{"text":"camii de projemin notlarını tutuyorum."},"module":"yzd","time":"2026-12-09T20:57:42.600881033+03:00"}
+{"action":"diary.entry","data":{"text":"youtube"},"module":"yzd","time":"2026-12-10T00:07:16.141219263+03:00"}
+{"action":"diary.entry","data":{"text":"iasldugvjaskv"},"module":"yzd","time":"2026-12-11T22:04:08.131415209+03:00"}
+{"action":"diary.entry","data":{"text":"asugvakusdv"},"module":"yzd","time":"2026-12-11T22:04:09.018266638+03:00"}
+{"action":"diary.entry","data":{"text":"akshbddvkasdhv"},"module":"yzd","time":"2026-12-11T22:04:09.855615829+03:00"}
+{"action":"diary.entry","data":{"text":"i am in house"},"module":"yzd","time":"2026-12-12T19:02:59.341347843+03:00"}
+{"action":"ai.suggest","data":{"action":{"kind":"track","name":"house","start":"2026-12-12T19:02:59.341347843+03:00","track":"location"},"id":13,"message":"Add location \"house\" to the timeline at 19:02?","status":"pending","time":"2026-12-12T19:02:59.449634274+03:00"},"module":"ai","time":"2026-12-12T19:02:59.450312822+03:00"}
+{"action":"track.add","data":{"name":"house","start":"2026-12-12T19:02:59.341347843+03:00","track":"location"},"module":"notification","time":"2026-12-12T19:03:05.053870717+03:00"}
+{"action":"suggestion.accept","data":{"id":13,"message":"Add location \"house\" to the timeline at 19:02?"},"module":"notification","time":"2026-12-12T19:03:05.057398563+03:00"}

@@ -1,0 +1,23 @@
+# Rules for the AI. Copy to ~/YZ/data/rules/rules.toml and edit by hand.
+# Changes apply from the next diary line; no restart needed.
+#
+#   "what must be there" = ["what it means", ...]
+#
+# Left:  a word or phrase, or several joined with +. All of them must be in
+#        the same sentence, in any order.
+# Right: meanings (names you invent) and/or "suggest <kind> <text>".
+#        Kinds: location, activity, todo.
+# A name used as a meaning on the right is no longer read from the diary.
+# {name} inserts the word that gave the sentence that meaning.
+# Each left side may appear only once: to add to it, extend its list.
+
+[rules]
+"library"  = ["place"]
+"house"    = ["place"]
+"reading"  = ["activity"]
+"cleaning" = ["activity"]
+
+"i am in + place"  = ["suggest location {place}"]
+"i'm in + place"   = ["suggest location {place}"]
+"i am + activity"  = ["suggest activity {activity}"]
+"i'm + activity"   = ["suggest activity {activity}"]

@@ -1,0 +1,51 @@
+[
+  {
+    "source": "data1",
+    "orig_id": "todo-1",
+    "new_id": "todo-1",
+    "note": "kept",
+    "todo": "Rewrite everything with Rust!"
+  },
+  {
+    "source": "data1",
+    "orig_id": "todo-2",
+    "new_id": "todo-2",
+    "note": "kept",
+    "todo": "Rewrite all of your tui apps with Ratatui"
+  },
+  {
+    "source": "data1",
+    "orig_id": "todo-3",
+    "new_id": "todo-3",
+    "note": "kept",
+    "todo": "Pet your cat"
+  },
+  {
+    "source": "data1",
+    "orig_id": "todo-4",
+    "new_id": "todo-4",
+    "note": "kept",
+    "todo": "Walk with your dog"
+  },
+  {
+    "source": "data1",
+    "orig_id": "todo-5",
+    "new_id": "todo-5",
+    "note": "kept",
+    "todo": "Pay the bills"
+  },
+  {
+    "source": "data1",
+    "orig_id": "todo-6",
+    "new_id": "todo-6",
+    "note": "kept",
+    "todo": "Refactor list example"
+  },
+  {
+    "source": "data2",
+    "orig_id": "todo-1",
+    "new_id": "todo-7",
+    "note": "renumbered (id todo-1 already used by a different todo)",
+    "todo": "hello"
+  }
+]
