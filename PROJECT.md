@@ -25,6 +25,9 @@ _Last updated: 2026-12-16_
 - **One FIFO execution line.** The Librarian processes one queued item at a time, one
   operation step at a time. It marks progress and reports failures rather than silently
   abandoning work.
+- **Personal and single-user.** The initial product is for one person's own
+  records and daily life. Multi-user collaboration and shared accounts are not part of
+  the present design.
 - **One app.** The diary page is not just an input box. Diary, daily, todo, done, timeline,
   notes and librarian only work together.
 - **Safety first, offline.** The information is crucial. It stays on the device and nothing
@@ -254,12 +257,17 @@ The prototype is currently a pure transformation: it receives rules and text
 and returns suggestions. It does not read or write files, dispatch module
 operations, or itself authorize actions.
 
-Its relationship to the librarian's configurable workflows remains to be
-designed. In particular, the system must distinguish interpretation rules
-(which derive facts and possible suggestions) from action/dispatch rules
-(which specify which module operation to call, with what arguments, and where
-its result goes). Whether these are separate rule files, separate sections, or
-stages in one configuration is undecided.
+The relationship is established: interpretation rules derive facts and possible
+suggestions; dispatch rules specify which module operation to call, with what
+arguments and where its result goes. They are separate rule sets. The Librarian
+uses the Interpreter's structured output as input to the configured workflow.
+
+The technical iteration limit is an implementation safeguard, not a user-facing
+setting. The user did not want to spend time choosing its numeric value; the system
+should derive facts until no new facts remain and protect itself internally against an
+accidental endless rule cycle. The separate phrase "just ask once" was given while
+discussing this question but its intended scope was unclear, so it is not treated as a
+general one-question-per-Todo or one-question-per-field rule.
 
 ### Event history prototype
 
@@ -300,21 +308,19 @@ Results and failures are recorded in the Diary history.
 
 ### Module operation contracts still to define
 
-Each module description in the library must eventually specify, in a consistent
-and machine-readable way:
+Each module description in the library must specify, in a consistent machine-readable
+way:
 - The module's identity and purpose.
 - The operations it exposes.
-- The input fields and types required by each operation.
-- The output fields and types returned by each operation.
-- How success, failure, and invalid input are represented.
-- Which information the librarian supplies, and which information the module
-  returns.
+- Required and optional input fields and types for each operation.
+- Output fields and types returned by each operation.
+- Success, failure and invalid-input responses.
+- Which information the Librarian supplies and which information the module returns.
 
 The intended description file is `library/modules.toml`, written and maintained by
-the user. Each module lists the operations it can accept, the fields it needs and the
-structured results it can return. The exact field schema remains to be finalized.
-The Librarian remains responsible for dispatch and storage; a module performs only
-the work defined by its own contract.
+the user. The exact field schema remains to be finalized. The Librarian remains
+responsible for dispatch and storage; a module performs only the work defined by its
+own contract.
 
 ### Runtime and module design principles
 
@@ -832,9 +838,11 @@ END
 The Interpreter is a pure transformation: it does not write files or call organs.
 Forward chaining ends when a complete pass produces no new facts. An internal safety
 guard may prevent accidental endless rule cycles; the user does not need to choose its
-technical limit. Multiple facts and suggestions are allowed. If user information is
-needed to resolve an ambiguity, ask once and wait for the response. Uncertain future
-intentions can produce ghost Blocks.
+technical limit. Multiple facts and suggestions are allowed. If interpretation cannot
+resolve information needed for an operation, it returns a structured request for
+clarification to the Librarian. The Librarian uses the question/input organ to ask
+the user and receives the answer as a new event. Uncertain future intentions can
+produce ghost Blocks.
 An explicit command such as `todo add ...` is a direct request: perform it and notify
 the user; the user can remove it if mistaken.
 
@@ -1091,6 +1099,10 @@ The app wants everything. Importing melts it all down onto the timeline.
 - [ ] Optional PC activity ingestion (for example, OS activity records or htop-derived usage) into Timeline. If the computer may be used by someone else, the user must identify/confirm who was using it before assigning activity to their life. #secondary
 - [ ] If activity ingestion is ever built, explore distinguishing broad PC activities such as work, gaming, reading and browsing, and identifying unwanted doomscrolling sessions. Do not assume an activity category without sufficient evidence. #secondary
 - [ ] A local observation/diagnostics panel showing runtime state and useful statistics (for example queue state, processing progress, storage/event counts and the last error). #secondary
+- [ ] Explore a rule-based memory-support reminder: for example, when recorded context
+  indicates that the user has slept poorly and may be forgetful, surface the important
+  things they need to remember. The system must rely on recorded/user-supplied context
+  and explicit rules, not claim to know the user's mental state. #secondary
 
 ## Notes, dictionary and research collections
 
@@ -1116,6 +1128,17 @@ The app wants everything. Importing melts it all down onto the timeline.
 ## Historical proposals and experiments (not current requirements)
 
 Older LIFE/Life-OS drafts proposed a conventional local language-model layer (for example llama.cpp or Ollama), prompt templates, token budgets, confidence scoring, embeddings/retrieval over Diary/Done/Notes, and later LoRA fine-tuning on accepted/rejected suggestions. These are historical alternatives, not the current design. The current direction is a manually authored English phrase/meaning and interpretation-rule system coordinated by the Librarian; the project does not depend on a generative language model.
+
+Older notes also proposed a shared vocabulary of tags, groups and text openers, a
+system-wide fuzzy search (fzf), and a simple parser that could recognize entries such
+as `todo: buy milk`, `finished laundry`, `smoked 3` and
+`14:00-15:30 Dentist`. System-wide tags and fzf remain postponed. The phrase examples
+are useful parser test cases, not a promise that every sentence will become a record.
+
+One early no-language-model proposal suggested that the shipped phrase/rule library
+could be adjusted from the user's answers using simple counters rather than model
+training. That is retained as a possible future way to improve rule selection; it is
+not yet an agreed learning mechanism and must not change rules silently.
 
 Older drafts also proposed that an AI must obtain a separate yes/no approval before every individual change. That is not the current workflow: the user-authored dispatch rules and explicit commands authorize configured internal steps; interpreted plans are represented as ghost Blocks for the user to validate. The user remains in control of actual plans, conflicts, postponements and removals.
 
