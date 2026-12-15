@@ -131,6 +131,13 @@ Diary log, all sequentially. Each step does one thing; the Librarian performs th
 in order. The user-authored rule database is trusted configuration, not a place where
 the Librarian independently invents its own behavior.
 
+Events have channels and a text flow. The channel identifies the route/context for
+handling an event; the text flow is the content passed through that route and through
+the configured steps. These are distinct parts of the mechanism. Rules may inspect or
+transform the flowing text, extract portions, pass values to an organ, and emit another
+event with its own channel and text. The exact syntax and full set of operations belong
+to the rule system.
+
 The intended files are:
 - `library/modules.toml`: manually authored module descriptions and operation
   contracts (what each organ can receive and return).
@@ -768,8 +775,13 @@ WHILE Librarian is running:
 
         IF required information is missing:
             invoke question/input organ through Librarian
-            wait for user's answer event
-            update record and continue dependent work
+            create a question/request event
+            send it through the question/input organ
+            present a notification with choices or required fields
+            mark this work as awaiting the user's answer
+            save its event ID and processing cursor
+            release the worker; the Librarian remains available
+            (The user's answer will arrive as a separate event.)
         ELSE IF result failed:
             create failure report
             record failure
@@ -788,8 +800,12 @@ END WHILE
 ```
 
 A rule may contain many steps and use many organs. Each step completes before the next
-begins. There is no parallel organ execution. The exact loop-detection and failure-path
-rules remain **OPEN**; a fixed depth limit must not silently truncate valid user-authored
+begins. There is no parallel organ execution. Asking the user does not hold the worker
+or Librarian hostage: the question is one event, and the user's answer is a separate,
+later event. The Librarian remains available between them. The answer event identifies
+the question/work it responds to; the Librarian records the answer and resumes the
+paused work from its saved cursor. The exact loop-detection and failure-path rules
+remain **OPEN**; a fixed depth limit must not silently truncate valid user-authored
 chains.
 
 ### 4. Module registry
@@ -821,10 +837,15 @@ FUNCTION COMPLETE_REQUIRED_INFORMATION(record):
         return record
 
     ask question/input organ to present missing fields to user
-    wait for the user's response through Librarian
-    validate answers
-    update record through Librarian
-    repeat until complete, postponed or cancelled
+    mark current work WAITING_FOR_ANSWER and save its cursor
+    return control to the Librarian
+
+ON USER ANSWER(question_id, answer):
+    submit a separate answer event
+    match answer to question_id and paused work
+    validate answer and update record through Librarian
+    if information is still missing, create another question event
+    otherwise resume paused work from its saved cursor
 
     return updated record or unresolved state
 
@@ -907,8 +928,8 @@ DAILY:
 BLOCK:
     universal_id, start, end, layer, information,
     optional Todo/Done/Daily relation,
-    placement = GHOST or NORMAL,
-    planned/actual state
+    state = GHOST | PLANNED | ACTUAL,
+    planned/actual timestamps as applicable
 
 TIMELINE:
     request Blocks for date/range from Librarian
@@ -957,11 +978,19 @@ to find incomplete Todos, obtain their missing information from the user, and sc
 them when possible. Basic scheduling fills gaps sequentially. A missing duration is
 asked from the user, never guessed.
 
-Ghosts wander until validated or removed. The user may validate, move, postpone or remove
-one. The Librarian places a ghost in a suitable gap. If that gap becomes occupied, the
-Librarian decides when and where to move it to another suitable gap; there is no separate
-fixed recalculation timetable. At its scheduled time the notification system asks what
-the user is doing. If busy, the ghost moves to another suitable gap.
+A scheduled suggestion follows this confirmed lifecycle:
+
+1. **GHOST:** a proposed placement, awaiting the user's validation. It may be moved,
+   postponed or removed. If its gap becomes occupied, the Librarian decides when and
+   where to move it to another suitable gap; there is no fixed recalculation timetable.
+2. **PLANNED:** the user validated the ghost. It is now a normal planned Block.
+3. **ACTUAL:** the user starts the activity. Record the actual start; if it starts early,
+   move the Block to immediately after NOW.
+4. **DONE:** the activity is finished. Record the actual end, create a Done record and
+   update the associated Todo when one exists.
+
+Validation happens before the activity starts; it is not the same as confirming that
+the user is doing the activity at its scheduled time.
 
 ### 9. Actual time and completion
 
@@ -977,10 +1006,27 @@ WHEN activity finishes early:
 WHEN ghost time approaches/arrives:
     notify user and ask what they are doing
 
-IF user confirms proposed activity:
-    convert ghost to normal/validated Block
-ELSE:
-    move ghost to next suitable gap
+WHEN user validates a GHOST:
+    change state GHOST -> PLANNED
+
+WHEN planned activity starts (including an early start):
+    change state PLANNED -> ACTUAL
+    record actual start
+    if it starts early, move Block to immediately after NOW
+
+WHEN activity finishes (including an early finish):
+    record actual end
+    if it finishes early, trim unused trailing planned time
+    create Done record with actual times
+    set Todo.is_done when a Todo exists
+    update Timeline through Librarian
+    record operations in Diary history
+
+WHEN a PLANNED activity approaches/arrives:
+    notify user and ask what they are doing
+    if user is doing the activity, begin/continue ACTUAL state
+    otherwise, user may postpone, move or cancel it
+    update the Block/Todo through Librarian
 
 WHEN user confirms completion:
     create/update Done record with actual times
