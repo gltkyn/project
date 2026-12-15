@@ -528,6 +528,14 @@ read/display interface at first; exact editing interactions are not finalized.
 - [ ] Date and time indicators #easy
 - [ ] A "now" indicator #easy #serotonin
 - [ ] Display the day's blocks returned by the librarian #daily-work
+- [ ] Day-scale 24-hour view, date navigation and historical-day inspection. Blocks should
+  use start/end times and make duration visually apparent; the "now" marker should track
+  the system clock. #daily-work
+- [ ] Explore selecting, moving, resizing/stretching and moving Blocks to another date;
+  any edit must go through the Librarian and update the authoritative Block record. #secondary
+- [ ] Display overlaps clearly and show which Timeline layer each Block belongs to. #daily-work
+- [ ] Let the user review/edit structured fields extracted from Diary text before
+  validating a proposed plan. #secondary
 - [ ] Block information page #secondary
 - [ ] A gauge for "now" that paints the user's life #secondary
 - [ ] Notification system and notification panel for ghost Blocks, prompts and reminders #daily-work
@@ -644,6 +652,31 @@ be recorded automatically, while also suggesting that the rest of the interval
 may be understood as time at home. This note is ambiguous about the default
 location and how gaps between explicit locations are inferred. The system must
 not silently decide that policy without a clearer rule.
+
+
+### Persistence, recovery and data-integrity requirements
+
+The storage mechanism must remain under the Librarian. The precise file layout and
+storage engine are not all finalized, but the older notes contributed requirements
+that should remain visible:
+
+- Use stable, non-reused universal IDs across modules and events.
+- Validate data when it is loaded; malformed data must not silently destroy other
+  valid records.
+- Save important changes safely and avoid treating partially written files as valid.
+  Atomic replacement is a candidate technique where appropriate.
+- Preserve relationships, timestamps and historical records.
+- Keep enough schema/version information to evolve stored records and rules safely.
+- When the process is interrupted, recover or recreate incomplete work without
+  repeating already completed work. Report unrecoverable failures.
+- A view/cache may be rebuilt from authoritative stored data; it must not become a
+  competing source of truth.
+
+Older alternatives included separate JSON files, SQLite, an append-only JSONL history
+with a foreground view derived from it, and rebuildable snapshots. The current project
+uses Librarian-managed collections/streams, but the final storage format, replay model,
+snapshot strategy, schema-upgrade method and backup policy remain technical decisions.
+ULID was an earlier ID-format candidate; it has not been selected.
 
 ## Whole-system pseudocode
 
@@ -1146,6 +1179,16 @@ The older project called itself LIFE, Life-OS or Blackbox and used paths such as
 
 A separate older prototype called MACHINE (including earlier Makhynor/Mashynaar concepts and an experimental 256-slot × 1 KB working-memory sketch) is not a second subsystem of this project. It is historical prototype material. Only generally relevant ideas—persistent local runtime, controlled write jurisdiction, safe restart and an observation panel—are retained here as product requirements or future ideas.
 
+
+Earlier Rust architecture notes proposed shared `Entry`, `Store<T>` and `Module`
+interfaces, with responsibility-oriented components for clock, storage, history,
+text parsing, generic module mechanics, domain records, views, routing, input adapters
+and the terminal UI. They also proposed keeping domain behavior independent of
+Ratatui/Crossterm so a different frontend could be used later. These are useful
+architectural candidates, not a requirement to reproduce the old Life-OS file tree:
+the current non-negotiable design is that the Librarian remains the sole coordinator
+and storage authority.
+
 Older timeline code snapshots experimented with one time view at three scopes (agenda/day, timeline/week, calendar/month), a centered multi-week window, zooming, scrolling and selecting a Block. These are implementation experiments, not a final UI specification. The current agreed direction is one continuous Timeline, a seven-day scheduling horizon and a future mobile interface.
 
 Older specifications also discussed encrypted-at-rest storage from the first event, encrypted per-record JSONL, snapshots, deterministic event replay, schema upcasters, backups before upgrades, and recovery from a truncated final log line. Encryption is currently postponed. Versioning, safe writes, preservation of valid records, backups, replay and detailed crash-recovery semantics remain technical design decisions; do not treat every older proposal as accepted.
@@ -1169,8 +1212,25 @@ This specification consolidates distinct project-related information from:
 - Earlier specifications `Project(1).md`, `PROJECT(2).md` and the older MACHINE
   specification, plus project-related discussions and decisions recorded in chat.
 
-The older notes archive is retained separately; this file is a consolidated working
-specification, not a replacement for the source archive. Repeated statements have been
+
+The organized archive's project-related source documents included
+`Original-vision-and-feature-dump.md`, `AI-generated-project-spec.md`,
+`Project.md`, `Project-philosophy-draft.md`, `Whole-project-overview.md`,
+`Build-order.md`, `Development-journal-2026-11-21.md`, `AI-role.md`,
+`Suggestions.md`, `Module-philosophy.md`, `Runtime-and-startup.md`,
+`Diary.md`, `AI-processing.md`, `Timeline.md`, `Machine-concept.md`,
+`Idea-notebook.md`, `Todo-dump.md`, `Development-log-2026-11-01-to-11-09.md`,
+`Development-notes-2026-11-01.md`, `Dictionary-data-sources.md`,
+`Learning.md`, `Note-taking-concept.md` and the historical Rust code snapshot.
+The current repository's `notes/ideas/lists/allowed.md` and all other files under
+`notes/` were also checked. The older Library documents `Project(1).md`,
+`PROJECT(2).md` and `project.md` were reviewed; `project.md` describes the
+separate old MACHINE prototype, not the current Librarian architecture.
+
+The older notes archive is retained separately and was not modified by this consolidation;
+this file is a consolidated working specification, not a replacement for the source archive.
+Empty placeholders and unrelated environment/PC diagnostic notes were not turned into
+invented requirements. Repeated statements have been
 merged. Where an older proposal conflicts with a newer explicit decision, the newer
 decision governs and the older proposal is labelled historical/superseded above.
 Personal reflections and unrelated PC/shell diagnostic logs were not converted into
