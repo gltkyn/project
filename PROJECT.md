@@ -11,9 +11,11 @@ When pseudocode exposes a missing component or relationship, return here and upd
 
 **Status:** built = implemented; partial = some implementation exists; idea = designed or proposed but not implemented; postponed = intentionally deferred. A status describes implementation, not whether the design branch is complete.
 
+**Code halo:** <mark>🟢 CODED</mark> marks a component or operation that has a concrete implementation in the current repository. It does not mean the whole planned organ is complete. The current launch path is `./install.sh`; the source/build/runtime was not executed as part of this map edit, so the halo means *implemented in source and wired into the launch path*, not independently runtime-tested.
+
 ## System map
 
-### Browser diary (built)
+### Browser diary (built) <mark>🟢 CODED</mark>
 
 **Functions:** `on_enter(line)`
 
@@ -25,7 +27,7 @@ DIARY_INPUT(text):
 
 **Connects to:** LIBRARIAN (brain) — submits diary input.
 
-### Terminal (built)
+### Terminal (built) <mark>🟢 CODED</mark>
 
 **Functions:** `ask-librarian`, `todo add`, `todo list`, `todo done`, `todo remove`
 
@@ -47,9 +49,9 @@ later. same Librarian path.
 
 **Connects to:** LIBRARIAN (brain) — submits input. The final mobile interface and authentication/session design remain open.
 
-### LIBRARIAN (brain) (partial)
+### LIBRARIAN (brain) (partial) <mark>🟢 CODED CORE</mark>
 
-**Functions:** `SUBMIT()`, `NEXT_UNIVERSAL_ID()`, `worker()` (FIFO), `recover()`, `convert()`, `tag()`.
+**Implemented functions:** HTTP event submission/dispatch, per-stream `next_id`, command execution, rule loading, built-in Diary write, library read/write endpoints, host/CSRF guards. `worker()` here is currently synchronous request-time dispatch, not the planned persistent FIFO queue. `recover()`, `convert()` and `tag()` are not implemented as the complete planned operations.
 
 ```text
 SUBMIT(source, name, input):
@@ -80,9 +82,9 @@ a configured rule may contain many sequential steps.
 
 **Recovery:** Restore interrupted work without repeating completed steps; retain a cursor; report unrecoverable failures. Exact replay, cursor ownership, loop detection and failure-path behavior remain open. Do not silently truncate valid rule chains.
 
-### rules.toml (built)
+### rules.toml (built) <mark>🟢 CODED</mark>
 
-**Functions / directives:** `on`, `prefix`, `run`, `emit`.
+**Functions / directives:** `on`, `prefix`, `run`, `emit`. The daemon parses and executes these directives, reloads the rules on each event, and substitutes `{text}`, `{rest}` and `{event}`.
 
 ```text
 user-authored dispatch rules:
@@ -141,9 +143,9 @@ candidate lexical resources: WordNet / FrameNet / VerbNet
 
 **Connects to:** Interpreter — supplies patterns and meaning/suggestion rules. Candidate lexical resources are not selected dependencies; coverage and licenses must be checked. Whether rules may learn from user answers is open; no silent rule changes.
 
-### Todo (partial)
+### Todo (partial) <mark>🟢 CODED CORE</mark>
 
-**Functions:** add, list, info, edit, remove, mark_done, check_missing, decoder/import.
+**Implemented functions:** add, list, mark completed, mark deleted; stream snapshot folding and ID normalization. `info`, edit, missing-field checks, import/decoder, prerequisites and subtasks are not implemented.
 
 ```text
 record:
@@ -261,9 +263,9 @@ never reads files or writes storage
 
 **Connects to:** LIBRARIAN — requests Blocks for a date range and submits edits through it; Blocks — display. Timeline is a monitor/view, not a storage owner or scheduler. Initial layers: activity/occupation and location; more are undecided. The activity layer allows one actual occupation at a time. A seven-column weekday view was an experiment, not a final decision. The intended Timeline is continuous, with agenda/day, week and calendar zoom ideas; the Linux TUI is temporary and mobile UI is later. Location may come from explicit user input or future iOS signals; inference policy remains open.
 
-### Clock (idea)
+### Clock (idea; local-time call embedded in daemon) <mark>🟢 CODED PRIMITIVE</mark>
 
-**Functions:** `now()`.
+**Implemented primitive:** daemon uses `chrono::Local::now()` for Diary timestamps and log timestamps. A separate Clock organ with a module contract and `now()` operation is not implemented.
 
 ```text
 read OS local date/time and timezone
@@ -272,9 +274,9 @@ no application network request
 
 **Connects to:** LIBRARIAN and Scheduler — supplies current local time and date. OS accuracy and synchronization are outside application behavior.
 
-### library/ (built)
+### library/ (built as current storage root) <mark>🟢 CODED</mark>
 
-**Functions / contents:** Librarian-managed module collections, data files, per-program streams, event history, removed records, module contracts and dispatch/interpretation rules.
+**Implemented storage paths:** `library/rules.toml`, `library/data/`, per-stream `stream.jsonl` and counters, browser Diary files, Todo snapshots, event/log files. The planned `modules.toml`, complete removed-record collection and full organ collections are not implemented.
 
 ```text
 library/
@@ -288,9 +290,9 @@ only Librarian reads/writes project library
 
 **Connects to:** LIBRARIAN — sole storage authority. The current implementation includes `library/data/librarian/events.log` and append-only per-program `stream.jsonl` files; the exact final layout and storage engine remain open. Data stays on-device. Encryption at rest and key management are postponed. Stable non-reused universal IDs, validation, safe writes, schema versions and restart recovery are requirements; atomic replacement, snapshots, replay, backups and final format remain technical decisions.
 
-### Diary log (partial)
+### Diary log (partial) <mark>🟢 CODED PART</mark>
 
-**Functions:** preserve user-written lines; append machine-written event, step, result and failure records.
+**Implemented part:** browser Diary entries are appended to dated files; daemon events/command outcomes are appended to `library/data/librarian/events.log`. Full structured event history, per-step cursor history and the planned question/resume audit trail are not implemented.
 
 ```text
 user line: original input remains intact
