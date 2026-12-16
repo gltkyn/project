@@ -3,7 +3,7 @@
     {
       "id": "master",
       "type": "text",
-      "x": 2100,
+      "x": 2048,
       "y": -420,
       "width": 900,
       "height": 260,
@@ -12,7 +12,7 @@
     {
       "id": "g_vision",
       "type": "text",
-      "x": 0,
+      "x": 4200,
       "y": 0,
       "width": 848,
       "height": 90,
@@ -21,7 +21,7 @@
     {
       "id": "g_inputs",
       "type": "text",
-      "x": 1050,
+      "x": 3150,
       "y": 0,
       "width": 848,
       "height": 90,
@@ -39,7 +39,7 @@
     {
       "id": "g_interpret",
       "type": "text",
-      "x": 3150,
+      "x": 1050,
       "y": 0,
       "width": 848,
       "height": 90,
@@ -48,7 +48,7 @@
     {
       "id": "g_rules",
       "type": "text",
-      "x": 4200,
+      "x": 0,
       "y": 0,
       "width": 848,
       "height": 90,
@@ -57,7 +57,7 @@
     {
       "id": "g_records",
       "type": "text",
-      "x": 0,
+      "x": 4200,
       "y": 1150,
       "width": 848,
       "height": 90,
@@ -66,7 +66,7 @@
     {
       "id": "g_timeline",
       "type": "text",
-      "x": 1050,
+      "x": 3150,
       "y": 1150,
       "width": 848,
       "height": 90,
@@ -84,7 +84,7 @@
     {
       "id": "g_runtime",
       "type": "text",
-      "x": 3150,
+      "x": 1050,
       "y": 1150,
       "width": 848,
       "height": 90,
@@ -93,7 +93,7 @@
     {
       "id": "g_future",
       "type": "text",
-      "x": 4200,
+      "x": 0,
       "y": 1150,
       "width": 848,
       "height": 90,
@@ -102,7 +102,7 @@
     {
       "id": "v1",
       "type": "text",
-      "x": 20,
+      "x": 4638,
       "y": 125,
       "width": 390,
       "height": 175,
@@ -112,7 +112,7 @@
     {
       "id": "v2",
       "type": "text",
-      "x": 438,
+      "x": 4220,
       "y": 125,
       "width": 390,
       "height": 175,
@@ -122,7 +122,7 @@
     {
       "id": "v3",
       "type": "text",
-      "x": 20,
+      "x": 4638,
       "y": 359,
       "width": 390,
       "height": 195,
@@ -132,7 +132,7 @@
     {
       "id": "i_browser",
       "type": "text",
-      "x": 1070,
+      "x": 3588,
       "y": 125,
       "width": 390,
       "height": 195,
@@ -142,7 +142,7 @@
     {
       "id": "i_terminal",
       "type": "text",
-      "x": 1488,
+      "x": 3170,
       "y": 125,
       "width": 390,
       "height": 195,
@@ -152,7 +152,7 @@
     {
       "id": "i_mobile",
       "type": "text",
-      "x": 1070,
+      "x": 3588,
       "y": 359,
       "width": 390,
       "height": 170,
@@ -162,7 +162,7 @@
     {
       "id": "i_input_rule",
       "type": "text",
-      "x": 1488,
+      "x": 3170,
       "y": 359,
       "width": 390,
       "height": 170,
@@ -172,7 +172,7 @@
     {
       "id": "l_submit",
       "type": "text",
-      "x": 2120,
+      "x": 2538,
       "y": 125,
       "width": 390,
       "height": 210,
@@ -182,7 +182,7 @@
     {
       "id": "l_worker",
       "type": "text",
-      "x": 2538,
+      "x": 2120,
       "y": 125,
       "width": 390,
       "height": 220,
@@ -192,7 +192,7 @@
     {
       "id": "l_dispatch",
       "type": "text",
-      "x": 2120,
+      "x": 2538,
       "y": 359,
       "width": 390,
       "height": 200,
@@ -202,7 +202,7 @@
     {
       "id": "l_pause",
       "type": "text",
-      "x": 2538,
+      "x": 2120,
       "y": 359,
       "width": 390,
       "height": 245,
@@ -212,7 +212,7 @@
     {
       "id": "l_authority",
       "type": "text",
-      "x": 2120,
+      "x": 2538,
       "y": 593,
       "width": 390,
       "height": 210,
@@ -222,7 +222,7 @@
     {
       "id": "l_failure",
       "type": "text",
-      "x": 2538,
+      "x": 2120,
       "y": 593,
       "width": 390,
       "height": 210,
@@ -232,7 +232,7 @@
     {
       "id": "n_purpose",
       "type": "text",
-      "x": 3170,
+      "x": 1488,
       "y": 125,
       "width": 390,
       "height": 185,
@@ -242,7 +242,7 @@
     {
       "id": "n_steps",
       "type": "text",
-      "x": 3588,
+      "x": 1070,
       "y": 125,
       "width": 390,
       "height": 225,
@@ -252,7 +252,7 @@
     {
       "id": "n_facts",
       "type": "text",
-      "x": 3170,
+      "x": 1488,
       "y": 359,
       "width": 390,
       "height": 215,
@@ -262,7 +262,7 @@
     {
       "id": "n_lexicon",
       "type": "text",
-      "x": 3588,
+      "x": 1070,
       "y": 359,
       "width": 390,
       "height": 195,
@@ -272,7 +272,7 @@
     {
       "id": "r_rules",
       "type": "text",
-      "x": 4220,
+      "x": 438,
       "y": 125,
       "width": 390,
       "height": 205,
@@ -282,7 +282,7 @@
     {
       "id": "r_interpret",
       "type": "text",
-      "x": 4638,
+      "x": 20,
       "y": 125,
       "width": 390,
       "height": 190,
@@ -292,7 +292,7 @@
     {
       "id": "r_modules",
       "type": "text",
-      "x": 4220,
+      "x": 438,
       "y": 359,
       "width": 390,
       "height": 210,
@@ -302,7 +302,7 @@
     {
       "id": "r_boundary",
       "type": "text",
-      "x": 4638,
+      "x": 20,
       "y": 359,
       "width": 390,
       "height": 210,
@@ -312,7 +312,7 @@
     {
       "id": "o_diary",
       "type": "text",
-      "x": 20,
+      "x": 4638,
       "y": 1275,
       "width": 390,
       "height": 220,
@@ -322,7 +322,7 @@
     {
       "id": "o_todo",
       "type": "text",
-      "x": 438,
+      "x": 4220,
       "y": 1275,
       "width": 390,
       "height": 250,
@@ -332,7 +332,7 @@
     {
       "id": "o_done",
       "type": "text",
-      "x": 20,
+      "x": 4638,
       "y": 1509,
       "width": 390,
       "height": 195,
@@ -342,7 +342,7 @@
     {
       "id": "o_daily",
       "type": "text",
-      "x": 438,
+      "x": 4220,
       "y": 1509,
       "width": 390,
       "height": 190,
@@ -352,7 +352,7 @@
     {
       "id": "o_questions",
       "type": "text",
-      "x": 20,
+      "x": 4638,
       "y": 1743,
       "width": 390,
       "height": 215,
@@ -362,7 +362,7 @@
     {
       "id": "o_missing",
       "type": "text",
-      "x": 438,
+      "x": 4220,
       "y": 1743,
       "width": 390,
       "height": 190,
@@ -372,7 +372,7 @@
     {
       "id": "o_notes",
       "type": "text",
-      "x": 20,
+      "x": 4638,
       "y": 1977,
       "width": 390,
       "height": 175,
@@ -382,7 +382,7 @@
     {
       "id": "o_habit",
       "type": "text",
-      "x": 438,
+      "x": 4220,
       "y": 1977,
       "width": 390,
       "height": 190,
@@ -392,7 +392,7 @@
     {
       "id": "o_blocks",
       "type": "text",
-      "x": 20,
+      "x": 4638,
       "y": 2211,
       "width": 390,
       "height": 215,
@@ -402,7 +402,7 @@
     {
       "id": "t_timeline",
       "type": "text",
-      "x": 1070,
+      "x": 3588,
       "y": 1275,
       "width": 390,
       "height": 225,
@@ -412,7 +412,7 @@
     {
       "id": "t_scheduler",
       "type": "text",
-      "x": 1488,
+      "x": 3170,
       "y": 1275,
       "width": 390,
       "height": 220,
@@ -422,7 +422,7 @@
     {
       "id": "t_ghost",
       "type": "text",
-      "x": 1070,
+      "x": 3588,
       "y": 1509,
       "width": 390,
       "height": 240,
@@ -432,7 +432,7 @@
     {
       "id": "t_example",
       "type": "text",
-      "x": 1488,
+      "x": 3170,
       "y": 1509,
       "width": 390,
       "height": 195,
@@ -442,7 +442,7 @@
     {
       "id": "t_conflict",
       "type": "text",
-      "x": 1070,
+      "x": 3588,
       "y": 1743,
       "width": 390,
       "height": 210,
@@ -452,7 +452,7 @@
     {
       "id": "t_actual",
       "type": "text",
-      "x": 1488,
+      "x": 3170,
       "y": 1743,
       "width": 390,
       "height": 210,
@@ -462,7 +462,7 @@
     {
       "id": "t_clock",
       "type": "text",
-      "x": 1070,
+      "x": 3588,
       "y": 1977,
       "width": 390,
       "height": 175,
@@ -472,7 +472,7 @@
     {
       "id": "s_root",
       "type": "text",
-      "x": 2120,
+      "x": 2538,
       "y": 1275,
       "width": 390,
       "height": 215,
@@ -482,7 +482,7 @@
     {
       "id": "s_events",
       "type": "text",
-      "x": 2538,
+      "x": 2120,
       "y": 1275,
       "width": 390,
       "height": 215,
@@ -492,7 +492,7 @@
     {
       "id": "s_ids",
       "type": "text",
-      "x": 2120,
+      "x": 2538,
       "y": 1509,
       "width": 390,
       "height": 195,
@@ -502,7 +502,7 @@
     {
       "id": "s_recovery",
       "type": "text",
-      "x": 2538,
+      "x": 2120,
       "y": 1509,
       "width": 390,
       "height": 220,
@@ -512,7 +512,7 @@
     {
       "id": "s_security",
       "type": "text",
-      "x": 2120,
+      "x": 2538,
       "y": 1743,
       "width": 390,
       "height": 195,
@@ -522,7 +522,7 @@
     {
       "id": "s_layout",
       "type": "text",
-      "x": 2538,
+      "x": 2120,
       "y": 1743,
       "width": 390,
       "height": 185,
@@ -532,7 +532,7 @@
     {
       "id": "b_run",
       "type": "text",
-      "x": 3170,
+      "x": 1488,
       "y": 1275,
       "width": 390,
       "height": 210,
@@ -542,7 +542,7 @@
     {
       "id": "b_code",
       "type": "text",
-      "x": 3588,
+      "x": 1070,
       "y": 1275,
       "width": 390,
       "height": 225,
@@ -552,7 +552,7 @@
     {
       "id": "b_missing",
       "type": "text",
-      "x": 3170,
+      "x": 1488,
       "y": 1509,
       "width": 390,
       "height": 220,
@@ -562,7 +562,7 @@
     {
       "id": "b_caveat",
       "type": "text",
-      "x": 3588,
+      "x": 1070,
       "y": 1509,
       "width": 390,
       "height": 205,
@@ -572,7 +572,7 @@
     {
       "id": "b_sequence",
       "type": "text",
-      "x": 3170,
+      "x": 1488,
       "y": 1743,
       "width": 390,
       "height": 205,
@@ -582,7 +582,7 @@
     {
       "id": "f_import",
       "type": "text",
-      "x": 4220,
+      "x": 438,
       "y": 1275,
       "width": 390,
       "height": 165,
@@ -592,7 +592,7 @@
     {
       "id": "f_notes",
       "type": "text",
-      "x": 4638,
+      "x": 20,
       "y": 1275,
       "width": 390,
       "height": 165,
@@ -602,7 +602,7 @@
     {
       "id": "f_habits",
       "type": "text",
-      "x": 4220,
+      "x": 438,
       "y": 1509,
       "width": 390,
       "height": 175,
@@ -612,7 +612,7 @@
     {
       "id": "f_mascot",
       "type": "text",
-      "x": 4638,
+      "x": 20,
       "y": 1509,
       "width": 390,
       "height": 165,
@@ -622,7 +622,7 @@
     {
       "id": "f_mobile",
       "type": "text",
-      "x": 4220,
+      "x": 438,
       "y": 1743,
       "width": 390,
       "height": 175,
@@ -632,7 +632,7 @@
     {
       "id": "f_security",
       "type": "text",
-      "x": 4638,
+      "x": 20,
       "y": 1743,
       "width": 390,
       "height": 175,
@@ -642,7 +642,7 @@
     {
       "id": "f_history",
       "type": "text",
-      "x": 4220,
+      "x": 438,
       "y": 1977,
       "width": 390,
       "height": 170,
@@ -652,7 +652,7 @@
     {
       "id": "f_onboarding",
       "type": "text",
-      "x": 4638,
+      "x": 20,
       "y": 1977,
       "width": 390,
       "height": 175,
@@ -662,7 +662,7 @@
     {
       "id": "ref_map",
       "type": "text",
-      "x": 2100,
+      "x": 2098,
       "y": 2600,
       "width": 850,
       "height": 155,
@@ -671,7 +671,7 @@
     {
       "id": "ref_pseudo",
       "type": "text",
-      "x": 2100,
+      "x": 2098,
       "y": 2810,
       "width": 850,
       "height": 170,
@@ -683,169 +683,169 @@
       "id": "e1",
       "fromNode": "master",
       "toNode": "g_vision",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e2",
       "fromNode": "master",
       "toNode": "g_inputs",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e3",
       "fromNode": "master",
       "toNode": "g_librarian",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e4",
       "fromNode": "master",
       "toNode": "g_interpret",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e5",
       "fromNode": "master",
       "toNode": "g_rules",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e6",
       "fromNode": "master",
       "toNode": "g_records",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e7",
       "fromNode": "master",
       "toNode": "g_timeline",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e8",
       "fromNode": "master",
       "toNode": "g_storage",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e9",
       "fromNode": "master",
       "toNode": "g_runtime",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e10",
       "fromNode": "master",
       "toNode": "g_future",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e11",
       "fromNode": "g_vision",
       "toNode": "v1",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e12",
       "fromNode": "g_vision",
       "toNode": "v2",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e13",
       "fromNode": "g_vision",
       "toNode": "v3",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e14",
       "fromNode": "g_inputs",
       "toNode": "i_browser",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e15",
       "fromNode": "g_inputs",
       "toNode": "i_terminal",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e16",
       "fromNode": "g_inputs",
       "toNode": "i_mobile",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e17",
       "fromNode": "g_inputs",
       "toNode": "i_input_rule",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e18",
       "fromNode": "g_librarian",
       "toNode": "l_submit",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e19",
       "fromNode": "g_librarian",
       "toNode": "l_worker",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e20",
       "fromNode": "g_librarian",
       "toNode": "l_dispatch",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e21",
       "fromNode": "g_librarian",
       "toNode": "l_pause",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e22",
       "fromNode": "g_librarian",
       "toNode": "l_authority",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e23",
       "fromNode": "g_librarian",
       "toNode": "l_failure",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e24",
       "fromNode": "i_browser",
       "toNode": "l_submit",
-      "fromSide": "right",
-      "toSide": "left",
+      "fromSide": "left",
+      "toSide": "right",
       "color": "4",
       "label": "SUBMIT"
     },
@@ -853,8 +853,8 @@
       "id": "e25",
       "fromNode": "i_terminal",
       "toNode": "l_submit",
-      "fromSide": "right",
-      "toSide": "left",
+      "fromSide": "left",
+      "toSide": "right",
       "color": "4",
       "label": "SUBMIT"
     },
@@ -862,8 +862,8 @@
       "id": "e26",
       "fromNode": "i_mobile",
       "toNode": "l_submit",
-      "fromSide": "right",
-      "toSide": "left",
+      "fromSide": "left",
+      "toSide": "right",
       "color": "5",
       "label": "future SUBMIT"
     },
@@ -871,29 +871,29 @@
       "id": "e27",
       "fromNode": "l_submit",
       "toNode": "l_worker",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e28",
       "fromNode": "l_worker",
       "toNode": "l_dispatch",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e29",
       "fromNode": "l_dispatch",
       "toNode": "l_pause",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e30",
       "fromNode": "l_pause",
       "toNode": "l_submit",
-      "fromSide": "right",
-      "toSide": "left",
+      "fromSide": "left",
+      "toSide": "right",
       "color": "5",
       "label": "answer is new event"
     },
@@ -901,43 +901,43 @@
       "id": "e31",
       "fromNode": "l_dispatch",
       "toNode": "l_authority",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e32",
       "fromNode": "g_interpret",
       "toNode": "n_purpose",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e33",
       "fromNode": "g_interpret",
       "toNode": "n_steps",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e34",
       "fromNode": "g_interpret",
       "toNode": "n_facts",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e35",
       "fromNode": "g_interpret",
       "toNode": "n_lexicon",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e36",
       "fromNode": "l_dispatch",
       "toNode": "n_purpose",
-      "fromSide": "right",
-      "toSide": "left",
+      "fromSide": "left",
+      "toSide": "right",
       "color": "5",
       "label": "interpret step"
     },
@@ -945,57 +945,57 @@
       "id": "e37",
       "fromNode": "n_purpose",
       "toNode": "n_steps",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e38",
       "fromNode": "n_steps",
       "toNode": "n_facts",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e39",
       "fromNode": "n_lexicon",
       "toNode": "n_steps",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e40",
       "fromNode": "g_rules",
       "toNode": "r_rules",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e41",
       "fromNode": "g_rules",
       "toNode": "r_interpret",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e42",
       "fromNode": "g_rules",
       "toNode": "r_modules",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e43",
       "fromNode": "g_rules",
       "toNode": "r_boundary",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e44",
       "fromNode": "r_rules",
       "toNode": "l_dispatch",
-      "fromSide": "right",
-      "toSide": "left",
+      "fromSide": "left",
+      "toSide": "right",
       "color": "4",
       "label": "dispatch"
     },
@@ -1003,15 +1003,15 @@
       "id": "e45",
       "fromNode": "r_interpret",
       "toNode": "n_steps",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e46",
       "fromNode": "r_modules",
       "toNode": "l_dispatch",
-      "fromSide": "right",
-      "toSide": "left",
+      "fromSide": "left",
+      "toSide": "right",
       "color": "5",
       "label": "contracts"
     },
@@ -1019,106 +1019,106 @@
       "id": "e47",
       "fromNode": "g_records",
       "toNode": "o_diary",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e48",
       "fromNode": "g_records",
       "toNode": "o_todo",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e49",
       "fromNode": "g_records",
       "toNode": "o_done",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e50",
       "fromNode": "g_records",
       "toNode": "o_daily",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e51",
       "fromNode": "g_records",
       "toNode": "o_questions",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e52",
       "fromNode": "g_records",
       "toNode": "o_missing",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e53",
       "fromNode": "g_records",
       "toNode": "o_notes",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e54",
       "fromNode": "g_records",
       "toNode": "o_habit",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e55",
       "fromNode": "g_records",
       "toNode": "o_blocks",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e56",
       "fromNode": "l_authority",
       "toNode": "o_diary",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e57",
       "fromNode": "l_authority",
       "toNode": "o_todo",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e58",
       "fromNode": "l_authority",
       "toNode": "o_done",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e59",
       "fromNode": "l_authority",
       "toNode": "o_daily",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e60",
       "fromNode": "l_authority",
       "toNode": "o_blocks",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e61",
       "fromNode": "o_diary",
       "toNode": "n_purpose",
-      "fromSide": "right",
-      "toSide": "left",
+      "fromSide": "left",
+      "toSide": "right",
       "color": "5",
       "label": "interpret diary text"
     },
@@ -1126,22 +1126,22 @@
       "id": "e62",
       "fromNode": "o_todo",
       "toNode": "o_missing",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e63",
       "fromNode": "o_missing",
       "toNode": "o_questions",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e64",
       "fromNode": "o_questions",
       "toNode": "l_pause",
-      "fromSide": "right",
-      "toSide": "left",
+      "fromSide": "left",
+      "toSide": "right",
       "color": "5",
       "label": "answer event"
     },
@@ -1149,8 +1149,8 @@
       "id": "e65",
       "fromNode": "o_todo",
       "toNode": "o_blocks",
-      "fromSide": "right",
-      "toSide": "left",
+      "fromSide": "left",
+      "toSide": "right",
       "color": "5",
       "label": "Todo may receive ghost Block"
     },
@@ -1158,8 +1158,8 @@
       "id": "e66",
       "fromNode": "o_done",
       "toNode": "o_blocks",
-      "fromSide": "right",
-      "toSide": "left",
+      "fromSide": "left",
+      "toSide": "right",
       "color": "5",
       "label": "actual record"
     },
@@ -1167,85 +1167,85 @@
       "id": "e67",
       "fromNode": "g_timeline",
       "toNode": "t_timeline",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e68",
       "fromNode": "g_timeline",
       "toNode": "t_scheduler",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e69",
       "fromNode": "g_timeline",
       "toNode": "t_ghost",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e70",
       "fromNode": "g_timeline",
       "toNode": "t_example",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e71",
       "fromNode": "g_timeline",
       "toNode": "t_conflict",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e72",
       "fromNode": "g_timeline",
       "toNode": "t_actual",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e73",
       "fromNode": "g_timeline",
       "toNode": "t_clock",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e74",
       "fromNode": "o_blocks",
       "toNode": "t_timeline",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e75",
       "fromNode": "t_scheduler",
       "toNode": "o_todo",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e76",
       "fromNode": "t_scheduler",
       "toNode": "o_missing",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e77",
       "fromNode": "t_scheduler",
       "toNode": "o_blocks",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e78",
       "fromNode": "t_timeline",
       "toNode": "l_authority",
-      "fromSide": "right",
-      "toSide": "left",
+      "fromSide": "left",
+      "toSide": "right",
       "color": "5",
       "label": "request Blocks via Librarian"
     },
@@ -1253,71 +1253,71 @@
       "id": "e79",
       "fromNode": "t_ghost",
       "toNode": "o_done",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e80",
       "fromNode": "t_ghost",
       "toNode": "o_questions",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e81",
       "fromNode": "t_clock",
       "toNode": "t_scheduler",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e82",
       "fromNode": "g_storage",
       "toNode": "s_root",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e83",
       "fromNode": "g_storage",
       "toNode": "s_events",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e84",
       "fromNode": "g_storage",
       "toNode": "s_ids",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e85",
       "fromNode": "g_storage",
       "toNode": "s_recovery",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e86",
       "fromNode": "g_storage",
       "toNode": "s_security",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e87",
       "fromNode": "g_storage",
       "toNode": "s_layout",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e88",
       "fromNode": "l_authority",
       "toNode": "s_root",
-      "fromSide": "right",
-      "toSide": "left",
+      "fromSide": "left",
+      "toSide": "right",
       "color": "4",
       "label": "sole storage authority"
     },
@@ -1325,162 +1325,162 @@
       "id": "e89",
       "fromNode": "l_submit",
       "toNode": "s_events",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e90",
       "fromNode": "l_failure",
       "toNode": "s_recovery",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e91",
       "fromNode": "s_root",
       "toNode": "s_events",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e92",
       "fromNode": "s_ids",
       "toNode": "l_submit",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e93",
       "fromNode": "g_runtime",
       "toNode": "b_run",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e94",
       "fromNode": "g_runtime",
       "toNode": "b_code",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e95",
       "fromNode": "g_runtime",
       "toNode": "b_missing",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e96",
       "fromNode": "g_runtime",
       "toNode": "b_caveat",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e97",
       "fromNode": "g_runtime",
       "toNode": "b_sequence",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e98",
       "fromNode": "b_run",
       "toNode": "b_code",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e99",
       "fromNode": "b_missing",
       "toNode": "l_worker",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e100",
       "fromNode": "b_missing",
       "toNode": "t_timeline",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e101",
       "fromNode": "g_future",
       "toNode": "f_import",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e102",
       "fromNode": "g_future",
       "toNode": "f_notes",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e103",
       "fromNode": "g_future",
       "toNode": "f_habits",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e104",
       "fromNode": "g_future",
       "toNode": "f_mascot",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e105",
       "fromNode": "g_future",
       "toNode": "f_mobile",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e106",
       "fromNode": "g_future",
       "toNode": "f_security",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e107",
       "fromNode": "g_future",
       "toNode": "f_history",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e108",
       "fromNode": "g_future",
       "toNode": "f_onboarding",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e109",
       "fromNode": "master",
       "toNode": "ref_map",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e110",
       "fromNode": "master",
       "toNode": "ref_pseudo",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "e111",
       "fromNode": "ref_map",
       "toNode": "ref_pseudo",
-      "fromSide": "right",
-      "toSide": "left"
+      "fromSide": "left",
+      "toSide": "right"
     }
   ]
 }
