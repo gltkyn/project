@@ -349,7 +349,7 @@
       "width": 390,
       "height": 105,
       "file": "PROJECT.md",
-      "subpath": "#POSTPONED — Safety"
+      "subpath": "#POSTPONED"
     },
     {
       "id": "postponed_2",
@@ -359,7 +359,7 @@
       "width": 390,
       "height": 105,
       "file": "PROJECT.md",
-      "subpath": "#POSTPONED — Notes (the big notebook)"
+      "subpath": "#POSTPONED"
     },
     {
       "id": "postponed_3",
@@ -369,7 +369,7 @@
       "width": 390,
       "height": 105,
       "file": "PROJECT.md",
-      "subpath": "#POSTPONED — Importer"
+      "subpath": "#POSTPONED"
     },
     {
       "id": "postponed_4",
@@ -379,7 +379,7 @@
       "width": 390,
       "height": 105,
       "file": "PROJECT.md",
-      "subpath": "#POSTPONED — Trackers"
+      "subpath": "#POSTPONED"
     },
     {
       "id": "postponed_5",
@@ -389,7 +389,7 @@
       "width": 390,
       "height": 105,
       "file": "PROJECT.md",
-      "subpath": "#POSTPONED — Mascot (the feeling of life)"
+      "subpath": "#POSTPONED"
     },
     {
       "id": "postponed_6",
@@ -399,7 +399,7 @@
       "width": 390,
       "height": 105,
       "file": "PROJECT.md",
-      "subpath": "#POSTPONED — Timeline"
+      "subpath": "#POSTPONED"
     },
     {
       "id": "postponed_7",
@@ -409,7 +409,7 @@
       "width": 390,
       "height": 105,
       "file": "PROJECT.md",
-      "subpath": "#POSTPONED — Librarian"
+      "subpath": "#POSTPONED"
     },
     {
       "id": "postponed_8",
@@ -419,7 +419,7 @@
       "width": 390,
       "height": 105,
       "file": "PROJECT.md",
-      "subpath": "#POSTPONED — Interface and outside"
+      "subpath": "#POSTPONED"
     },
     {
       "id": "postponed_9",
@@ -429,7 +429,7 @@
       "width": 390,
       "height": 105,
       "file": "PROJECT.md",
-      "subpath": "#POSTPONED — Habits and tracking"
+      "subpath": "#POSTPONED"
     },
     {
       "id": "postponed_10",
@@ -439,7 +439,7 @@
       "width": 390,
       "height": 105,
       "file": "PROJECT.md",
-      "subpath": "#POSTPONED — Learning-material readiness"
+      "subpath": "#POSTPONED"
     }
   ],
   "edges": [
