@@ -1,0 +1,755 @@
+{
+  "nodes": [
+    {
+      "id": "root",
+      "type": "text",
+      "x": 0,
+      "y": 1800,
+      "width": 360,
+      "height": 180,
+      "text": "# PROJECT\n\nComplete architectural mind map\n\n**Source of truth:** `PROJECT.md`. Every card opens the original section; no specification content is copied or summarized away."
+    },
+    {
+      "id": "g_vision",
+      "type": "text",
+      "x": 500,
+      "y": 55,
+      "width": 310,
+      "height": 110,
+      "text": "# 1 · Vision & principles"
+    },
+    {
+      "id": "vision_1",
+      "type": "file",
+      "x": 1050,
+      "y": 0,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Principles"
+    },
+    {
+      "id": "vision_2",
+      "type": "file",
+      "x": 1050,
+      "y": 150,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Product purpose and experience"
+    },
+    {
+      "id": "g_architecture",
+      "type": "text",
+      "x": 500,
+      "y": 525,
+      "width": 310,
+      "height": 110,
+      "text": "# 2 · Architecture & coordination"
+    },
+    {
+      "id": "architecture_1",
+      "type": "file",
+      "x": 1050,
+      "y": 360,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Architecture: modules and the librarian"
+    },
+    {
+      "id": "architecture_2",
+      "type": "file",
+      "x": 1050,
+      "y": 510,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Confirmed coordination decisions (2026-12-16)"
+    },
+    {
+      "id": "architecture_3",
+      "type": "file",
+      "x": 1050,
+      "y": 660,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Module operation contracts still to define"
+    },
+    {
+      "id": "architecture_4",
+      "type": "file",
+      "x": 1050,
+      "y": 810,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Runtime and module design principles"
+    },
+    {
+      "id": "g_interpretation",
+      "type": "text",
+      "x": 500,
+      "y": 1065,
+      "width": 310,
+      "height": 110,
+      "text": "# 3 · Interpretation & event flow"
+    },
+    {
+      "id": "interpretation_1",
+      "type": "file",
+      "x": 1050,
+      "y": 900,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Candidate English lexical and semantic resources"
+    },
+    {
+      "id": "interpretation_2",
+      "type": "file",
+      "x": 1050,
+      "y": 1050,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Interpretation rules prototype"
+    },
+    {
+      "id": "interpretation_3",
+      "type": "file",
+      "x": 1050,
+      "y": 1200,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Event history prototype"
+    },
+    {
+      "id": "interpretation_4",
+      "type": "file",
+      "x": 1050,
+      "y": 1350,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Relationship between interpretation, coordination, and event history"
+    },
+    {
+      "id": "g_organs",
+      "type": "text",
+      "x": 500,
+      "y": 1830,
+      "width": 310,
+      "height": 110,
+      "text": "# 4 · Organs & records"
+    },
+    {
+      "id": "organs_1",
+      "type": "file",
+      "x": 1050,
+      "y": 1500,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Librarian"
+    },
+    {
+      "id": "organs_2",
+      "type": "file",
+      "x": 1050,
+      "y": 1650,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Diary (the browser input)"
+    },
+    {
+      "id": "organs_3",
+      "type": "file",
+      "x": 1050,
+      "y": 1800,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Todo (plans)"
+    },
+    {
+      "id": "organs_4",
+      "type": "file",
+      "x": 1050,
+      "y": 1950,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Done (the past)"
+    },
+    {
+      "id": "organs_5",
+      "type": "file",
+      "x": 1050,
+      "y": 2100,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Daily briefing"
+    },
+    {
+      "id": "organs_6",
+      "type": "file",
+      "x": 1050,
+      "y": 2250,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Daily"
+    },
+    {
+      "id": "organs_7",
+      "type": "file",
+      "x": 1050,
+      "y": 2400,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Blocks (data type)"
+    },
+    {
+      "id": "g_timeline",
+      "type": "text",
+      "x": 500,
+      "y": 2620,
+      "width": 310,
+      "height": 110,
+      "text": "# 5 · Timeline & scheduling"
+    },
+    {
+      "id": "timeline_1",
+      "type": "file",
+      "x": 1050,
+      "y": 2400,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Timeline"
+    },
+    {
+      "id": "timeline_2",
+      "type": "file",
+      "x": 1050,
+      "y": 2550,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Timeline module"
+    },
+    {
+      "id": "timeline_3",
+      "type": "file",
+      "x": 1050,
+      "y": 2700,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Initial scheduling example: incomplete Todos and ghost time"
+    },
+    {
+      "id": "timeline_4",
+      "type": "file",
+      "x": 1050,
+      "y": 2850,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Record relationships and lifecycle details retained from the earlier notes"
+    },
+    {
+      "id": "timeline_5",
+      "type": "file",
+      "x": 1050,
+      "y": 3000,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Timeline time, layers and placement behavior"
+    },
+    {
+      "id": "g_data",
+      "type": "text",
+      "x": 500,
+      "y": 3410,
+      "width": 310,
+      "height": 110,
+      "text": "# 6 · Storage, history & recovery"
+    },
+    {
+      "id": "data_1",
+      "type": "file",
+      "x": 1050,
+      "y": 3300,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Persistence, recovery and data-integrity requirements"
+    },
+    {
+      "id": "data_2",
+      "type": "file",
+      "x": 1050,
+      "y": 3450,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Whole-system pseudocode"
+    },
+    {
+      "id": "data_3",
+      "type": "file",
+      "x": 1050,
+      "y": 3600,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#How to run"
+    },
+    {
+      "id": "g_implementation",
+      "type": "text",
+      "x": 500,
+      "y": 3750,
+      "width": 310,
+      "height": 110,
+      "text": "# 7 · Build plan & implementation status"
+    },
+    {
+      "id": "implementation_1",
+      "type": "file",
+      "x": 1050,
+      "y": 3750,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#Design and implementation order"
+    },
+    {
+      "id": "g_postponed",
+      "type": "text",
+      "x": 500,
+      "y": 4645,
+      "width": 310,
+      "height": 110,
+      "text": "# 8 · Postponed"
+    },
+    {
+      "id": "postponed_1",
+      "type": "file",
+      "x": 1050,
+      "y": 4150,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#POSTPONED — Safety"
+    },
+    {
+      "id": "postponed_2",
+      "type": "file",
+      "x": 1050,
+      "y": 4300,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#POSTPONED — Notes (the big notebook)"
+    },
+    {
+      "id": "postponed_3",
+      "type": "file",
+      "x": 1050,
+      "y": 4450,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#POSTPONED — Importer"
+    },
+    {
+      "id": "postponed_4",
+      "type": "file",
+      "x": 1050,
+      "y": 4600,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#POSTPONED — Trackers"
+    },
+    {
+      "id": "postponed_5",
+      "type": "file",
+      "x": 1050,
+      "y": 4750,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#POSTPONED — Mascot (the feeling of life)"
+    },
+    {
+      "id": "postponed_6",
+      "type": "file",
+      "x": 1050,
+      "y": 4900,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#POSTPONED — Timeline"
+    },
+    {
+      "id": "postponed_7",
+      "type": "file",
+      "x": 1050,
+      "y": 5050,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#POSTPONED — Librarian"
+    },
+    {
+      "id": "postponed_8",
+      "type": "file",
+      "x": 1050,
+      "y": 5200,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#POSTPONED — Interface and outside"
+    },
+    {
+      "id": "postponed_9",
+      "type": "file",
+      "x": 1050,
+      "y": 5350,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#POSTPONED — Habits and tracking"
+    },
+    {
+      "id": "postponed_10",
+      "type": "file",
+      "x": 1050,
+      "y": 5500,
+      "width": 390,
+      "height": 105,
+      "file": "PROJECT.md",
+      "subpath": "#POSTPONED — Learning-material readiness"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "root",
+      "toNode": "g_vision",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e2",
+      "fromNode": "g_vision",
+      "toNode": "vision_1",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e3",
+      "fromNode": "g_vision",
+      "toNode": "vision_2",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e4",
+      "fromNode": "root",
+      "toNode": "g_architecture",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e5",
+      "fromNode": "g_architecture",
+      "toNode": "architecture_1",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e6",
+      "fromNode": "g_architecture",
+      "toNode": "architecture_2",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e7",
+      "fromNode": "g_architecture",
+      "toNode": "architecture_3",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e8",
+      "fromNode": "g_architecture",
+      "toNode": "architecture_4",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e9",
+      "fromNode": "root",
+      "toNode": "g_interpretation",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e10",
+      "fromNode": "g_interpretation",
+      "toNode": "interpretation_1",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e11",
+      "fromNode": "g_interpretation",
+      "toNode": "interpretation_2",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e12",
+      "fromNode": "g_interpretation",
+      "toNode": "interpretation_3",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e13",
+      "fromNode": "g_interpretation",
+      "toNode": "interpretation_4",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e14",
+      "fromNode": "root",
+      "toNode": "g_organs",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e15",
+      "fromNode": "g_organs",
+      "toNode": "organs_1",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e16",
+      "fromNode": "g_organs",
+      "toNode": "organs_2",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e17",
+      "fromNode": "g_organs",
+      "toNode": "organs_3",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e18",
+      "fromNode": "g_organs",
+      "toNode": "organs_4",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e19",
+      "fromNode": "g_organs",
+      "toNode": "organs_5",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e20",
+      "fromNode": "g_organs",
+      "toNode": "organs_6",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e21",
+      "fromNode": "g_organs",
+      "toNode": "organs_7",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e22",
+      "fromNode": "root",
+      "toNode": "g_timeline",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e23",
+      "fromNode": "g_timeline",
+      "toNode": "timeline_1",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e24",
+      "fromNode": "g_timeline",
+      "toNode": "timeline_2",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e25",
+      "fromNode": "g_timeline",
+      "toNode": "timeline_3",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e26",
+      "fromNode": "g_timeline",
+      "toNode": "timeline_4",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e27",
+      "fromNode": "g_timeline",
+      "toNode": "timeline_5",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e28",
+      "fromNode": "root",
+      "toNode": "g_data",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e29",
+      "fromNode": "g_data",
+      "toNode": "data_1",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e30",
+      "fromNode": "g_data",
+      "toNode": "data_2",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e31",
+      "fromNode": "g_data",
+      "toNode": "data_3",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e32",
+      "fromNode": "root",
+      "toNode": "g_implementation",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e33",
+      "fromNode": "g_implementation",
+      "toNode": "implementation_1",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e34",
+      "fromNode": "root",
+      "toNode": "g_postponed",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e35",
+      "fromNode": "g_postponed",
+      "toNode": "postponed_1",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e36",
+      "fromNode": "g_postponed",
+      "toNode": "postponed_2",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e37",
+      "fromNode": "g_postponed",
+      "toNode": "postponed_3",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e38",
+      "fromNode": "g_postponed",
+      "toNode": "postponed_4",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e39",
+      "fromNode": "g_postponed",
+      "toNode": "postponed_5",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e40",
+      "fromNode": "g_postponed",
+      "toNode": "postponed_6",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e41",
+      "fromNode": "g_postponed",
+      "toNode": "postponed_7",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e42",
+      "fromNode": "g_postponed",
+      "toNode": "postponed_8",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e43",
+      "fromNode": "g_postponed",
+      "toNode": "postponed_9",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e44",
+      "fromNode": "g_postponed",
+      "toNode": "postponed_10",
+      "fromSide": "right",
+      "toSide": "left"
+    }
+  ]
+}
