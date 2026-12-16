@@ -1,753 +1,1484 @@
 {
   "nodes": [
     {
-      "id": "root",
+      "id": "master",
       "type": "text",
-      "x": 0,
-      "y": 1800,
-      "width": 360,
-      "height": 180,
-      "text": "# PROJECT\n\nComplete architectural mind map\n\n**Source of truth:** `PROJECT.md`. Every card opens the original section; no specification content is copied or summarized away."
+      "x": 1650,
+      "y": 1420,
+      "width": 470,
+      "height": 250,
+      "text": "# THE PROJECT\n\nA personal life manager: Diary → interpretation → Librarian coordination → life records → Timeline.\n\n**One rule:** organs do one job; only the Librarian coordinates and owns the library.\n\n🟢 implemented in source  ·  🟡 partial implementation  ·  🔵 designed / not implemented  ·  🟣 postponed"
     },
     {
       "id": "g_vision",
       "type": "text",
-      "x": 500,
-      "y": 55,
-      "width": 310,
-      "height": 110,
-      "text": "# 1 · Vision & principles"
-    },
-    {
-      "id": "vision_1",
-      "type": "file",
-      "x": 1050,
-      "y": 0,
+      "x": 760,
+      "y": 100,
       "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Principles"
+      "height": 95,
+      "text": "# 1 · PURPOSE & PRINCIPLES"
     },
     {
-      "id": "vision_2",
-      "type": "file",
-      "x": 1050,
-      "y": 150,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Product purpose and experience"
-    },
-    {
-      "id": "g_architecture",
+      "id": "g_inputs",
       "type": "text",
-      "x": 500,
-      "y": 525,
-      "width": 310,
-      "height": 110,
-      "text": "# 2 · Architecture & coordination"
-    },
-    {
-      "id": "architecture_1",
-      "type": "file",
-      "x": 1050,
-      "y": 360,
+      "x": 80,
+      "y": 570,
       "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Architecture: modules and the librarian"
+      "height": 95,
+      "text": "# 2 · INPUT INTERFACES"
     },
     {
-      "id": "architecture_2",
-      "type": "file",
-      "x": 1050,
-      "y": 510,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Confirmed coordination decisions (2026-12-16)"
-    },
-    {
-      "id": "architecture_3",
-      "type": "file",
-      "x": 1050,
-      "y": 660,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Module operation contracts still to define"
-    },
-    {
-      "id": "architecture_4",
-      "type": "file",
-      "x": 1050,
-      "y": 810,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Runtime and module design principles"
-    },
-    {
-      "id": "g_interpretation",
+      "id": "g_librarian",
       "type": "text",
-      "x": 500,
-      "y": 1065,
-      "width": 310,
-      "height": 110,
-      "text": "# 3 · Interpretation & event flow"
-    },
-    {
-      "id": "interpretation_1",
-      "type": "file",
-      "x": 1050,
-      "y": 900,
+      "x": 800,
+      "y": 720,
       "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Candidate English lexical and semantic resources"
+      "height": 95,
+      "text": "# 3 · LIBRARIAN · CENTRAL COORDINATOR"
     },
     {
-      "id": "interpretation_2",
-      "type": "file",
-      "x": 1050,
-      "y": 1050,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Interpretation rules prototype"
-    },
-    {
-      "id": "interpretation_3",
-      "type": "file",
-      "x": 1050,
-      "y": 1200,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Event history prototype"
-    },
-    {
-      "id": "interpretation_4",
-      "type": "file",
-      "x": 1050,
-      "y": 1350,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Relationship between interpretation, coordination, and event history"
-    },
-    {
-      "id": "g_organs",
+      "id": "g_interpret",
       "type": "text",
-      "x": 500,
-      "y": 1830,
-      "width": 310,
-      "height": 110,
-      "text": "# 4 · Organs & records"
+      "x": 1600,
+      "y": 120,
+      "width": 390,
+      "height": 95,
+      "text": "# 4 · INTERPRETATION"
     },
     {
-      "id": "organs_1",
-      "type": "file",
-      "x": 1050,
+      "id": "g_rules",
+      "type": "text",
+      "x": 1640,
+      "y": 670,
+      "width": 390,
+      "height": 95,
+      "text": "# 5 · RULES & MODULE CONTRACTS"
+    },
+    {
+      "id": "g_records",
+      "type": "text",
+      "x": 80,
       "y": 1500,
       "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Librarian"
-    },
-    {
-      "id": "organs_2",
-      "type": "file",
-      "x": 1050,
-      "y": 1650,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Diary (the browser input)"
-    },
-    {
-      "id": "organs_3",
-      "type": "file",
-      "x": 1050,
-      "y": 1800,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Todo (plans)"
-    },
-    {
-      "id": "organs_4",
-      "type": "file",
-      "x": 1050,
-      "y": 1950,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Done (the past)"
-    },
-    {
-      "id": "organs_5",
-      "type": "file",
-      "x": 1050,
-      "y": 2100,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Daily briefing"
-    },
-    {
-      "id": "organs_6",
-      "type": "file",
-      "x": 1050,
-      "y": 2250,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Daily"
-    },
-    {
-      "id": "organs_7",
-      "type": "file",
-      "x": 1050,
-      "y": 2400,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Blocks (data type)"
+      "height": 95,
+      "text": "# 6 · LIFE RECORDS / ORGANS"
     },
     {
       "id": "g_timeline",
       "type": "text",
+      "x": 2440,
+      "y": 850,
+      "width": 390,
+      "height": 95,
+      "text": "# 7 · TIMELINE & SCHEDULING"
+    },
+    {
+      "id": "g_storage",
+      "type": "text",
+      "x": 900,
+      "y": 2200,
+      "width": 390,
+      "height": 95,
+      "text": "# 8 · LIBRARY / PERSISTENCE"
+    },
+    {
+      "id": "g_runtime",
+      "type": "text",
+      "x": 2450,
+      "y": 2030,
+      "width": 390,
+      "height": 95,
+      "text": "# 9 · RUNTIME & BUILD STATUS"
+    },
+    {
+      "id": "g_future",
+      "type": "text",
+      "x": 3450,
+      "y": 650,
+      "width": 390,
+      "height": 95,
+      "text": "# 10 · LATER / POSTPONED"
+    },
+    {
+      "id": "v1",
+      "type": "text",
+      "x": 770,
+      "y": 230,
+      "width": 360,
+      "height": 175,
+      "text": "## Product purpose\nA personal life manager that lives alongside the user. Diary input can become Todos, Dones, Blocks on a continuous Timeline, and Notes.\n\nNot a chatbot or a simulated person.",
+      "color": "5"
+    },
+    {
+      "id": "v2",
+      "type": "text",
+      "x": 1170,
+      "y": 230,
+      "width": 360,
+      "height": 175,
+      "text": "## Agency & behavior\nThe machine identifies possibilities, conflicts and missing information; it suggests. The human decides and authorizes.\n\nNever write on the user's behalf.",
+      "color": "5"
+    },
+    {
+      "id": "v3",
+      "type": "text",
+      "x": 770,
+      "y": 460,
+      "width": 360,
+      "height": 195,
+      "text": "## Operating principles\nOffline-first · private · single-user · local data.\n\nNo productivity scorecard, punishment, or invented life history. Keep records inspectable; never pretend an unrecorded event happened.",
+      "color": "5"
+    },
+    {
+      "id": "i_browser",
+      "type": "text",
+      "x": 80,
+      "y": 700,
+      "width": 370,
+      "height": 195,
+      "text": "## 🟢 Browser Diary · CODED\n\n`on_enter(line)` preserves the exact user line and submits:\n`SUBMIT(\"browser\", \"diary:add\", text)`\n\nInput adapter only; Librarian handles processing and storage.",
+      "color": "4"
+    },
+    {
+      "id": "i_terminal",
+      "type": "text",
       "x": 500,
-      "y": 2620,
-      "width": 310,
-      "height": 110,
-      "text": "# 5 · Timeline & scheduling"
+      "y": 700,
+      "width": 370,
+      "height": 195,
+      "text": "## 🟢 Terminal · CODED\n\n`ask-librarian`\n`todo add / list / done / remove`\n\nAdapter only. Owns no records; submits commands to Librarian.",
+      "color": "4"
     },
     {
-      "id": "timeline_1",
-      "type": "file",
-      "x": 1050,
-      "y": 2400,
+      "id": "i_mobile",
+      "type": "text",
+      "x": 80,
+      "y": 950,
+      "width": 370,
+      "height": 170,
+      "text": "## 🔵 Mobile app · IDEA\n\niOS fast-adder. Must use the same Librarian submission path; no separate data authority.\n\nFinal interface and authentication/session design remain open.",
+      "color": "5"
+    },
+    {
+      "id": "i_input_rule",
+      "type": "text",
+      "x": 500,
+      "y": 950,
+      "width": 370,
+      "height": 170,
+      "text": "## Input boundary\n\nAll interfaces submit events. They do not read/write the library, allocate authoritative IDs, or coordinate organs.\n\nNew interfaces should be replaceable without changing domain logic.",
+      "color": "5"
+    },
+    {
+      "id": "l_submit",
+      "type": "text",
+      "x": 800,
+      "y": 870,
       "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Timeline"
+      "height": 210,
+      "text": "## SUBMIT · event intake\n\nValidate source/name/input.\nAllocate an event ID.\nCreate a PENDING event with timestamp and cursor.\nAppend machine-history entry; enqueue work.\n\n**Current:** HTTP event submission exists. Universal IDs and durable queue are not complete.",
+      "color": "3"
     },
     {
-      "id": "timeline_2",
-      "type": "file",
-      "x": 1050,
-      "y": 2550,
+      "id": "l_worker",
+      "type": "text",
+      "x": 1230,
+      "y": 870,
       "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Timeline module"
+      "height": 220,
+      "text": "## FIFO worker · planned core\n\nOne worker, one event at a time, one configured step at a time.\n\nNo parallel organ execution. Rules may chain many sequential steps.\n\n**Current:** `worker()` is synchronous request-time dispatch, not the persistent FIFO worker.",
+      "color": "5"
     },
     {
-      "id": "timeline_3",
-      "type": "file",
-      "x": 1050,
+      "id": "l_dispatch",
+      "type": "text",
+      "x": 800,
+      "y": 1140,
+      "width": 390,
+      "height": 200,
+      "text": "## Dispatch & orchestration\n\nLoad matching `rules.toml` rules; run interpretation, organ operations, or Librarian operations in order.\nValidate outputs; store through Librarian; advance cursor.\n\n**Current:** rule loading and command execution exist.",
+      "color": "3"
+    },
+    {
+      "id": "l_pause",
+      "type": "text",
+      "x": 1230,
+      "y": 1140,
+      "width": 390,
+      "height": 245,
+      "text": "## Missing information · separate events\n\nQuestion request and answer are different events.\n\n1. Ask via Questions/notification.\n2. Save waiting event ID + cursor; release worker.\n3. Librarian remains available.\n4. User answer arrives as a new event.\n5. Validate answer and resume paused work.\n\nNever hold the Librarian hostage while waiting.",
+      "color": "5"
+    },
+    {
+      "id": "l_authority",
+      "type": "text",
+      "x": 800,
+      "y": 1400,
+      "width": 390,
+      "height": 210,
+      "text": "## Librarian authority\n\nOnly coordinator and decision-maker.\n\nSole authority for library reads/writes, record organization, universal IDs, conversions and routing. Organs are simple tools with defined inputs/outputs; they do not coordinate each other.",
+      "color": "5"
+    },
+    {
+      "id": "l_failure",
+      "type": "text",
+      "x": 1230,
+      "y": 1430,
+      "width": 390,
+      "height": 210,
+      "text": "## Failure & recovery\n\nRecord each step, result and failure. Resume from saved cursor without repeating completed steps. Report work that cannot be recovered.\n\nLoop detection / failure routing and queue durability still need exact contracts.",
+      "color": "5"
+    },
+    {
+      "id": "n_purpose",
+      "type": "text",
+      "x": 1600,
+      "y": 250,
+      "width": 390,
+      "height": 185,
+      "text": "## Interpreter · PARTIAL DESIGN\n\nPure transformation: text → structured facts and suggestions.\n\nNo file I/O, dispatch, authorization, or direct mutation. Librarian decides what to do with its result.",
+      "color": "3"
+    },
+    {
+      "id": "n_steps",
+      "type": "text",
+      "x": 2020,
+      "y": 250,
+      "width": 390,
+      "height": 225,
+      "text": "## Interpretation pipeline\n\nSplit sentences → normalize → identify words/phrases → match hand-written meaning rules → derive facts → forward-chain until no new facts → produce suggestions.\n\nInternal safety limit must not silently truncate valid reasoning.",
+      "color": "5"
+    },
+    {
+      "id": "n_facts",
+      "type": "text",
+      "x": 1600,
+      "y": 520,
+      "width": 390,
+      "height": 215,
+      "text": "## Facts & suggestions\n\nKeep literal words, derived facts/meanings, and suggestions separate.\n\nFill placeholders such as `{place}` from facts; multiple values can yield multiple suggestions; deduplicate. Contradictions and uncertainty should be surfaced.",
+      "color": "5"
+    },
+    {
+      "id": "n_lexicon",
+      "type": "text",
+      "x": 2020,
+      "y": 520,
+      "width": 390,
+      "height": 195,
+      "text": "## Language resources · candidates\n\nOpen English WordNet, FrameNet, VerbNet.\n\nCandidate resources only: verify coverage and licenses before bundling. User-authored interpretation rules remain the authority for intended meanings.",
+      "color": "5"
+    },
+    {
+      "id": "r_rules",
+      "type": "text",
+      "x": 1640,
+      "y": 800,
+      "width": 390,
+      "height": 205,
+      "text": "## 🟢 `rules.toml` · CODED\n\nUser-written ordered dispatch rules.\n\nFields: `on`, `prefix`, `run`, `emit`.\n\nSupports matching events, extracting `{rest}`, running commands and emitting follow-up events. Reloaded per event.",
+      "color": "4"
+    },
+    {
+      "id": "r_interpret",
+      "type": "text",
+      "x": 2060,
+      "y": 800,
+      "width": 390,
+      "height": 190,
+      "text": "## 🔵 Interpretation rules · IDEA\n\nSeparate from dispatch rules.\n\nHand-written word/meaning and meaning/suggestion rules. Learn from user clarification over time; lexical resources are candidates, not automatic authority.",
+      "color": "5"
+    },
+    {
+      "id": "r_modules",
+      "type": "text",
+      "x": 1640,
+      "y": 1080,
+      "width": 390,
+      "height": 210,
+      "text": "## 🔵 `modules.toml` · IDEA\n\nUser-maintained module registry / contracts.\n\nEach module defines purpose, operations, required/optional inputs and types, outputs, success/failure/invalid responses, and which values Librarian supplies or receives.",
+      "color": "5"
+    },
+    {
+      "id": "r_boundary",
+      "type": "text",
+      "x": 2060,
+      "y": 1080,
+      "width": 390,
+      "height": 210,
+      "text": "## Separation of concerns\n\n**Interpretation:** what might the text mean?\n**Dispatch rules:** which configured steps should run?\n**Librarian:** coordinates, authorizes, stores and routes.\n**Organs:** perform narrow operations.\n\nDo not collapse these roles.",
+      "color": "5"
+    },
+    {
+      "id": "o_diary",
+      "type": "text",
+      "x": 80,
+      "y": 1630,
+      "width": 370,
+      "height": 220,
+      "text": "## Diary · NOW\n\nUser-written lines are preserved verbatim. Machine-written lines record event intake, processing steps, results and failures.\n\nThe machine history is part of Diary, but it is not the user's own writing.\n\nBrowser input path is coded; richer Diary log is partial.",
+      "color": "3"
+    },
+    {
+      "id": "o_todo",
+      "type": "text",
+      "x": 480,
+      "y": 1630,
+      "width": 390,
+      "height": 250,
+      "text": "## 🟡 Todo · FUTURE PLANS\n\nImplemented core: add, list, mark done, remove.\n\nPlanned fields: ID, title, done state, tags, prerequisites, subtasks, duration, time, place, notes/specs, optional deadline/priority.\n\nTags independent of done state. Removal → removed collection, not hard deletion.",
+      "color": "3"
+    },
+    {
+      "id": "o_done",
+      "type": "text",
+      "x": 900,
+      "y": 1630,
+      "width": 370,
+      "height": 195,
+      "text": "## 🔵 Done · PAST RECORDS\n\nSeparate collection for what actually happened.\n\nActual start/end; linked Todo optional. A Done can exist without a Todo. Completion should not infer actual times from scheduled time.",
+      "color": "5"
+    },
+    {
+      "id": "o_daily",
+      "type": "text",
+      "x": 80,
+      "y": 1930,
+      "width": 370,
+      "height": 190,
+      "text": "## 🔵 Daily · recurrence definitions\n\nA definition generates a distinct Todo occurrence when due. Daily / every two days / weekly and other recurrence rules.\n\nPrevent duplicate generation. Definition and occurrence are different records.",
+      "color": "5"
+    },
+    {
+      "id": "o_questions",
+      "type": "text",
+      "x": 480,
+      "y": 1930,
+      "width": 390,
+      "height": 215,
+      "text": "## 🔵 Questions + notifications\n\nAsk for missing fields; notify user with choices. Request and answer are separate events.\n\nNotification panel is a future interface. Answer adapter submits a new event to Librarian; it does not directly resume or mutate organs.",
+      "color": "5"
+    },
+    {
+      "id": "o_missing",
+      "type": "text",
+      "x": 900,
+      "y": 1930,
+      "width": 370,
+      "height": 190,
+      "text": "## 🔵 Missing-info finder\n\nCheck Todo for required missing information: when, duration, where, etc.\n\nReturn missing fields to Librarian, which routes the question through Questions. Never invent duration, place or time.",
+      "color": "5"
+    },
+    {
+      "id": "o_notes",
+      "type": "text",
+      "x": 80,
+      "y": 2200,
+      "width": 370,
+      "height": 175,
+      "text": "## 🟣 Notes · POSTPONED\n\nNotebook, dictionary, encyclopedia, corner column, structured notes from selected Diary text, questions notebook.\n\nKeep separate from the core event/record architecture until designed.",
+      "color": "6"
+    },
+    {
+      "id": "o_habit",
+      "type": "text",
+      "x": 480,
+      "y": 2200,
+      "width": 390,
+      "height": 190,
+      "text": "## 🟣 Habits & trackers · POSTPONED\n\nHabit maker/quitter, sleep, routines, targets/results, material readiness gauge, time-available and anti-lists.\n\nHabit is distinct from Daily recurrence; detailed model remains open.",
+      "color": "6"
+    },
+    {
+      "id": "o_blocks",
+      "type": "text",
+      "x": 900,
+      "y": 2200,
+      "width": 370,
+      "height": 215,
+      "text": "## 🔵 Blocks · time rectangles\n\nFields: ID, start/end, layer, state; may link to Todo/Done/Daily or stand alone (e.g. sleep).\n\nLifecycle: GHOST → PLANNED → ACTUAL → DONE. Flexible future blocks and overlap rules need exact design.",
+      "color": "5"
+    },
+    {
+      "id": "t_timeline",
+      "type": "text",
+      "x": 2440,
+      "y": 1080,
+      "width": 390,
+      "height": 225,
+      "text": "## 🔵 Timeline · IDEA / TUI direction\n\nA view of Blocks over continuous time. Requests Blocks through Librarian; never reads files or performs storage/conversion itself.\n\nInitial layers: activity/occupation and location. One active occupation at a time; location can overlap.",
+      "color": "5"
+    },
+    {
+      "id": "t_scheduler",
+      "type": "text",
+      "x": 2860,
+      "y": 1080,
+      "width": 390,
+      "height": 220,
+      "text": "## 🔵 Scheduler · IDEA\n\nInitial horizon: 7 days. Check Todos, required metadata and compatible free gaps. Place one Todo at a time as GHOST. If no compatible gap, leave unscheduled.\n\nDeadline pressure may suggest moving work earlier; no fixed periodic recalculation.",
+      "color": "5"
+    },
+    {
+      "id": "t_ghost",
+      "type": "text",
+      "x": 2440,
+      "y": 1360,
+      "width": 390,
+      "height": 240,
+      "text": "## Ghost-time lifecycle\n\nTodo with duration/place → find compatible gap → create GHOST Block → user validates / moves / postpones / removes → PLANNED.\n\nAt start: ACTUAL + record actual start. At finish: DONE + actual end + Done record.\n\nElapsed scheduled time alone never proves completion.",
+      "color": "5"
+    },
+    {
+      "id": "t_example",
+      "type": "text",
+      "x": 2860,
+      "y": 1360,
+      "width": 390,
+      "height": 195,
+      "text": "## Scheduling example\n\nTodo: “make a pie” · duration 30 min · place: home.\n\nTomorrow 20:00–21:00 is free and compatible. Librarian places a 30-minute GHOST there. User remains in control of validation.",
+      "color": "5"
+    },
+    {
+      "id": "t_conflict",
+      "type": "text",
+      "x": 2440,
+      "y": 1650,
+      "width": 390,
+      "height": 210,
+      "text": "## Conflicts & flexible blocks\n\nSame-layer activity overlap → ask what happened; do not auto-select.\n\nIf a ghost's gap is occupied, Librarian decides where/when it wanders. Future blocks may scooch/jiggle; pinning, priority and movement policy remain open.",
+      "color": "5"
+    },
+    {
+      "id": "t_actual",
+      "type": "text",
+      "x": 2860,
+      "y": 1650,
+      "width": 390,
+      "height": 210,
+      "text": "## Actual time & layers\n\nEarly start: move block to NOW and record actual start.\nEarly finish: trim unused tail and record actual end.\n\nCross-midnight sleep must preserve dates/times; timezone and DST behavior need tests. Location inference stays explicit/uncertain.",
+      "color": "5"
+    },
+    {
+      "id": "t_clock",
+      "type": "text",
+      "x": 2440,
+      "y": 1930,
+      "width": 390,
+      "height": 175,
+      "text": "## 🟡 Clock · local-time primitive\n\nOS local time / timezone; no network clock.\n\n`chrono::Local::now()` exists in the daemon. A standalone Clock organ/module is not yet implemented.",
+      "color": "3"
+    },
+    {
+      "id": "s_root",
+      "type": "text",
+      "x": 900,
+      "y": 2420,
+      "width": 390,
+      "height": 215,
+      "text": "## 🟢 `library/` · CODED ROOT\n\nProject-root storage directory. Librarian is the only authority allowed to read/write project data.\n\nCurrent data includes browser diary entries, Todo streams/snapshots, rules, counters, event logs and other records.",
+      "color": "4"
+    },
+    {
+      "id": "s_events",
+      "type": "text",
+      "x": 1320,
+      "y": 2420,
+      "width": 390,
+      "height": 215,
+      "text": "## 🟡 Event history · PARTIAL\n\nAppend-only machine event log for audit and post-mortem debugging. Record event, step, result and failure. Old lines are not edited.\n\nCurrent `events.log` exists; full durable queue/cursor/replay contract is not complete.",
+      "color": "3"
+    },
+    {
+      "id": "s_ids",
+      "type": "text",
+      "x": 900,
       "y": 2700,
       "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Initial scheduling example: incomplete Todos and ghost time"
+      "height": 195,
+      "text": "## ID allocation\n\nGoal: one universal, stable, never-reused ID space shared by events and records.\n\nCurrent code has per-stream counters / `next_id` behavior; universal allocator and crash-safe recovery remain unfinished.",
+      "color": "5"
     },
     {
-      "id": "timeline_4",
-      "type": "file",
-      "x": 1050,
-      "y": 2850,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Record relationships and lifecycle details retained from the earlier notes"
-    },
-    {
-      "id": "timeline_5",
-      "type": "file",
-      "x": 1050,
-      "y": 3000,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Timeline time, layers and placement behavior"
-    },
-    {
-      "id": "g_data",
+      "id": "s_recovery",
       "type": "text",
-      "x": 500,
-      "y": 3410,
-      "width": 310,
-      "height": 110,
-      "text": "# 6 · Storage, history & recovery"
-    },
-    {
-      "id": "data_1",
-      "type": "file",
-      "x": 1050,
-      "y": 3300,
+      "x": 1320,
+      "y": 2700,
       "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Persistence, recovery and data-integrity requirements"
+      "height": 220,
+      "text": "## Persistence & recovery requirements\n\nValidate loaded data; malformed data must not silently destroy valid records. Preserve relations and timestamps. Safe/atomic saves, schema versions, snapshots, backup, replay and restart recovery need final design.",
+      "color": "5"
     },
     {
-      "id": "data_2",
-      "type": "file",
-      "x": 1050,
-      "y": 3450,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Whole-system pseudocode"
-    },
-    {
-      "id": "data_3",
-      "type": "file",
-      "x": 1050,
-      "y": 3600,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#How to run"
-    },
-    {
-      "id": "g_implementation",
+      "id": "s_security",
       "type": "text",
-      "x": 500,
-      "y": 3750,
-      "width": 310,
-      "height": 110,
-      "text": "# 7 · Build plan & implementation status"
-    },
-    {
-      "id": "implementation_1",
-      "type": "file",
-      "x": 1050,
-      "y": 3750,
+      "x": 900,
+      "y": 2980,
       "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#Design and implementation order"
+      "height": 195,
+      "text": "## Privacy & diagnostics\n\nLocal/offline; no network dependency for clock. Diagnostic logs should not contain raw user text.\n\nEncryption at rest, key storage/unlock, permissions and mobile authentication are postponed / unfinished.",
+      "color": "6"
     },
     {
-      "id": "g_postponed",
+      "id": "s_layout",
       "type": "text",
-      "x": 500,
-      "y": 4645,
-      "width": 310,
-      "height": 110,
-      "text": "# 8 · Postponed"
+      "x": 1320,
+      "y": 2980,
+      "width": 390,
+      "height": 185,
+      "text": "## Storage shape · OPEN\n\nCandidates: JSON files, SQLite, append-only JSONL + derived views/snapshots.\n\nFinal record schemas, relationships, migrations and backup policy must be decided before implementation.",
+      "color": "5"
     },
     {
-      "id": "postponed_1",
-      "type": "file",
-      "x": 1050,
-      "y": 4150,
+      "id": "b_run",
+      "type": "text",
+      "x": 2450,
+      "y": 2220,
       "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#POSTPONED"
+      "height": 210,
+      "text": "## 🟢 Current launch path\n\n`./install.sh`\n\nLocal daemon: `127.0.0.1:3000`\nBrowser diary page: `http://localhost:3000`\nUser service: `librarian.service`\nLogs: `journalctl --user -u librarian -f`",
+      "color": "4"
     },
     {
-      "id": "postponed_2",
-      "type": "file",
-      "x": 1050,
-      "y": 4300,
+      "id": "b_code",
+      "type": "text",
+      "x": 2870,
+      "y": 2220,
       "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#POSTPONED"
+      "height": 225,
+      "text": "## 🟢 Implemented source paths\n\nRust Librarian daemon + client `ask()`; browser Diary; terminal adapters; `rules.toml` parser/executor; guarded library endpoints; per-stream JSONL/counters; Todo add/list/done/remove; local clock primitive.",
+      "color": "4"
     },
     {
-      "id": "postponed_3",
-      "type": "file",
-      "x": 1050,
-      "y": 4450,
+      "id": "b_missing",
+      "type": "text",
+      "x": 2450,
+      "y": 2500,
       "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#POSTPONED"
+      "height": 220,
+      "text": "## 🔵 Major unimplemented core\n\nPersistent FIFO queue + cursors/recovery; universal IDs; module registry; Interpreter; Questions/notification answer flow; Done/Daily/Blocks/Todo metadata; Scheduler; Timeline TUI; missing-info finder.",
+      "color": "5"
     },
     {
-      "id": "postponed_4",
-      "type": "file",
-      "x": 1050,
-      "y": 4600,
+      "id": "b_caveat",
+      "type": "text",
+      "x": 2870,
+      "y": 2500,
       "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#POSTPONED"
+      "height": 205,
+      "text": "## Verification boundary\n\nMap status is based on source/config inspection. The last map edit did not build or run the daemon. “Coded” means implementation exists in source and is wired to the launch path—not independently runtime-tested.",
+      "color": "3"
     },
     {
-      "id": "postponed_5",
-      "type": "file",
-      "x": 1050,
-      "y": 4750,
+      "id": "b_sequence",
+      "type": "text",
+      "x": 2450,
+      "y": 2780,
       "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#POSTPONED"
+      "height": 205,
+      "text": "## Build order · three layers\n\n1. **PROJECT.md** — complete map and decisions.\n2. **PSEUDOCODE.md** — exact operational sequence; missing pieces return to map.\n3. **Rust** — implement the agreed plan.\n\nDo not use code churn to discover architecture.",
+      "color": "5"
     },
     {
-      "id": "postponed_6",
-      "type": "file",
-      "x": 1050,
-      "y": 4900,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#POSTPONED"
+      "id": "f_import",
+      "type": "text",
+      "x": 3450,
+      "y": 850,
+      "width": 360,
+      "height": 150,
+      "text": "## 🟣 Importer · POSTPONED\n\nBring in Todos, notes, bookmarks and lists from other apps; sort/group and place onto Timeline.",
+      "color": "6"
     },
     {
-      "id": "postponed_7",
-      "type": "file",
-      "x": 1050,
-      "y": 5050,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#POSTPONED"
+      "id": "f_notes",
+      "type": "text",
+      "x": 3850,
+      "y": 850,
+      "width": 360,
+      "height": 160,
+      "text": "## 🟣 Knowledge notebook · POSTPONED\n\nDictionary, encyclopedia, corner column, structured notes, questions notebook and fzf/search.",
+      "color": "6"
     },
     {
-      "id": "postponed_8",
-      "type": "file",
-      "x": 1050,
-      "y": 5200,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#POSTPONED"
+      "id": "f_habits",
+      "type": "text",
+      "x": 3450,
+      "y": 1080,
+      "width": 360,
+      "height": 175,
+      "text": "## 🟣 Habits & life trackers · POSTPONED\n\nSleep, habit maker/quitter, school/work routines, material-ready gauge, time-available lists and anti-lists, bucket list.",
+      "color": "6"
     },
     {
-      "id": "postponed_9",
-      "type": "file",
-      "x": 1050,
-      "y": 5350,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#POSTPONED"
+      "id": "f_mascot",
+      "type": "text",
+      "x": 3850,
+      "y": 1080,
+      "width": 360,
+      "height": 160,
+      "text": "## 🟣 Mascot / simulated life · POSTPONED\n\nShimeji, book-cube, cursor interaction. Explicitly outside the core tool-like Librarian architecture.",
+      "color": "6"
     },
     {
-      "id": "postponed_10",
-      "type": "file",
-      "x": 1050,
-      "y": 5500,
-      "width": 390,
-      "height": 105,
-      "file": "PROJECT.md",
-      "subpath": "#POSTPONED"
+      "id": "f_mobile",
+      "type": "text",
+      "x": 3450,
+      "y": 1330,
+      "width": 360,
+      "height": 175,
+      "text": "## 🟣 Mobile & external interfaces · POSTPONED\n\nFinal iOS UI, notification panel, Arduino sensors, companion website, Obsidian integrations and mobile security/session design.",
+      "color": "6"
+    },
+    {
+      "id": "f_security",
+      "type": "text",
+      "x": 3850,
+      "y": 1330,
+      "width": 360,
+      "height": 175,
+      "text": "## 🟣 Security hardening · POSTPONED\n\nEncryption at rest, key management, idle lock, file permissions and mobile authentication. Offline/private intent remains a core principle.",
+      "color": "6"
+    },
+    {
+      "id": "f_history",
+      "type": "text",
+      "x": 3450,
+      "y": 1580,
+      "width": 360,
+      "height": 170,
+      "text": "## 🟣 Historical experiments\n\nWeekday-column Timeline experiment, candidate groupings, templates and other proposals are not current requirements unless promoted into the active map.",
+      "color": "6"
+    },
+    {
+      "id": "f_onboarding",
+      "type": "text",
+      "x": 3850,
+      "y": 1580,
+      "width": 360,
+      "height": 175,
+      "text": "## 🟣 Onboarding & prompts\n\nSeed an ordinary day, diary suggestions/review, OS activity logs and contextual reminders. Design later; do not silently infer events.",
+      "color": "6"
+    },
+    {
+      "id": "ref_map",
+      "type": "text",
+      "x": 1650,
+      "y": 1820,
+      "width": 470,
+      "height": 155,
+      "text": "## Source of truth\n\n`PROJECT.md` holds the complete specification, examples, constraints and unresolved decisions.\n\nThis Canvas is the visual architecture map; it does not replace the detailed written spec."
+    },
+    {
+      "id": "ref_pseudo",
+      "type": "text",
+      "x": 1650,
+      "y": 2040,
+      "width": 470,
+      "height": 170,
+      "text": "## Execution companion\n\n`PSEUDOCODE.md` describes startup, SUBMIT, FIFO processing, question/answer separation, interpretation, organs, scheduling, lifecycle, recovery and Clock.\n\nMap first → pseudocode second → code third."
     }
   ],
   "edges": [
     {
       "id": "e1",
-      "fromNode": "root",
+      "fromNode": "master",
       "toNode": "g_vision",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e2",
-      "fromNode": "g_vision",
-      "toNode": "vision_1",
+      "fromNode": "master",
+      "toNode": "g_inputs",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e3",
-      "fromNode": "g_vision",
-      "toNode": "vision_2",
+      "fromNode": "master",
+      "toNode": "g_librarian",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e4",
-      "fromNode": "root",
-      "toNode": "g_architecture",
+      "fromNode": "master",
+      "toNode": "g_interpret",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e5",
-      "fromNode": "g_architecture",
-      "toNode": "architecture_1",
+      "fromNode": "master",
+      "toNode": "g_rules",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e6",
-      "fromNode": "g_architecture",
-      "toNode": "architecture_2",
+      "fromNode": "master",
+      "toNode": "g_records",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e7",
-      "fromNode": "g_architecture",
-      "toNode": "architecture_3",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e8",
-      "fromNode": "g_architecture",
-      "toNode": "architecture_4",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e9",
-      "fromNode": "root",
-      "toNode": "g_interpretation",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e10",
-      "fromNode": "g_interpretation",
-      "toNode": "interpretation_1",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e11",
-      "fromNode": "g_interpretation",
-      "toNode": "interpretation_2",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e12",
-      "fromNode": "g_interpretation",
-      "toNode": "interpretation_3",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e13",
-      "fromNode": "g_interpretation",
-      "toNode": "interpretation_4",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e14",
-      "fromNode": "root",
-      "toNode": "g_organs",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e15",
-      "fromNode": "g_organs",
-      "toNode": "organs_1",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e16",
-      "fromNode": "g_organs",
-      "toNode": "organs_2",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e17",
-      "fromNode": "g_organs",
-      "toNode": "organs_3",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e18",
-      "fromNode": "g_organs",
-      "toNode": "organs_4",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e19",
-      "fromNode": "g_organs",
-      "toNode": "organs_5",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e20",
-      "fromNode": "g_organs",
-      "toNode": "organs_6",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e21",
-      "fromNode": "g_organs",
-      "toNode": "organs_7",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "e22",
-      "fromNode": "root",
+      "fromNode": "master",
       "toNode": "g_timeline",
       "fromSide": "right",
       "toSide": "left"
     },
     {
+      "id": "e8",
+      "fromNode": "master",
+      "toNode": "g_storage",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e9",
+      "fromNode": "master",
+      "toNode": "g_runtime",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e10",
+      "fromNode": "master",
+      "toNode": "g_future",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e11",
+      "fromNode": "g_vision",
+      "toNode": "v1",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e12",
+      "fromNode": "g_vision",
+      "toNode": "v2",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e13",
+      "fromNode": "g_vision",
+      "toNode": "v3",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e14",
+      "fromNode": "g_inputs",
+      "toNode": "i_browser",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e15",
+      "fromNode": "g_inputs",
+      "toNode": "i_terminal",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e16",
+      "fromNode": "g_inputs",
+      "toNode": "i_mobile",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e17",
+      "fromNode": "g_inputs",
+      "toNode": "i_input_rule",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e18",
+      "fromNode": "g_librarian",
+      "toNode": "l_submit",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e19",
+      "fromNode": "g_librarian",
+      "toNode": "l_worker",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e20",
+      "fromNode": "g_librarian",
+      "toNode": "l_dispatch",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e21",
+      "fromNode": "g_librarian",
+      "toNode": "l_pause",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e22",
+      "fromNode": "g_librarian",
+      "toNode": "l_authority",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
       "id": "e23",
-      "fromNode": "g_timeline",
-      "toNode": "timeline_1",
+      "fromNode": "g_librarian",
+      "toNode": "l_failure",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e24",
-      "fromNode": "g_timeline",
-      "toNode": "timeline_2",
+      "fromNode": "i_browser",
+      "toNode": "l_submit",
       "fromSide": "right",
-      "toSide": "left"
+      "toSide": "left",
+      "color": "4",
+      "label": "SUBMIT"
     },
     {
       "id": "e25",
-      "fromNode": "g_timeline",
-      "toNode": "timeline_3",
+      "fromNode": "i_terminal",
+      "toNode": "l_submit",
       "fromSide": "right",
-      "toSide": "left"
+      "toSide": "left",
+      "color": "4",
+      "label": "SUBMIT"
     },
     {
       "id": "e26",
-      "fromNode": "g_timeline",
-      "toNode": "timeline_4",
+      "fromNode": "i_mobile",
+      "toNode": "l_submit",
       "fromSide": "right",
-      "toSide": "left"
+      "toSide": "left",
+      "color": "5",
+      "label": "future SUBMIT"
     },
     {
       "id": "e27",
-      "fromNode": "g_timeline",
-      "toNode": "timeline_5",
+      "fromNode": "l_submit",
+      "toNode": "l_worker",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e28",
-      "fromNode": "root",
-      "toNode": "g_data",
+      "fromNode": "l_worker",
+      "toNode": "l_dispatch",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e29",
-      "fromNode": "g_data",
-      "toNode": "data_1",
+      "fromNode": "l_dispatch",
+      "toNode": "l_pause",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e30",
-      "fromNode": "g_data",
-      "toNode": "data_2",
+      "fromNode": "l_pause",
+      "toNode": "l_submit",
       "fromSide": "right",
-      "toSide": "left"
+      "toSide": "left",
+      "color": "5",
+      "label": "answer is new event"
     },
     {
       "id": "e31",
-      "fromNode": "g_data",
-      "toNode": "data_3",
+      "fromNode": "l_dispatch",
+      "toNode": "l_authority",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e32",
-      "fromNode": "root",
-      "toNode": "g_implementation",
+      "fromNode": "g_interpret",
+      "toNode": "n_purpose",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e33",
-      "fromNode": "g_implementation",
-      "toNode": "implementation_1",
+      "fromNode": "g_interpret",
+      "toNode": "n_steps",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e34",
-      "fromNode": "root",
-      "toNode": "g_postponed",
+      "fromNode": "g_interpret",
+      "toNode": "n_facts",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e35",
-      "fromNode": "g_postponed",
-      "toNode": "postponed_1",
+      "fromNode": "g_interpret",
+      "toNode": "n_lexicon",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e36",
-      "fromNode": "g_postponed",
-      "toNode": "postponed_2",
+      "fromNode": "l_dispatch",
+      "toNode": "n_purpose",
       "fromSide": "right",
-      "toSide": "left"
+      "toSide": "left",
+      "color": "5",
+      "label": "interpret step"
     },
     {
       "id": "e37",
-      "fromNode": "g_postponed",
-      "toNode": "postponed_3",
+      "fromNode": "n_purpose",
+      "toNode": "n_steps",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e38",
-      "fromNode": "g_postponed",
-      "toNode": "postponed_4",
+      "fromNode": "n_steps",
+      "toNode": "n_facts",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e39",
-      "fromNode": "g_postponed",
-      "toNode": "postponed_5",
+      "fromNode": "n_lexicon",
+      "toNode": "n_steps",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e40",
-      "fromNode": "g_postponed",
-      "toNode": "postponed_6",
+      "fromNode": "g_rules",
+      "toNode": "r_rules",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e41",
-      "fromNode": "g_postponed",
-      "toNode": "postponed_7",
+      "fromNode": "g_rules",
+      "toNode": "r_interpret",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e42",
-      "fromNode": "g_postponed",
-      "toNode": "postponed_8",
+      "fromNode": "g_rules",
+      "toNode": "r_modules",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e43",
-      "fromNode": "g_postponed",
-      "toNode": "postponed_9",
+      "fromNode": "g_rules",
+      "toNode": "r_boundary",
       "fromSide": "right",
       "toSide": "left"
     },
     {
       "id": "e44",
-      "fromNode": "g_postponed",
-      "toNode": "postponed_10",
+      "fromNode": "r_rules",
+      "toNode": "l_dispatch",
+      "fromSide": "right",
+      "toSide": "left",
+      "color": "4",
+      "label": "dispatch"
+    },
+    {
+      "id": "e45",
+      "fromNode": "r_interpret",
+      "toNode": "n_steps",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e46",
+      "fromNode": "r_modules",
+      "toNode": "l_dispatch",
+      "fromSide": "right",
+      "toSide": "left",
+      "color": "5",
+      "label": "contracts"
+    },
+    {
+      "id": "e47",
+      "fromNode": "g_records",
+      "toNode": "o_diary",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e48",
+      "fromNode": "g_records",
+      "toNode": "o_todo",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e49",
+      "fromNode": "g_records",
+      "toNode": "o_done",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e50",
+      "fromNode": "g_records",
+      "toNode": "o_daily",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e51",
+      "fromNode": "g_records",
+      "toNode": "o_questions",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e52",
+      "fromNode": "g_records",
+      "toNode": "o_missing",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e53",
+      "fromNode": "g_records",
+      "toNode": "o_notes",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e54",
+      "fromNode": "g_records",
+      "toNode": "o_habit",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e55",
+      "fromNode": "g_records",
+      "toNode": "o_blocks",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e56",
+      "fromNode": "l_authority",
+      "toNode": "o_diary",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e57",
+      "fromNode": "l_authority",
+      "toNode": "o_todo",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e58",
+      "fromNode": "l_authority",
+      "toNode": "o_done",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e59",
+      "fromNode": "l_authority",
+      "toNode": "o_daily",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e60",
+      "fromNode": "l_authority",
+      "toNode": "o_blocks",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e61",
+      "fromNode": "o_diary",
+      "toNode": "n_purpose",
+      "fromSide": "right",
+      "toSide": "left",
+      "color": "5",
+      "label": "interpret diary text"
+    },
+    {
+      "id": "e62",
+      "fromNode": "o_todo",
+      "toNode": "o_missing",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e63",
+      "fromNode": "o_missing",
+      "toNode": "o_questions",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e64",
+      "fromNode": "o_questions",
+      "toNode": "l_pause",
+      "fromSide": "right",
+      "toSide": "left",
+      "color": "5",
+      "label": "answer event"
+    },
+    {
+      "id": "e65",
+      "fromNode": "o_todo",
+      "toNode": "o_blocks",
+      "fromSide": "right",
+      "toSide": "left",
+      "color": "5",
+      "label": "Todo may receive ghost Block"
+    },
+    {
+      "id": "e66",
+      "fromNode": "o_done",
+      "toNode": "o_blocks",
+      "fromSide": "right",
+      "toSide": "left",
+      "color": "5",
+      "label": "actual record"
+    },
+    {
+      "id": "e67",
+      "fromNode": "g_timeline",
+      "toNode": "t_timeline",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e68",
+      "fromNode": "g_timeline",
+      "toNode": "t_scheduler",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e69",
+      "fromNode": "g_timeline",
+      "toNode": "t_ghost",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e70",
+      "fromNode": "g_timeline",
+      "toNode": "t_example",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e71",
+      "fromNode": "g_timeline",
+      "toNode": "t_conflict",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e72",
+      "fromNode": "g_timeline",
+      "toNode": "t_actual",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e73",
+      "fromNode": "g_timeline",
+      "toNode": "t_clock",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e74",
+      "fromNode": "o_blocks",
+      "toNode": "t_timeline",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e75",
+      "fromNode": "t_scheduler",
+      "toNode": "o_todo",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e76",
+      "fromNode": "t_scheduler",
+      "toNode": "o_missing",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e77",
+      "fromNode": "t_scheduler",
+      "toNode": "o_blocks",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e78",
+      "fromNode": "t_timeline",
+      "toNode": "l_authority",
+      "fromSide": "right",
+      "toSide": "left",
+      "color": "5",
+      "label": "request Blocks via Librarian"
+    },
+    {
+      "id": "e79",
+      "fromNode": "t_ghost",
+      "toNode": "o_done",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e80",
+      "fromNode": "t_ghost",
+      "toNode": "o_questions",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e81",
+      "fromNode": "t_clock",
+      "toNode": "t_scheduler",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e82",
+      "fromNode": "g_storage",
+      "toNode": "s_root",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e83",
+      "fromNode": "g_storage",
+      "toNode": "s_events",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e84",
+      "fromNode": "g_storage",
+      "toNode": "s_ids",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e85",
+      "fromNode": "g_storage",
+      "toNode": "s_recovery",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e86",
+      "fromNode": "g_storage",
+      "toNode": "s_security",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e87",
+      "fromNode": "g_storage",
+      "toNode": "s_layout",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e88",
+      "fromNode": "l_authority",
+      "toNode": "s_root",
+      "fromSide": "right",
+      "toSide": "left",
+      "color": "4",
+      "label": "sole storage authority"
+    },
+    {
+      "id": "e89",
+      "fromNode": "l_submit",
+      "toNode": "s_events",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e90",
+      "fromNode": "l_failure",
+      "toNode": "s_recovery",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e91",
+      "fromNode": "s_root",
+      "toNode": "s_events",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e92",
+      "fromNode": "s_ids",
+      "toNode": "l_submit",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e93",
+      "fromNode": "g_runtime",
+      "toNode": "b_run",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e94",
+      "fromNode": "g_runtime",
+      "toNode": "b_code",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e95",
+      "fromNode": "g_runtime",
+      "toNode": "b_missing",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e96",
+      "fromNode": "g_runtime",
+      "toNode": "b_caveat",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e97",
+      "fromNode": "g_runtime",
+      "toNode": "b_sequence",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e98",
+      "fromNode": "b_run",
+      "toNode": "b_code",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e99",
+      "fromNode": "b_missing",
+      "toNode": "l_worker",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e100",
+      "fromNode": "b_missing",
+      "toNode": "t_timeline",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e101",
+      "fromNode": "g_future",
+      "toNode": "f_import",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e102",
+      "fromNode": "g_future",
+      "toNode": "f_notes",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e103",
+      "fromNode": "g_future",
+      "toNode": "f_habits",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e104",
+      "fromNode": "g_future",
+      "toNode": "f_mascot",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e105",
+      "fromNode": "g_future",
+      "toNode": "f_mobile",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e106",
+      "fromNode": "g_future",
+      "toNode": "f_security",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e107",
+      "fromNode": "g_future",
+      "toNode": "f_history",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e108",
+      "fromNode": "g_future",
+      "toNode": "f_onboarding",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e109",
+      "fromNode": "master",
+      "toNode": "ref_map",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e110",
+      "fromNode": "master",
+      "toNode": "ref_pseudo",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e111",
+      "fromNode": "ref_map",
+      "toNode": "ref_pseudo",
       "fromSide": "right",
       "toSide": "left"
     }
