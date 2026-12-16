@@ -1,18 +1,354 @@
-# project
+# Project map
 
-A personal life manager that lives your life with you. You write a diary; the machine turns
-it into todos, dones, blocks on a timeline and notes. Every part is an organ: alone it does
-not accomplish a full feat, together they are one app.
+The complete map of the system. This is the commander's room: use it to see the whole project, its organs, responsibilities, data paths and relationships. The detailed branches below preserve the full specification, examples, requirements, implementation notes, postponed ideas and unresolved decisions.
 
-One big checklist below: `[x]` is done, `[ ]` is not. Hard or yet impossible items live under **Postponed** at the bottom.
+**Three production layers**
+1. **This map:** what exists, what each part does, and how the whole system fits together.
+2. **[PSEUDOCODE.md](PSEUDOCODE.md):** the exact execution plan, step by step.
+3. **Rust code:** the implementation of that plan.
 
-**Tags on the build todos** (the todos used to build the app; same idea as the tags of the todos inside the app). Open todos end with tags, done items carry none. Find a group with `grep '#easy' PROJECT.md`.
-- `#easy` easily done
-- `#daily-work` needs daily work
-- `#resurfaces` comes back every day (none yet)
-- `#secondary` can wait
+When pseudocode exposes a missing component or relationship, return here and update the map first. Then update the pseudocode. Do not use implementation code to discover the architecture by repeatedly writing and deleting it.
 
-_Last updated: 2026-12-16_
+**Status:** built = implemented; partial = some implementation exists; idea = designed or proposed but not implemented; postponed = intentionally deferred. A status describes implementation, not whether the design branch is complete.
+
+## System map
+
+### Browser diary (built)
+
+**Functions:** `on_enter(line)`
+
+```text
+DIARY_INPUT(text):
+  preserve user-written line
+  SUBMIT("browser", "diary:add", text)
+```
+
+**Connects to:** LIBRARIAN (brain) — submits diary input.
+
+### Terminal (built)
+
+**Functions:** `ask-librarian`, `todo add`, `todo list`, `todo done`, `todo remove`
+
+```text
+input adapter only.
+owns no data.
+SUBMIT("terminal", event, input)
+```
+
+**Connects to:** LIBRARIAN (brain) — submits commands.
+
+### Mobile app (iOS) (idea)
+
+**Functions:** fast adder.
+
+```text
+later. same Librarian path.
+```
+
+**Connects to:** LIBRARIAN (brain) — submits input. The final mobile interface and authentication/session design remain open.
+
+### LIBRARIAN (brain) (partial)
+
+**Functions:** `SUBMIT()`, `NEXT_UNIVERSAL_ID()`, `worker()` (FIFO), `recover()`, `convert()`, `tag()`.
+
+```text
+SUBMIT(source, name, input):
+  validate input
+  id = NEXT_UNIVERSAL_ID()
+  append event to machine-written Diary history
+  enqueue event
+
+worker loop:
+  take oldest PENDING event
+  process one configured step at a time:
+    interpret | call organ | perform Librarian operation
+    missing required information -> ask user and pause at saved cursor
+    failure -> record report and stop or follow configured failure path
+    success -> store result and advance cursor
+  resume only when a later answer event arrives
+
+one FIFO lane, one step at a time.
+only the Librarian coordinates and decides.
+a configured rule may contain many sequential steps.
+```
+
+**Connects to:** Interpreter (facts and suggestions); Todo, Done, Daily and other organs (operations); Questions + notifications (request and answer path); `library/` (all reads and writes); Diary machine history (events, progress, results and failures); Missing-info finder (required-field checks); Clock (local time); Scheduler and Timeline data through Librarian operations.
+
+**Authority and boundaries:** The Librarian is the only coordinator, cross-module initiator, storage authority and universal ID issuer. Organs expose defined operations; they do not coordinate other organs or independently read/write the library. User-authored dispatch rules and explicit commands authorize configured internal steps. An interpreted future plan is presented as a GHOST Block for the user to validate, move, postpone or remove.
+
+**Event model:** Each event has a channel (route/context) and a text flow (content passed through configured steps). They are separate. Rules may inspect/transform text, extract values, pass arguments and emit another event with its own channel and text.
+
+**Recovery:** Restore interrupted work without repeating completed steps; retain a cursor; report unrecoverable failures. Exact replay, cursor ownership, loop detection and failure-path behavior remain open. Do not silently truncate valid rule chains.
+
+### rules.toml (built)
+
+**Functions / directives:** `on`, `prefix`, `run`, `emit`.
+
+```text
+user-authored dispatch rules:
+event -> ordered operation steps
+re-read rules on every event
+each step is executed by the Librarian
+```
+
+**Connects to:** LIBRARIAN — selects ordered workflows and organ operations. Rules describe event/action, module and data type, required information, arguments and result routing. A rule may chain Todo creation, Block creation/change, module updates and Diary reporting sequentially. Rules are trusted user configuration; the Librarian does not invent them. Exact syntax/capabilities and rule validation/dry-run remain subjects for the detailed specification.
+
+### modules.toml (idea)
+
+**Functions:** module contracts.
+
+```text
+for each organ:
+  identity and purpose
+  operations
+  required/optional inputs + types
+  outputs + types
+  success, failure and invalid-input responses
+  information supplied by Librarian vs returned by organ
+```
+
+**Connects to:** LIBRARIAN — tells it what each module can receive and return. The user maintains `library/modules.toml`; the exact schema remains open.
+
+### Interpreter (partial)
+
+**Functions:** `split_sentences()`, `sentence_type()`, `detect_topic()`, `derive_facts()`, `suggest()`.
+
+```text
+INTERPRET(text):
+  split into sentences and normalize
+  identify literal words and phrases
+  repeatedly apply meaning rules until no new facts
+  evaluate suggestion rules using derived facts
+  fill placeholders; allow multiple matches; deduplicate
+  identify contradictions
+  return structured facts and suggestions
+
+pure transformation: no file I/O, dispatch or authorization.
+```
+
+**Connects to:** LIBRARIAN — returns structured facts/suggestions for configured dispatch. One sentence may yield many facts. An uncertain future intention may suggest a GHOST Block; a contradiction may be reported to the user. Interpretation itself does not create records or authorize actions.
+
+### Interpretation rules (idea)
+
+**Functions:** word/phrase → meaning/fact; meaning/facts → suggestion.
+
+```text
+hand-written rules:
+literal phrase -> derived fact
+derived fact -> further fact or suggestion
+candidate lexical resources: WordNet / FrameNet / VerbNet
+```
+
+**Connects to:** Interpreter — supplies patterns and meaning/suggestion rules. Candidate lexical resources are not selected dependencies; coverage and licenses must be checked. Whether rules may learn from user answers is open; no silent rule changes.
+
+### Todo (partial)
+
+**Functions:** add, list, info, edit, remove, mark_done, check_missing, decoder/import.
+
+```text
+record:
+  id, title, is_done, tags
+  prerequisites, subtasks
+  optional duration, time, place, notes and other metadata
+
+remove -> removed collection, not hard deletion
+is_done and tags are independent
+prerequisites and subtasks are distinct relationships
+```
+
+**Connects to:** LIBRARIAN (all operations/storage); Missing-info finder (required fields); Scheduler (open Todos); Done (completion relationship); Daily (generated copies); Blocks/Timeline (planned time). A prerequisite may block multiple Todos; e.g. D = E + F + G. Whether relationships form a strict tree or general graph remains open. The current implementation's completion cascade through `blocks` is not the final relationship contract.
+
+### Done (idea)
+
+**Functions:** add, list, info.
+
+```text
+accomplishment
+actual_start, actual_end
+optional linked Todo
+may exist without a Todo
+```
+
+**Connects to:** Todo (completion and relation); Blocks (finished activity); Diary (recorded accomplishments); Timeline (past). Done is a separate collection and records what actually happened. Scheduled end time alone never proves completion.
+
+### Daily (idea)
+
+**Functions:** define, generate_due().
+
+```text
+for each definition due today:
+  if this occurrence was not already generated:
+    create a distinct Todo copy
+```
+
+**Connects to:** Todo — generated occurrences enter the main Todo collection. Recurrence candidates include every day, every two days and weekly. The daemon checks due definitions; duplicate prevention is required. Daily definitions and their Todo occurrences are distinct.
+
+### Questions + notifications (idea)
+
+**Functions:** `ask(fields)`, `notify()`.
+
+```text
+question/request is one event
+answer is a later, separate event
+notification presents choices or fields
+answer event returns to Librarian
+Librarian resumes the saved work cursor
+```
+
+**Connects to:** LIBRARIAN — receives requests and later answers. The Librarian remains available between the request and answer events. Notifications also cover ghost-time prompts, contradictions, failures and other configured reminders. At a ghost's proposed time, ask what the user is doing; if occupied, the ghost may move. A notification panel is intended; its visual design is postponed. The example "you slept badly, here is what you should do" is only a possible rule-based reminder based on recorded context, not a claim that the software knows the user's mental state.
+
+### Missing-info finder (idea)
+
+**Functions:** `find_missing(todo)`.
+
+```text
+inspect required fields for a Todo
+collect missing values (e.g. when? how long? where?)
+return the missing-field list to Librarian
+Librarian asks through Questions
+```
+
+**Connects to:** Todo (metadata/required fields); LIBRARIAN (coordination); Questions + notifications (ask for missing information). Never invent duration, time, location or other required information. A question may be asked again if the answer still leaves required information missing; there is no global one-question-per-field rule.
+
+### Scheduler (idea)
+
+**Functions:** `schedule()`, `random_todo_for_tomorrow()`, `deadline_check()`.
+
+```text
+horizon = 7 days
+for each open Todo:
+  ask for missing required information
+  find earliest compatible gap
+  if a suitable gap exists:
+    create GHOST Block
+  otherwise leave unscheduled
+
+fill one Todo at a time
+if proposed time is occupied, Librarian decides where ghost wanders
+if deadline approaches, suggest moving the Todo earlier
+```
+
+**Connects to:** Todo (open plans and metadata); Blocks (GHOST placement); Timeline (existing occupied intervals); Clock (NOW); Questions (missing information); LIBRARIAN (all coordination). No fixed periodic recalculation. Compatibility may depend on activity and location layers. A free interval is not automatically suitable if location/context conflicts.
+
+### Blocks (idea)
+
+**Functions:** create, move, stretch, trim, info.
+
+```text
+id, start, end
+layer: activity | location | later layers
+state: GHOST -> PLANNED -> ACTUAL -> done
+
+early start -> move to immediately after NOW; record actual start
+early finish -> trim unused trailing interval; record actual end
+new large Block -> future Blocks may scooch and jiggle
+conflicting activities on same layer -> ask user what happened
+```
+
+**Connects to:** Scheduler (ghost placement); Timeline TUI (display); Todo/Daily/Done (optional relationships); LIBRARIAN (creation, conversion, storage and edits). Blocks may be independent (e.g. sleep) or related to a Todo, Done or Daily occurrence. One actual occupation at a time; independent layers such as location may overlap. Flexible movement, pinning, priority and stretching rules remain open. A later habit system may allow good-habit Blocks to displace bad-habit Blocks, but this is postponed. Cross-midnight Blocks must preserve start/end dates, local times, timezone and daylight-saving behavior.
+
+### Timeline (TUI) (idea / prototype direction)
+
+**Functions:** `draw_day()`, `hour_ruler()`, `now_line()`, `zoom()`.
+
+```text
+blocks = LIBRARIAN.get_blocks(range)
+draw time ruler
+draw Blocks by layer
+draw NOW line: ▼ YOU NOW
+never reads files or writes storage
+```
+
+**Connects to:** LIBRARIAN — requests Blocks for a date range and submits edits through it; Blocks — display. Timeline is a monitor/view, not a storage owner or scheduler. Initial layers: activity/occupation and location; more are undecided. The activity layer allows one actual occupation at a time. A seven-column weekday view was an experiment, not a final decision. The intended Timeline is continuous, with agenda/day, week and calendar zoom ideas; the Linux TUI is temporary and mobile UI is later. Location may come from explicit user input or future iOS signals; inference policy remains open.
+
+### Clock (idea)
+
+**Functions:** `now()`.
+
+```text
+read OS local date/time and timezone
+no application network request
+```
+
+**Connects to:** LIBRARIAN and Scheduler — supplies current local time and date. OS accuracy and synchronization are outside application behavior.
+
+### library/ (built)
+
+**Functions / contents:** Librarian-managed module collections, data files, per-program streams, event history, removed records, module contracts and dispatch/interpretation rules.
+
+```text
+library/
+  modules.toml
+  rules.toml
+  data/...
+  removed/...
+  librarian event history
+only Librarian reads/writes project library
+```
+
+**Connects to:** LIBRARIAN — sole storage authority. The current implementation includes `library/data/librarian/events.log` and append-only per-program `stream.jsonl` files; the exact final layout and storage engine remain open. Data stays on-device. Encryption at rest and key management are postponed. Stable non-reused universal IDs, validation, safe writes, schema versions and restart recovery are requirements; atomic replacement, snapshots, replay, backups and final format remain technical decisions.
+
+### Diary log (partial)
+
+**Functions:** preserve user-written lines; append machine-written event, step, result and failure records.
+
+```text
+user line: original input remains intact
+machine history:
+  event submitted
+  each processing step and cursor
+  result or failure report
+append-only history; do not edit old history lines
+```
+
+**Connects to:** LIBRARIAN — event history and audit trail; Notes (postponed) — a selected/highlighted Diary passage may be copied to a structured destination. The event history is a machine-written part of the Diary, not an Interpreter or decision-maker. Diagnostic logs must not contain raw user text.
+
+### English phrase list (idea)
+
+**Functions:** phrase → meaning.
+
+A public, pre-AI English phrase/meaning resource sits beside the user's own rules and local lexical resources. It supplements, rather than replaces, hand-written interpretation rules.
+
+**Connects to:** Interpreter — phrase meanings and patterns. Candidate lexical resources and licensing are detailed below.
+
+### Notes (postponed) (idea)
+
+**Functions:** dictionary, encyclopedia, questions notebook, writing corner, general notes.
+
+```text
+highlight/select a Diary passage
+-> copy it to a structured destination
+each destination has its own purpose and style
+```
+
+**Connects to:** Diary log — selected passages can be copied; future search/review suggestions may resurface saved material. The large notebook may also hold given-up and not-doable Todos.
+
+### Later (postponed)
+
+**Branches:** notes and research collections; importer; habit maker/quitter and sleep tracking; material-readiness gauge; allowed-time and anti-lists; bucket list; systemwide search/tags; rules validation/dry-run; onboarding/daily briefing; OS activity observations; local diagnostics panel; Arduino/sensor input; mobile interface; companion website; Obsidian integration; mascot/book-cube concept.
+
+These are future ideas, not current implementation requirements. Full details, examples, historical alternatives and scope exclusions are preserved in the detailed branches below.
+
+## Map of the detailed branches
+
+The following specification is part of this map. Each link opens the expanded branch containing its requirements, examples, decisions, implementation status and open questions.
+
+- **Purpose, philosophy and global constraints:** [Principles](#principles), [Product purpose and experience](#product-purpose-and-experience).
+- **Librarian, modules, rules and event routing:** [Architecture: modules and the librarian](#architecture-modules-and-the-librarian), [Confirmed coordination decisions](#confirmed-coordination-decisions-2026-12-16), [Module operation contracts](#module-operation-contracts-still-to-define).
+- **Interpreter and language resources:** [Candidate English lexical and semantic resources](#candidate-english-lexical-and-semantic-resources), [Interpretation rules prototype](#interpretation-rules-prototype), [Interpretation and event history](#relationship-between-interpretation-coordination-and-event-history).
+- **Event history, IDs and recovery:** [Event history prototype](#event-history-prototype), [Persistence and data integrity](#persistence-recovery-and-data-integrity-requirements).
+- **Runtime and module boundaries:** [Runtime and startup](#runtime-and-startup), [Module and interface boundaries](#module-and-interface-boundaries).
+- **Browser, terminal and capture paths:** [Implementation checklist](#implementation-checklist), [How to run](#how-to-run).
+- **Todo, Done and Daily:** [Todo design](#todo), [Done and completion](#done), [Daily](#daily).
+- **Blocks, Scheduler and Timeline:** [Timeline and scheduling](#timeline), [Timeline layers and conflicts](#timeline-layers-and-conflicts), [Flexible Blocks and actual time](#flexible-blocks-and-actual-time).
+- **Clock and time semantics:** [Clock](#clock), [Cross-midnight and local time](#cross-midnight-and-local-time).
+- **Storage and security:** [Persistence and data integrity](#persistence-recovery-and-data-integrity-requirements), [Postponed safety](#safety).
+- **Future branches:** [Postponed](#postponed), including Notes, Importer, Trackers, Habits, Learning-material readiness, Allowed-time and anti-lists, onboarding, diary suggestions, additional inputs, integrations and mascot concept.
+- **Historical alternatives and exclusions:** [Historical proposals and experiments](#historical-proposals-and-experiments-not-current-requirements), [Source-note audit and precedence](#source-note-audit-and-precedence).
+
+---
+
+# Detailed project specification
 
 ## Principles
 
