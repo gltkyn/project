@@ -337,11 +337,11 @@ The following specification is part of this map. Each link opens the expanded br
 - **Librarian, modules, rules and event routing:** [Architecture: modules and the librarian](#architecture-modules-and-the-librarian), [Confirmed coordination decisions](#confirmed-coordination-decisions-2026-12-16), [Module operation contracts](#module-operation-contracts-still-to-define).
 - **Interpreter and language resources:** [Candidate English lexical and semantic resources](#candidate-english-lexical-and-semantic-resources), [Interpretation rules prototype](#interpretation-rules-prototype), [Interpretation and event history](#relationship-between-interpretation-coordination-and-event-history).
 - **Event history, IDs and recovery:** [Event history prototype](#event-history-prototype), [Persistence and data integrity](#persistence-recovery-and-data-integrity-requirements).
-- **Runtime and module boundaries:** [Runtime and startup](#runtime-and-startup), [Module and interface boundaries](#module-and-interface-boundaries).
-- **Browser, terminal and capture paths:** [Implementation checklist](#implementation-checklist), [How to run](#how-to-run).
-- **Todo, Done and Daily:** [Todo design](#todo), [Done and completion](#done), [Daily](#daily).
-- **Blocks, Scheduler and Timeline:** [Timeline and scheduling](#timeline), [Timeline layers and conflicts](#timeline-layers-and-conflicts), [Flexible Blocks and actual time](#flexible-blocks-and-actual-time).
-- **Clock and time semantics:** [Clock](#clock), [Cross-midnight and local time](#cross-midnight-and-local-time).
+- **Runtime and module boundaries:** [Runtime and startup](#runtime-and-module-design-principles), [Module and interface boundaries](#runtime-and-module-design-principles).
+- **Browser, terminal and capture paths:** [Implementation checklist](#librarian), [How to run](#how-to-run).
+- **Todo, Done and Daily:** [Todo design](#todo-plans), [Done and completion](#done-the-past), [Daily](#daily).
+- **Blocks, Scheduler and Timeline:** [Timeline and scheduling](#timeline), [Timeline layers and conflicts](#timeline-time-layers-and-placement-behavior), [Flexible Blocks and actual time](#timeline-time-layers-and-placement-behavior).
+- **Clock and time semantics:** [Clock](#confirmed-coordination-decisions-2026-12-16), [Cross-midnight and local time](#timeline-time-layers-and-placement-behavior).
 - **Storage and security:** [Persistence and data integrity](#persistence-recovery-and-data-integrity-requirements), [Postponed safety](#safety).
 - **Future branches:** [Postponed](#postponed), including Notes, Importer, Trackers, Habits, Learning-material readiness, Allowed-time and anti-lists, onboarding, diary suggestions, additional inputs, integrations and mascot concept.
 - **Historical alternatives and exclusions:** [Historical proposals and experiments](#historical-proposals-and-experiments-not-current-requirements), [Source-note audit and precedence](#source-note-audit-and-precedence).
