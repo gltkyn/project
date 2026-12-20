@@ -1,0 +1,9 @@
+{
+  "name":"Daybook", "short_name":"Daybook",
+  "start_url":"./", "scope":"./", "display":"standalone",
+  "background_color":"#0b0c14", "theme_color":"#0b0c14",
+  "icons":[
+    {"src":"./touch.png","sizes":"180x180","type":"image/png"},
+    {"src":"./mark.svg","sizes":"any","type":"image/svg+xml"}
+  ]
+}

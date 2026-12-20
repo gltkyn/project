@@ -1,0 +1,124 @@
+// All four views read one local book. Mutations run inside one IndexedDB transaction.
+export const empty = () => ({ format: 'daybook/1', entries: [], tasks: [], dones: [], blocks: [] })
+export const pad = n => String(n).padStart(2, '0')
+export function day(ms = Date.now()) {
+  const d = new Date(ms)
+  return [d.getFullYear(), pad(d.getMonth()+1), pad(d.getDate())].join('-')
+}
+export function clock(ms) {
+  const d = new Date(ms)
+  return pad(d.getHours()) + ':' + pad(d.getMinutes())
+}
+export function shift(date, offset) {
+  const d = new Date(date + 'T12:00')
+  d.setDate(d.getDate()+offset)
+  return day(d)
+}
+export function stamp(date, time) {
+  const ms = new Date(date + 'T' + time).getTime()
+  if (!Number.isFinite(ms) || day(ms) !== date || clock(ms) !== time)
+    throw Error('Choose a valid local date and time.')
+  return ms
+}
+export function interval(date, start, end) {
+  if (start === end) throw Error('Choose different start and end times.')
+  return { start: stamp(date, start), end: stamp(end < start ? shift(date,1) : date, end) }
+}
+export function find(book, kind, id) {
+  const record = book[kind].find(x => x.id === id)
+  if (!record) throw Error('This item has changed. Please reopen it.')
+  return record
+}
+function add(book, kind, text, fields = {}) {
+  if (!text.trim()) throw Error('Please write something first.')
+  const item = { id: crypto.randomUUID(), text, created: Date.now(), ...fields }
+  book[kind].unshift(item)
+  return item
+}
+export function write(book, kind, text, entryId = null) {
+  if (entryId) {
+    find(book, 'entries', entryId)
+    if ([...book.tasks,...book.dones].some(x => x.entryId === entryId))
+      throw Error('This entry is already linked.')
+  }
+  if (kind === 'entries') return add(book, kind, text)
+  if (kind === 'tasks') return add(book, kind, text.trim(), { entryId, status:'Open' })
+  if (kind === 'dones') return add(book, kind, text.trim(), { entryId, taskId:null })
+  throw Error('Unknown entry type.')
+}
+export function complete(book, id) {
+  const task = find(book,'tasks',id)
+  if (task.status !== 'Open') throw Error('Already completed.')
+  task.status = 'Completed'
+  return add(book,'dones',task.text,{ taskId:id, entryId:task.entryId })
+}
+export function reopen(book, id) {
+  const done = find(book,'dones',id)
+  if (!done.taskId) throw Error('This accomplishment has no Todo.')
+  find(book,'tasks',done.taskId).status = 'Open'
+  book.dones = book.dones.filter(x => x.id !== id)
+}
+export function rename(book, kind, id, text) {
+  if (!text.trim()) throw Error('Please write something first.')
+  const record = find(book,kind,id)
+  record.text = kind === 'entries' ? text : text.trim()
+  const taskId = kind === 'tasks' ? id : record.taskId
+  if (taskId) {
+    find(book,'tasks',taskId).text = record.text
+    for (const x of [...book.blocks,...book.dones]) if (x.taskId === taskId) x.text = record.text
+  }
+}
+export function remove(book,kind,id) {
+  const item = find(book,kind,id)
+  if (kind === 'dones' && item.taskId) return reopen(book,id)
+  if (kind === 'tasks') {
+    if (item.status !== 'Open') throw Error('Reopen this Todo first.')
+    for (const b of book.blocks) if (b.taskId === id) b.taskId = null
+  }
+  if (kind === 'entries') {
+    for (const x of [...book.tasks,...book.dones]) if (x.entryId === id) x.entryId = null
+  }
+  book[kind] = book[kind].filter(x => x.id !== id)
+}
+export function schedule(book,{ id, text, taskId, start, end }) {
+  if (!(end > start)) throw Error('Check the block times.')
+  if (book.blocks.some(b => b.id !== id && b.start < end && b.end > start))
+    throw Error('Another block occupies this time. Choose a free slot.')
+  if (taskId) text = find(book,'tasks',taskId).text
+  if (!text.trim()) throw Error('Give this block a title.')
+  const fields = {start, end, taskId: taskId || null}
+  if (id) return Object.assign(find(book,'blocks',id),fields,{text:text.trim()})
+  return add(book,'blocks',text.trim(),fields)
+}
+// Only import the known shape. Never display imported content as markup.
+export function validate(book) {
+  const check = ok => { if (!ok) throw Error('Invalid or incompatible Daybook backup.') }
+  const validTime = t => Number.isSafeInteger(t) && t >= 0 && t < 253402300800000
+  const seen = new Set()
+  check(book?.format === 'daybook/1')
+  for (const name of ['entries','tasks','dones','blocks']) {
+    check(Array.isArray(book[name]))
+    for (const x of book[name]) {
+      check(x && typeof x.text === 'string' && x.text.trim() && validTime(x.created))
+      check(typeof x.id === 'string' && /^[a-f0-9-]{36}$/.test(x.id) && !seen.has(x.id))
+      seen.add(x.id)
+    }
+  }
+  const tasks = new Map(book.tasks.map(t => [t.id,t]))
+  const entries = new Set(book.entries.map(e => e.id))
+  const completed = new Set()
+  for (const x of [...book.tasks,...book.dones]) check(x.entryId === null || entries.has(x.entryId))
+  for (const d of book.dones) if (d.taskId !== null) {
+    const task = tasks.get(d.taskId)
+    check(task && !completed.has(task.id) && d.text === task.text && d.entryId === task.entryId)
+    completed.add(task.id)
+  }
+  for (const task of book.tasks) check(task.status === (completed.has(task.id) ? 'Completed' : 'Open'))
+  let end = 0
+  for (const b of [...book.blocks].sort((a,b) => a.start-b.start)) {
+    check(validTime(b.start) && validTime(b.end) && b.end > b.start && b.start >= end)
+    check(b.taskId === null || tasks.get(b.taskId)?.text === b.text)
+    end = b.end
+  }
+  return book
+}

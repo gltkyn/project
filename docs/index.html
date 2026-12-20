@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b0c14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Daybook">
+  <title>Daybook</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./touch.png">
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="night" aria-hidden="true"></canvas>
+  <main id="pages" aria-label="Daybook">
+    <section class="page" id="timeline" aria-label="Timeline" inert>
+      <div class="frame">
+        <header><h1>Timeline</h1><button id="now">Now</button><button class="primary round" id="newBlock" aria-label="Add time block" data-icon="plus"></button></header>
+        <div class="dates">
+          <button id="previous" aria-label="Previous day" data-icon="left"></button>
+          <label id="dateCaption"><span></span><input aria-label="Select a date" type="date" id="date"></label>
+          <button id="next" aria-label="Next day" data-icon="right"></button>
+        </div>
+        <div id="hours" class="scroll" tabindex="0" aria-label="24 hour timeline"></div>
+      </div>
+    </section>
+    <section class="page" id="diary" aria-label="Diary">
+      <div id="journal" class="scroll">
+        <div id="greeting">
+          <div class="writeArea">
+            <form id="compose" autocomplete="off">
+              <button type="button" id="mode" aria-label="Diary, more ways to write and backups" data-icon="feather"></button>
+              <textarea id="writing" rows="1" placeholder="Write anything…" aria-label="Write anything" enterkeyhint="send"></textarea>
+              <button class="primary round" id="send" aria-label="Save diary entry" data-icon="plane"></button>
+            </form>
+            <nav id="homeNav" aria-label="Pages"></nav>
+          </div>
+        </div>
+        <div id="history" class="frame" hidden>
+          <header><h1>Diary</h1><button id="backToWrite" aria-label="Write an entry" data-icon="feather"></button></header>
+          <div id="entries"></div>
+        </div>
+      </div>
+    </section>
+    <section class="page" id="todo" aria-label="Todo" inert>
+      <div class="frame">
+        <header><h1>Todo</h1><button id="newTodo" class="primary round" aria-label="Add todo" data-icon="plus"></button></header>
+        <div id="tasks" class="scroll"></div>
+      </div>
+    </section>
+    <section class="page" id="done" aria-label="Done" inert>
+      <div class="frame">
+        <header><h1>Done</h1><button id="newDone" class="primary round" aria-label="Log an accomplishment" data-icon="plus"></button></header>
+        <div id="dones" class="scroll"></div>
+      </div>
+    </section>
+  </main>
+  <nav id="footNav" aria-label="Pages" hidden></nav>
+  <aside id="notice" role="status" hidden><span></span><button hidden></button></aside>
+  <dialog id="sheet" aria-labelledby="sheetTitle">
+    <div class="heading"><h2 id="sheetTitle"></h2><button id="close" aria-label="Close" data-icon="close"></button></div>
+    <form id="details" autocomplete="off"></form>
+  </dialog>
+  <noscript>Daybook needs JavaScript to save entries on this device.</noscript>
+  <script src="./night.js" defer></script>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

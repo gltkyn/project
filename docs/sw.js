@@ -1,0 +1,28 @@
+// Scope caches by full deployment path, including GitHub Pages project prefixes.
+const root = self.registration.scope
+const prefix = 'daybook:'+root+':'
+const cacheKey = prefix+'v2'
+const shell = ['index.html','style.css','night.js','model.mjs','storage.mjs','app.mjs',
+  'icons.mjs','mark.svg','touch.png','manifest.webmanifest'].map(file => new URL(file,root).href)
+self.addEventListener('install',event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheKey)
+    await cache.addAll(shell.map(url => new Request(url,{cache:'reload'})))
+  })())
+})
+self.addEventListener('activate',event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith(prefix) && key!==cacheKey) await caches.delete(key)
+    }
+    await self.clients.claim()
+  })())
+})
+self.addEventListener('fetch',event => {
+  if (event.request.method !== 'GET') return
+  const url = new URL(event.request.url)
+  url.search=''
+  const key = url.href===root ? shell[0] : url.href
+  if (!shell.includes(key)) return
+  event.respondWith(caches.open(cacheKey).then(cache => cache.match(key)).then(hit => hit || fetch(event.request)))
+})
