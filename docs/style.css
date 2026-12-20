@@ -155,3 +155,19 @@ html, body {overflow:clip}
  .empty {margin-top:8px}
  #history header {padding-top:6px}
 }
+#details .toggle {flex-direction:row; align-items:center; gap:10px; min-height:38px; color:var(--ink); font-size:1rem;cursor:pointer}
+#details .toggle input {appearance:auto; width:22px; min-height:22px; height:22px; margin:0; padding:0; accent-color:var(--accent)}
+#details .slot {font-size:.88rem;color:var(--accent)}
+#details .caution {font-size:.88rem;color:#ffcf9f}
+#details .bar {flex-wrap:wrap}
+#details .bar button {padding:0 12px}
+#details textarea {field-sizing:content; max-height:26vh}
+.evidence {border-top:1px solid var(--line); padding-top:6px}
+.evidence summary {cursor:pointer; padding:11px 0; color:var(--accent); font-size:.94rem}
+.evidence blockquote {white-space:pre-wrap; overflow-wrap:anywhere; margin:6px 0 12px; padding-left:12px; border-left:2px solid var(--accent); line-height:1.5}
+.evidence h3 {font-size:.88rem; color:var(--subtle); margin:20px 0 6px}
+.words>div {display:flex; justify-content:space-between; gap:12px; font-size:.92rem; padding:7px 0; border-top:1px solid var(--line); overflow-wrap:anywhere}
+.words b {font-weight:500}
+.words span {color:var(--subtle); text-align:right}
+.choices {display:flex; gap:6px; overflow-x:auto}
+#notice span {overflow-wrap:anywhere; display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}

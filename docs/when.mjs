@@ -1,0 +1,129 @@
+import {day,clock,shift,stamp,interval,pad} from './model.mjs'
+import {numbers} from './english.mjs'
+
+const weekdays = 'sunday monday tuesday wednesday thursday friday saturday'.split(' ')
+const dayPattern = /\b(?:(?:on|by)\s+)?(the day after tomorrow|today|tomorrow|tonight|yesterday|(?:(?:next|last|this) )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\d{4}-\d\d?-\d\d?|in (?:\d+|one|two|three|four|five|six|seven) days?)\b/gi
+function dateFor(phrase,now,isPast) {
+  const today = day(now)
+  if (/^\d/.test(phrase)) {
+    const [year,m,d] = phrase.split('-')
+    const date = [year,pad(m),pad(d)].join('-')
+    return Number(year)>=1970 && day(new Date(date+'T12:00'))===date ? date : null
+  }
+  if (phrase.startsWith('in ')) {
+    const count = phrase.split(' ')[1]
+    const n = numbers[count] ?? Number(count)
+    return n<=3650 ? shift(today,n) : null
+  }
+  const relative = {today:0,tomorrow:1,tonight:0,yesterday:-1,'the day after tomorrow':2}
+  if (phrase in relative) return shift(today,relative[phrase])
+  const [prefix,name] = phrase.includes(' ') ? phrase.split(' ') : ['',phrase]
+  const delta = weekdays.indexOf(name) - new Date(now).getDay()
+  const past = prefix==='last' || (!prefix && isPast)
+  if (past) return shift(today,delta<0?delta:delta-7)
+  return shift(today,delta>0 || (prefix!=='next' && delta===0) ? delta : delta+7)
+}
+const amount = '(?:[0-9]+(?:\\.[0-9]+)?|'+Object.keys(numbers).join('|')+'|an?|half(?: an)?|a quarter of an)'
+const unit = '(?:hours?|hrs?|h|minutes?|mins?)'
+const duration = new RegExp('\\b(?:for\\s+)?('+amount+')\\s*('+unit+')\\b(?:\\s+(?:and\\s+)?('+amount+')\\s*(minutes?|mins?)\\b)?(?!\\s+ago\\b)','gi')
+function minuteCount(value,unit) {
+  value=value.toLowerCase()
+  const n = /^an?$/.test(value)?1:value.startsWith('half')?.5:value.includes('quarter')?.25:numbers[value]??Number(value)
+  return n * (/^h/i.test(unit)?60:1)
+}
+const offset = new RegExp('\\b(in\\s+)?('+amount+')\\s*('+unit+')(\\s+ago)?\\b','gi')
+const mixed = new RegExp('\\b('+amount+')\\s+and\\s+a\\s+half\\s+hours?\\b','gi')
+const time = '(?:noon|midnight|\\d{1,2}(?::\\d{2})?(?:\\s*[ap]m)?)'
+const range = new RegExp('\\b(?:from\\s+|between\\s+|at\\s+)?('+time+')\\s*(to|until|till|through|and|[-–—])\\s*('+time+')\\b','gi')
+const single = new RegExp('\\b(at|by|around|starting at|from)\\s+('+time+')\\b','gi')
+function parseClock(raw) {
+  const value = raw.toLowerCase()
+  if (value==='noon') return '12:00'
+  if (value==='midnight') return '00:00'
+  const [,h,m,ampm] = value.match(/^(\d+)(?::(\d+))?\s*([ap]m)?$/)
+  if (+h>23 || +m>59 || (ampm && (+h>12 || +h===0))) return null
+  if (!ampm && !m && +h>=1 && +h<=12 && h[0]!=='0') return null
+  const hour = ampm ? +h%12+(ampm==='pm'?12:0) : +h
+  return pad(hour)+':'+(m||'00')
+}
+
+// Return the unconsumed action text too. Keep missing facts null.
+export function extractWhen(text,now,isPast) {
+  const facts=[], warnings=[]
+  let date=null, start=null, end=null, minutes=null, deadline=false, seenTime=false, seenDay=false
+  const uncertain = value => { warnings.push('Check “'+value+'”.') }
+  text=text.replace(/\b([ap])\.m\.?/gi,'$1m').replace(dayPattern,(raw,phrase)=>{
+    const name=phrase.toLowerCase()
+    const resolved=dateFor(name,now,isPast)
+    if (seenDay || !resolved) { uncertain(raw); return raw }
+    seenDay=true
+    date=resolved
+    facts.push(raw+' → '+date)
+    if (name==='tonight') warnings.push('Choose an evening time.')
+    if (/^next |^this /.test(name)) warnings.push('Check the weekday.')
+    return ' '
+  })
+  text=text.replace(offset,(raw,lead,n,u,ago)=>{
+    if (!lead && !ago) return raw
+    const count=minuteCount(n,u)
+    if (seenDay || seenTime || count<=0 || !Number.isInteger(count) || count>20160 || !!ago!==isPast) {uncertain(raw);return raw}
+    const moment=now+(ago?-1:1)*count*60000
+    date=day(moment)
+    start=clock(moment)
+    seenTime=seenDay=true
+    facts.push(raw+' → '+date+' '+start)
+    return ' '
+  })
+  text=text.replace(mixed,(_,n)=>String(minuteCount(n,'hours')/60+.5)+' hours')
+  text=text.replace(duration,(raw,n,u,extra,unit)=>{
+    const total=minuteCount(n,u)+(extra?minuteCount(extra,unit):0)
+    if (minutes || !Number.isInteger(total) || total<=0 || total>=1440) { uncertain(raw); return raw }
+    minutes=total
+    facts.push(raw+' → '+minutes+' min')
+    return ' '
+  })
+  text=text.replace(range,(raw,a,separator,b)=>{
+    if (separator.toLowerCase()==='and' && !/^between /i.test(raw)) return raw
+    if (seenTime || (!/^(?:from|between|at) /i.test(raw) && !/[:ap]|noon|midnight/i.test(raw))) { uncertain(raw);return raw }
+    seenTime=true
+    const first=parseClock(a), last=parseClock(b)
+    if (!first || !last || first===last) { uncertain(raw);return raw }
+    start=first
+    end=last
+    facts.push(raw+' → '+start+'–'+end)
+    return ' '
+  })
+  text=text.replace(single,(raw,prep,t)=>{
+    if (seenTime) { uncertain(raw);return raw }
+    seenTime=true
+    const at=parseClock(t)
+    if (!at) { warnings.push('Choose AM or PM and check “'+raw+'”.'); return raw }
+    if (prep.toLowerCase()==='by') {deadline=true;return raw}
+    if (prep.toLowerCase()==='around') uncertain(raw)
+    start=at
+    facts.push(raw+' → '+start)
+    return ' '
+  })
+  if (/\b(?:morning|afternoon|evening|later|ago|next week|next month|after|before|until|every|weekend|someday|instead|except|either|or|about|roughly|around|sometimes|daily|weekly|usually)\b|\b(?:\d{1,2}:\d{2}|\d+\s*[ap]m)\b/i.test(text))
+    warnings.push('Check the timing or alternatives.')
+  if (isPast && date && date>day(now) || !isPast && date && date<day(now)) warnings.push('Check the day and tense.')
+  if (start) {
+    if (!date) { date=day(now); warnings.push('Confirm the date.') }
+    try {
+      const begin=stamp(date,start)
+      if (end) {
+        const elapsed=(interval(date,start,end).end-begin)/60000
+        if (minutes && minutes!==elapsed) warnings.push('The duration differs from this interval.')
+        minutes=elapsed
+        if (end<start) warnings.push('Ends the next day.')
+      } else if (minutes) {
+        const stop=begin+minutes*60000
+        end=clock(stop)
+        if (day(stop)!==date) warnings.push('Ends the next day.')
+      } else warnings.push('Choose an end time.')
+      if (isPast ? begin+(minutes||0)*60000>now : begin<now) warnings.push('Check this time against the entry time.')
+    } catch { warnings.push('Choose a valid local time.');start=end=null }
+  }
+  if (minutes && minutes>=1440) {warnings.push('Check this long interval.');minutes=null;end=null}
+  return {text:text.trim().replace(/\s+/g,' ').replace(/^,\s*|,\s*$/g,''),date,start,end,minutes,deadline,facts,warnings}
+}

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'none'; worker-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b0c14">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,7 +34,7 @@
           <div class="writeArea">
             <form id="compose" autocomplete="off">
               <button type="button" id="mode" aria-label="Diary, more ways to write and backups" data-icon="feather"></button>
-              <textarea id="writing" rows="1" placeholder="Write anything…" aria-label="Write anything" enterkeyhint="send"></textarea>
+              <textarea spellcheck="false" autocorrect="off" id="writing" rows="1" placeholder="Write anything…" aria-label="Write anything" enterkeyhint="send"></textarea>
               <button class="primary round" id="send" aria-label="Save diary entry" data-icon="plane"></button>
             </form>
             <nav id="homeNav" aria-label="Pages"></nav>

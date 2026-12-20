@@ -35,15 +35,25 @@ function add(book, kind, text, fields = {}) {
   book[kind].unshift(item)
   return item
 }
-export function write(book, kind, text, entryId = null) {
+// A manually linked entry owns the whole text. Interpreted actions own a clause.
+export function links(book,id) {
+  return [
+    ...book.tasks.filter(t=>t.entryId===id),
+    ...book.dones.filter(d=>d.reportId===id || (!d.taskId && d.entryId===id))
+  ]
+}
+export function linked(book,entryId,part) {
+  return links(book,entryId).some(x => part==null || x.part==null || x.part===part)
+}
+export function write(book, kind, text, entryId = null, part = null) {
   if (entryId) {
     find(book, 'entries', entryId)
-    if ([...book.tasks,...book.dones].some(x => x.entryId === entryId))
+    if (linked(book,entryId,part))
       throw Error('This entry is already linked.')
   }
   if (kind === 'entries') return add(book, kind, text)
-  if (kind === 'tasks') return add(book, kind, text.trim(), { entryId, status:'Open' })
-  if (kind === 'dones') return add(book, kind, text.trim(), { entryId, taskId:null })
+  if (kind === 'tasks') return add(book, kind, text.trim(), { entryId, part, status:'Open' })
+  if (kind === 'dones') return add(book, kind, text.trim(), { entryId, part, taskId:null })
   throw Error('Unknown entry type.')
 }
 export function complete(book, id) {
@@ -62,6 +72,9 @@ export function rename(book, kind, id, text) {
   if (!text.trim()) throw Error('Please write something first.')
   const record = find(book,kind,id)
   record.text = kind === 'entries' ? text : text.trim()
+  if (kind==='dones') for (const block of book.blocks) {
+    if (block.doneId===id) block.text=record.text
+  }
   const taskId = kind === 'tasks' ? id : record.taskId
   if (taskId) {
     find(book,'tasks',taskId).text = record.text
@@ -75,7 +88,9 @@ export function remove(book,kind,id) {
     if (item.status !== 'Open') throw Error('Reopen this Todo first.')
     for (const b of book.blocks) if (b.taskId === id) b.taskId = null
   }
+  if (kind === 'dones') for (const b of book.blocks) if (b.doneId===id) b.doneId=null
   if (kind === 'entries') {
+    for (const d of book.dones) if (d.reportId===id) d.reportId=null
     for (const x of [...book.tasks,...book.dones]) if (x.entryId === id) x.entryId = null
   }
   book[kind] = book[kind].filter(x => x.id !== id)
@@ -107,7 +122,16 @@ export function validate(book) {
   const tasks = new Map(book.tasks.map(t => [t.id,t]))
   const entries = new Set(book.entries.map(e => e.id))
   const completed = new Set()
-  for (const x of [...book.tasks,...book.dones]) check(x.entryId === null || entries.has(x.entryId))
+  for (const x of [...book.tasks,...book.dones]) {
+    check(x.entryId === null || entries.has(x.entryId))
+    check(x.part==null || Number.isSafeInteger(x.part) && x.part>=0)
+    check(x.reportId==null || entries.has(x.reportId))
+    check(x.plannedDay==null || typeof x.plannedDay==='string' && /^\d{4}-\d\d-\d\d$/.test(x.plannedDay) && day(new Date(x.plannedDay+'T12:00'))===x.plannedDay)
+    check(x.plannedTime==null || typeof x.plannedTime==='string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.plannedTime))
+    check(x.minutes==null || Number.isSafeInteger(x.minutes) && x.minutes>0 && x.minutes<1440)
+    check(x.location==null || typeof x.location==='string')
+  }
+  const dones = new Map(book.dones.map(d=>[d.id,d]))
   for (const d of book.dones) if (d.taskId !== null) {
     const task = tasks.get(d.taskId)
     check(task && !completed.has(task.id) && d.text === task.text && d.entryId === task.entryId)
@@ -118,6 +142,7 @@ export function validate(book) {
   for (const b of [...book.blocks].sort((a,b) => a.start-b.start)) {
     check(validTime(b.start) && validTime(b.end) && b.end > b.start && b.start >= end)
     check(b.taskId === null || tasks.get(b.taskId)?.text === b.text)
+    check(b.doneId==null || !b.taskId && dones.get(b.doneId)?.text===b.text)
     end = b.end
   }
   return book

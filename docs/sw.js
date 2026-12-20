@@ -1,8 +1,9 @@
 // Scope caches by full deployment path, including GitHub Pages project prefixes.
 const root = self.registration.scope
 const prefix = 'daybook:'+root+':'
-const cacheKey = prefix+'v2'
+const cacheKey = prefix+'v4'
 const shell = ['index.html','style.css','night.js','model.mjs','storage.mjs','app.mjs',
+  'actions.mjs','engine.mjs','tokenize.mjs','english.mjs','interpreter.mjs','when.mjs',
   'icons.mjs','mark.svg','touch.png','manifest.webmanifest'].map(file => new URL(file,root).href)
 self.addEventListener('install',event => {
   event.waitUntil((async () => {

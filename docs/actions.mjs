@@ -1,0 +1,68 @@
+import {day,clock,stamp,interval,write,linked,schedule,complete,find} from './model.mjs'
+import {interpret} from './interpreter.mjs'
+
+const key = text => text.trim().toLowerCase().replace(/[.!]+$/,'').replace(/\s+/g,' ')
+const overlaps = (book,{start,end}) => book.blocks.some(b=>b.start<end && b.end>start)
+
+// Suggest only within daytime and never before now. This is a preview, not a booking.
+export function freeSlot(book,date,minutes,now) {
+  if (!date || !minutes || date<day(now)) return null
+  const size=minutes*60000, quarter=15*60000
+  let start=Math.max(stamp(date,'09:00'),Math.ceil(now/quarter)*quarter)
+  const limit=stamp(date,'21:00')
+  for (const block of [...book.blocks].sort((a,b)=>a.start-b.start)) {
+    if (block.end<=start) continue
+    if (block.start>=start+size) break
+    start=Math.ceil(block.end/quarter)*quarter
+  }
+  return start+size<=limit ? {start,end:start+size} : null
+}
+export function prepare(book,raw,created,entryId=null,now=created) {
+  const {tokens,proposals,notes}=interpret(raw,created)
+  const drafts=proposals.map((p,part)=>{
+    const matches=book.tasks.filter(t=>t.status==='Open' && key(t.text)===key(p.text))
+    const match=matches.length===1 && p.kind==='dones' ? matches[0] : null
+    const warnings=[...p.warnings]
+    const used=!!entryId && linked(book,entryId,part)
+    const conflict=p.date && p.start && p.end && overlaps(book,interval(p.date,p.start,p.end))
+    if (conflict) warnings.push('This time is occupied. Choose another interval or leave Timeline off.')
+    if (matches.length && !match) warnings.push('A similar Todo is already open.')
+    let suggested=null
+    if (p.minutes && !p.start && p.kind==='tasks' && p.date && !p.warnings.length) {
+      suggested=freeSlot(book,p.date,p.minutes,now)
+      if (!suggested) warnings.push('No free daytime slot fits. You can choose a time.')
+    }
+    const start=suggested?clock(suggested.start):p.start
+    const end=suggested?clock(suggested.end):p.end
+    return {...p,warnings,part,used,start,end,proposed:!!suggested,matchId:match?.id||null,
+      bookTime:!!(start && end && !conflict)}
+  })
+  const only=drafts.length===1 && drafts[0]
+  const automatic=!!(only && !entryId && !only.warnings.length && !only.proposed && !only.matchId &&
+    (!only.minutes || only.bookTime) && !only.used)
+  return {tokens,drafts,notes,automatic}
+}
+
+// Must run inside access() so any validation failure rolls back the whole change.
+export function applyDraft(book,entryId,draft) {
+  const {part,kind,text,matchId,bookTime,date,start,end,location}=draft
+  find(book,'entries',entryId)
+  if (linked(book,entryId,part)) throw Error('Already linked to this action.')
+  let item
+  if (matchId && kind==='dones') {
+    const task=find(book,'tasks',matchId)
+    if (key(task.text)!==key(text)) throw Error('The matching Todo changed. Check its title.')
+    item=complete(book,matchId)
+    Object.assign(item,{reportId:entryId,part})
+  } else item=write(book,kind,text,entryId,part)
+  const range=bookTime ? interval(date,start,end) : null
+  const minutes=range ? (range.end-range.start)/60000 : draft.minutes
+  if (minutes && minutes>=1440) throw Error('Choose an interval shorter than a day.')
+  Object.assign(item,{plannedDay:date||null,plannedTime:!bookTime && !draft.proposed && start || null,minutes,location})
+  if (range) {
+    const taskId=kind==='tasks'?item.id:item.taskId
+    const block=schedule(book,{taskId,text:item.text,...range})
+    if (!taskId) block.doneId=item.id
+  }
+  return item
+}

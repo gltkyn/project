@@ -1,0 +1,147 @@
+import {tokenize} from './tokenize.mjs'
+import {tagTokens,lookupVerb} from './english.mjs'
+import {extractWhen} from './when.mjs'
+
+const first = /^(?:i (?:need to|have to|must|plan to|intend to|am going to|will|shall|'?ve got to)|i'm going to|i've got to|i'll|remind me to|need to|have to|must|remember to)(?:\s+|$)/i
+const tentative = /^(?:i (?:want to|hope to|would like to|might|may|could|should|can|am planning to)|i'd like to|i'm planning to|maybe i(?:'ll| will| should| could)?)\s+/i
+const done = /^(?:i (?:have |just )?(?:finished|completed)(?: doing)?|i've (?:just )?(?:finished|completed))(?:\s+|$)/i
+const dateLead = /^((?:today|tomorrow|yesterday|tonight|(?:on )?(?:(?:next|last|this) )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:on )?\d{4}-\d\d?-\d\d?|(?:at \d{1,2}(?::\d\d)?(?:\s*[ap]m)?)))[, ]+(.+)$/i
+const negative = /\b(?:no|not|never|cannot|neither|nor|hardly|without|mustn't|won't|can't|don't|didn't|isn't|wasn't|aren't|shouldn't|couldn't|haven't|hadn't|wouldn't|wont|cant|dont|didnt|havent|forgot|failed|stopped|cancelled|canceled|avoided|skip(?:ped)?)\b/i
+const conditional = /\b(?:if|unless|whether|suppose|supposing|assuming|wish|instead of|pretend|would have|should have|might have|could have|used to|whenever|quoted|said|says|told|thought|dreamt|dreamed)\b/i
+const upper = s => s.charAt(0).toUpperCase()+s.slice(1)
+const placeName = s => /^(?:library|park|gym|office|store|bank|market|airport|station|supermarket|pharmacy|museum|beach|hospital|lab|clinic|restaurant|kitchen|garden)$/i.test(s) ? 'the '+s.toLowerCase():s
+function sentences(tokens,text) {
+  const output=[]
+  let current='', end=0
+  const bytes=new TextEncoder().encode(text)
+  function flush() {
+    if (current.trim()) output.push(current.trim())
+    current=''
+  }
+  for (const [i,t] of tokens.entries()) {
+    const gap=bytes.subarray(end,t.start)
+    if (gap.includes(10)) flush()
+    if (current && gap.length) current+=' '
+    current+=t.raw
+    end=t.end
+    const next=tokens[i+1]
+    if (/[;?!…]/.test(t.raw) || t.raw==='.' && (
+      !next || (next.start!==t.end && !/^(?:mr|mrs|dr|ms|prof|e\.g|i\.e|[ap]\.m)$/i.test(current.split(' ').at(-1).slice(0,-1)))
+    )) flush()
+  }
+  flush()
+  return output
+}
+function splitClauses(sentence) {
+  // Never detach something that may be inside a quote, question or condition.
+  if (/[?"“”‘]/.test(sentence) || conditional.test(sentence)) return [sentence]
+  if (dateLead.test(sentence)) sentence=sentence.replace(/,\s+/, ' ')
+  return sentence.split(/(?:,?\s+(?:and|but|then)(?:\s+then)?\s+|,\s+)(?=i(?:\s|['’]))/i)
+}
+function intent(text) {
+  const label=text.match(/^(to-?do|done)\s*[:\-]\s*/i)
+  if (label) return {kind:label[1].toLowerCase()==='done'?'dones':'tasks',cue:label[1],action:text.slice(label[0].length),review:false}
+  for (const [pattern,kind,review] of [[first,'tasks',false],[tentative,'tasks',true],[done,'dones',false]]) {
+    const cue=text.match(pattern)?.[0]
+    if (!cue) continue
+    let action=text.slice(cue.length).trim()
+    if (/going to/i.test(cue) && /^(?:the |a |an |my |school\b|library\b|work\b$|gym\b|class\b|university\b)/i.test(action))
+      action='go to '+action
+    return {kind,cue:cue.trim(),action,review}
+  }
+  const match=text.match(/^(i(?: have|'ve)?(?: just)?)\s+([a-z]+)\b(.*)$/i)
+  if (match) {
+    const [,subject,word,rest]=match, verb=lookupVerb(word)
+    if (verb && (['past','participle'].includes(verb.form) || ['read','cut','set','put','hit'].includes(verb.lemma)) &&
+        !['be','have','need','want','plan','think','try','start','begin','hope','remember','learn to','keep','say','tell'].includes(verb.lemma)) {
+      if (verb.form==='participle' && !/have|'ve/i.test(subject)) return
+      return {kind:'dones',cue:subject+' '+word,action:verb.lemma+rest,review:verb.form==='base'&&!/have|'ve/i.test(subject) || ['leave','forget','feel','find','hear','see','get','think','keep'].includes(verb.lemma)}
+    }
+  }
+  const ongoing=text.match(/^(i am|i'm) ([a-z]+)\b(.*)$/i)
+  if (ongoing && lookupVerb(ongoing[2])?.form==='ongoing' && /\b(?:tomorrow|next|tonight|at \d|from \d)/i.test(text))
+    return {kind:'tasks',cue:ongoing[1],action:lookupVerb(ongoing[2]).lemma+ongoing[3],review:true}
+}
+function inspectClause(raw,now) {
+  let text=raw.replaceAll('’',"'").trim().replace(/\s+/g,' ')
+  const skip = reason => ({raw,reason})
+  if (text.includes('?') || /^(?:can|could|why|when|do|did|who|how|what|where|should|would|will)\b/i.test(text)) return skip('Question')
+  if (/["“”‘]|(?:^|\s)'|'(?:\s|$)/.test(text)) return skip('Quoted text')
+  if (negative.test(text)) return skip('Negative or cancelled statement')
+  if (conditional.test(text)) return skip('Conditional or reported statement')
+  text=text.replace(/[.!;,…]+$/,'').trim()
+  const corrections=[]
+  text=text.replace(/\bther\s+e\b/gi,s=>{corrections.push(s+' → there');return 'there'})
+    .replace(/\bfor an? (?=\d)/gi,s=>{corrections.push(s.trim()+' → for');return 'for '})
+  const leading=[]
+  for (let i=0;i<2;i++) {
+    const m=text.match(dateLead)
+    if (!m) break
+    leading.push(m[1])
+    text=m[2]
+  }
+  const recognized=intent(text)
+  if (!recognized) return skip('No supported personal plan or completed action')
+  const {kind,cue,action,review}=recognized
+  if (!action) return skip('Missing action')
+  const when=extractWhen([action,...leading].join(' '),now,kind==='dones')
+  const {date,start,end,minutes,facts,warnings}=when
+  let title=when.text.replace(/[, ]+$/,'')
+  if (!title) return skip('Missing action')
+  if (review) warnings.push('Check the intention or tense.')
+  const evidence=[cue+' → '+(kind==='dones'?'Done':'Todo'),...corrections,...facts]
+  let location=null
+  // Resolve "there" only against a destination in this very clause.
+  const travel=title.match(/^go to (.+?)\s*,?\s+(?:and(?: then)?|then)\s+(.+?)\s+there$/i)
+  if (travel && !/\b(?:and|or|then)\b/i.test(travel[1])) {
+    location=placeName(travel[1].replace(/,$/,''))
+    title=travel[2]+' at '+location
+    evidence.push('there → '+location)
+  } else {
+    const dest=title.match(/^(.*?\b(?:at|in|go to)) ((?:the )?[\p{L}'-]+)$/iu)
+    if (dest) { location=placeName(dest[2]);title=dest[1]+' '+location }
+    if (/\b(?:here|there|it|this|that|them)\b/i.test(title)) warnings.push('Check what the reference means.')
+  }
+  if (/\b(?:and|then|but|because|when|while|so|maybe|perhaps|possibly|might|probably|weekly|usually|always)\b|[,;:]/i.test(title))
+    warnings.push('Check the full action.')
+  if (/\b(?:not|never|almost|nearly|barely|usually|regret|doubt|often|tend|seem|pretend|used to)\b/i.test(title)) warnings.push('Check the intention.')
+  if (/\b(?:tomorrow|yesterday|today|after|next|last|before)\b/i.test(title)) warnings.push('Check the date.')
+  const word=title.match(/^[a-z]+/i)?.[0] || ''
+  const v=lookupVerb(word)
+  if (kind==='dones' && ['past','ongoing','participle'].includes(v?.form)) title=v.lemma+title.slice(word.length)
+  if (kind==='dones' && /^(?:finished|completed)/i.test(cue.replace(/^i(?:'ve| have)? (?:just )?/i,'')) && !v)
+    title=(/completed/i.test(cue)?'Complete ':'Finish ')+title
+  if (kind==='tasks' && (!v || v.form!=='base') && !/^to-?do/i.test(cue)) warnings.push('Check the action word.')
+  if (kind==='dones' && /\b(?:every|often|usually|regularly|almost|nearly|trying)\b/i.test(action)) warnings.push('Check completion.')
+  if (when.deadline) warnings.push('A deadline does not specify a start.')
+  return {raw,kind,text:upper(title),date,start,end,minutes,location,evidence,warnings:[...new Set(warnings)]}
+}
+
+// Safe default for unusual or oversized notes. Diary always saves the original.
+export function interpret(text,now) {
+  const result={tokens:[],proposals:[],notes:[]}
+  if (text.length>16000) {
+    result.notes.push({reason:'Long note kept in Diary without analysis.'})
+    return result
+  }
+  const tokens=tagTokens(tokenize(text))
+  result.tokens=tokens
+  // A multi-sentence quotation cannot safely be treated as personal intent.
+  if (/["“”‘]/.test(text) || /(?:^|\s)'[^']+['’](?:[.,!?]|\s|$)/.test(text)) {
+    result.notes.push({reason:'Quoted text'})
+    return result
+  }
+  for (const sentence of sentences(tokens,text)) {
+    for (const raw of splitClauses(sentence)) {
+      if (raw.length>1200) {result.notes.push({reason:'Long sentence kept in Diary.'});continue}
+      const part=inspectClause(raw,now)
+      if (!part.kind) {result.notes.push(part);continue}
+      const pieces=part.text.split(/\s+and (?:then )?/i)
+      if (part.kind==='tasks' && pieces.length===2 && !part.location && !part.start && !part.minutes &&
+          pieces.every(s=>lookupVerb(s.split(' ')[0])?.form==='base') && !/^go to /i.test(pieces[0])) {
+        for (const title of pieces) result.proposals.push({...part,text:upper(title),warnings:['Check the shared action and date.']})
+      } else result.proposals.push(part)
+    }
+  }
+  return result
+}
