@@ -7,5 +7,6 @@
 
 pub mod librarian;
 pub mod todo;
+pub mod tokenizer;
 
 pub use librarian::ask;
