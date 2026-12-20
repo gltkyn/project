@@ -1,2 +1,4 @@
 target/
 
+# Runtime records (already tracked examples stay tracked).
+/library/data/

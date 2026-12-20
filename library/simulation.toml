@@ -1,0 +1,40 @@
+# Local time. Edit and save. The Librarian checks again on the next update.
+# Days run from Monday (1) to Sunday (7). Add another [[windows]] for a
+# second opening. Use two windows at midnight, e.g. 22:00–24:00 and 00:00–02:00.
+# An untimed task gets a short reminder, never an invented task duration.
+reminder_minutes = 5
+
+# Case-insensitive starts of sentences. The longest matching phrase wins.
+intent = [
+  "todo add", "todo", "todo:", "note to self:", "note to self",
+  "remind me to", "don't forget to", "i need to", "i have to",
+  "i should", "i should really", "i really should", "i want to",
+  "i plan to", "i can", "i could", "i must", "i will", "i'd like to"
+]
+complete = ["done", "done:", "todo done", "i finished", "i completed"]
+
+# Hints that the sentence is speculative, negative or an observation.
+# Explicit "todo" commands bypass these filters.
+exclude_words = ["not", "never", "don't", "won't", "can't", "cannot", "shouldn't", "if"]
+exclude_starts = [
+  "no", "only", "have", "see", "feel", "hear", "understand", "believe",
+  "remember", "be", "imagine", "say"
+]
+
+[[windows]]
+days = [1, 2, 3, 4, 5, 6, 7]
+start = "16:00"
+end = "21:00"
+
+# Past-tense phrases map to the exact open task title. A trailing object is
+# kept, so "I cleaned my room" matches "clean my room". No fuzzy completions.
+[finished]
+"i went for a walk" = "go for a walk"
+"i worked out" = "work out"
+"i tidied" = "tidy"
+"i cleaned" = "clean"
+"i bought" = "buy"
+"i called" = "call"
+"i paid" = "pay"
+"i took" = "take"
+"i made" = "make"

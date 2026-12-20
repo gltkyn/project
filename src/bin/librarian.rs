@@ -21,9 +21,10 @@ use axum::{
     Router,
 };
 use chrono::Local;
-use html::root::Html as Page;
 use serde::Deserialize;
 use tokio::{fs, io::AsyncWriteExt};
+
+mod simulation;
 
 const PORT: u16 = 3000;
 /// How many events deep a chain (rule -> emit -> rule -> ...) may go.
@@ -48,24 +49,16 @@ async fn log(msg: &str) {
 
 // ───────────────────────── page ─────────────────────────
 
-fn page() -> String {
-    let doc = Page::builder()
-        .lang("en")
-        .head(|head| {
-            head.meta(|m| m.charset("UTF-8"))
-                .link(|l| l.rel("stylesheet").href("/style.css"))
-        })
-        .body(|body| {
-            body.input(|i| i.id("diary").autofocus(true).placeholder("Write..."))
-                .script(|s| s.src("/app.js"))
-        })
-        .build();
-
-    format!("<!DOCTYPE html>\n{doc}")
+async fn index() -> Html<&'static str> {
+    Html(include_str!("../../web/index.html"))
 }
 
-async fn index() -> Html<String> {
-    Html(page())
+async fn timeline() -> Response {
+    let _guard = simulation::LOCK.lock().await;
+    match simulation::refresh().await {
+        Ok(view) => ([(header::CACHE_CONTROL, "no-store")], axum::Json(view)).into_response(),
+        Err(e) => text_response(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+    }
 }
 
 async fn style() -> impl IntoResponse {
@@ -165,21 +158,26 @@ async fn safe_write_path(rel: &str) -> Option<PathBuf> {
         return None;
     }
     let root = canonical_root().await?;
-    let full = root.join(rel);
-
-    let parent = full.parent()?;
-    fs::create_dir_all(parent).await.ok()?;
-    let parent = fs::canonicalize(parent).await.ok()?;
-    if !parent.starts_with(&root) {
-        return None;
-    }
-
-    let target = parent.join(full.file_name()?);
-    // Never write through a symlink; it could point anywhere.
-    if let Ok(meta) = fs::symlink_metadata(&target).await {
-        if meta.file_type().is_symlink() {
+    let mut parent = root.clone();
+    // Check each existing parent before creating anything beneath it.
+    for part in rel.parent()?.components() {
+        parent.push(part);
+        match fs::create_dir(&parent).await {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(_) => return None,
+        }
+        parent = fs::canonicalize(parent).await.ok()?;
+        if !parent.starts_with(&root) {
             return None;
         }
+    }
+    let target = parent.join(rel.file_name()?);
+    // Never write through a symlink; it could point anywhere.
+    match fs::symlink_metadata(&target).await {
+        Ok(meta) if !meta.is_file() => return None,
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return None,
+        _ => {}
     }
     Some(target)
 }
@@ -243,6 +241,17 @@ async fn write(Query(q): Query<WriteQuery>, headers: HeaderMap, body: String) ->
         return StatusCode::FORBIDDEN;
     };
 
+    let Some(root) = canonical_root().await else {
+        return StatusCode::FORBIDDEN;
+    };
+    let relative = target.strip_prefix(&root).unwrap_or(&target);
+    if relative.starts_with("data/librarian")
+        || relative.starts_with("data/browser")
+        || matches!(relative.to_str(), Some("rules.toml" | "simulation.toml"))
+    {
+        return StatusCode::FORBIDDEN;
+    }
+    let _guard = simulation::LOCK.lock().await;
     let result = async {
         if replace {
             fs::write(&target, body.as_bytes()).await
@@ -262,7 +271,19 @@ async fn write(Query(q): Query<WriteQuery>, headers: HeaderMap, body: String) ->
     .await;
 
     match result {
-        Ok(()) => StatusCode::OK,
+        Ok(()) => {
+            if matches!(
+                relative.to_str(),
+                Some("data/todo/stream.jsonl" | "data/blocks.json")
+            ) {
+                if let Err(e) = simulation::refresh().await {
+                    // The append succeeded. Do not invite duplicate retries.
+                    eprintln!("Timeline sync pending: {e}");
+                    return StatusCode::ACCEPTED;
+                }
+            }
+            StatusCode::OK
+        }
         Err(e) => {
             eprintln!("write {}: {e}", q.path);
             StatusCode::INTERNAL_SERVER_ERROR
@@ -290,7 +311,13 @@ async fn highest_id(stream: &str) -> u64 {
     let prefix = format!("{stream}-");
     text.lines()
         .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
-        .filter_map(|v| v.get("id")?.as_str()?.strip_prefix(prefix.as_str())?.parse().ok())
+        .filter_map(|v| {
+            v.get("id")?
+                .as_str()?
+                .strip_prefix(prefix.as_str())?
+                .parse()
+                .ok()
+        })
         .max()
         .unwrap_or(0)
 }
@@ -298,57 +325,43 @@ async fn highest_id(stream: &str) -> u64 {
 // POST /next-id?stream=todo   -> "todo-7"
 async fn next_id(Query(q): Query<IdQuery>, headers: HeaderMap) -> Response {
     if !csrf_ok(&headers) {
-        return text_response(StatusCode::FORBIDDEN, "missing X-Requested-With: fetch".into());
+        return text_response(
+            StatusCode::FORBIDDEN,
+            "missing X-Requested-With: fetch".into(),
+        );
     }
     let ok = !q.stream.is_empty()
         && q.stream.len() <= 64
-        && q.stream.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+        && q.stream
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
     if !ok {
         return text_response(StatusCode::BAD_REQUEST, "bad stream name".into());
     }
 
-    let _guard = ID_LOCK.lock().await;
-    let counter = format!("data/{}/counter", q.stream);
-    let current = match safe_read_path(&counter).await {
-        Some(p) => fs::read_to_string(p).await.ok().and_then(|s| s.trim().parse().ok()),
-        None => None,
-    };
-    let current: u64 = match current {
-        Some(n) => n,
-        None => highest_id(&q.stream).await,
-    };
-    let next = current + 1;
-
-    let Some(target) = safe_write_path(&counter).await else {
-        return text_response(StatusCode::FORBIDDEN, "refused".into());
-    };
-    if let Err(e) = fs::write(&target, next.to_string()).await {
-        return text_response(StatusCode::INTERNAL_SERVER_ERROR, e.to_string());
+    match allocate_id(&q.stream).await {
+        Ok(id) => text_response(StatusCode::OK, format!("{id}\n")),
+        Err(e) => text_response(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
     }
-    text_response(StatusCode::OK, format!("{}-{next}\n", q.stream))
 }
 
-// ───────────────────────── diary (built-in action) ─────────────────────────
-
-async fn write_entry(body: &str) -> std::io::Result<()> {
-    let now = Local::now();
-
-    let directory = library_root()
-        .join("data")
-        .join("browser")
-        .join(now.format("%Y-%m-%d").to_string());
-    fs::create_dir_all(&directory).await?;
-
-    // %H-%M because ':' is not allowed in some filenames
-    let file = directory.join(format!("{}.diary", now.format("%H-%M")));
-
-    let mut diary = fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(file)
-        .await?;
-
-    diary.write_all(format!("{}\n", body.trim()).as_bytes()).await
+async fn allocate_id(stream: &str) -> std::io::Result<String> {
+    let _guard = ID_LOCK.lock().await;
+    let counter = format!("data/{stream}/counter");
+    let current = match safe_read_path(&counter).await {
+        Some(p) => fs::read_to_string(p)
+            .await?
+            .trim()
+            .parse::<u64>()
+            .map_err(std::io::Error::other)?,
+        None => 0,
+    };
+    let next = current
+        .max(highest_id(stream).await)
+        .checked_add(1)
+        .ok_or_else(|| std::io::Error::other("ID overflow"))?;
+    simulation::replace(&counter, &next.to_string()).await?;
+    Ok(format!("{stream}-{next}"))
 }
 
 // ───────────────────────── rules / events ─────────────────────────
@@ -417,11 +430,24 @@ async fn load_rules() -> Rules {
 }
 
 /// Actions the librarian does itself, before/besides rules.
-async fn run_builtin(event: &str, text: &str) -> std::io::Result<()> {
-    if event == "diary:add" && !text.trim().is_empty() {
-        write_entry(text).await?;
+async fn run_builtin(event: &str, text: &str) -> std::io::Result<String> {
+    match event {
+        "diary:add" if !text.trim().is_empty() => simulation::builtin(event, text).await,
+        "todo:done" | "todo:remove" | "todo:minutes" | "todo:later" => {
+            simulation::builtin(event, text.trim()).await
+        }
+        _ => Ok(String::new()),
     }
-    Ok(())
+}
+
+// Existing installs may still have the original sample command. The built-in
+// interpreter now handles that prefix without requiring a todo binary on PATH.
+fn legacy_diary_rule(r: &Rule) -> bool {
+    r.on == "diary:add"
+        && r.prefix.as_deref() == Some("todo ")
+        && r.run
+            .as_ref()
+            .is_some_and(|args| args == &["todo", "add", "{rest}"])
 }
 
 /// Run one rule command to the end (one by one), return what it printed.
@@ -445,7 +471,10 @@ async fn run_command(event: &str, text: &str, depth: u8, argv: Vec<String>) -> S
             out.push_str(&String::from_utf8_lossy(&o.stderr));
             (format!("{prog} exited with {}", o.status), out)
         }
-        Ok(Err(e)) => (format!("can't run {prog}: {e}"), format!("can't run {prog}: {e}\n")),
+        Ok(Err(e)) => (
+            format!("can't run {prog}: {e}"),
+            format!("can't run {prog}: {e}\n"),
+        ),
         Err(_) => (
             format!("{prog} timed out"),
             format!("{prog} timed out after {}s\n", COMMAND_TIMEOUT.as_secs()),
@@ -457,14 +486,13 @@ async fn run_command(event: &str, text: &str, depth: u8, argv: Vec<String>) -> S
 
 /// The one door everything goes through: page, other binaries, rules.
 async fn dispatch(event: String, text: String, depth: u8) -> std::io::Result<String> {
-    log(&format!("[{event}] in (depth {depth}): {}", text.replace('\n', " "))).await;
+    log(&format!("[{event}] in (depth {depth})")).await;
     // Built-in action of the incoming event. A failure here is reported to the caller.
-    run_builtin(&event, &text).await?;
+    let mut reply = run_builtin(&event, &text).await?;
 
     let rules = load_rules().await; // re-read every time: edits apply immediately
     let mut queue = VecDeque::from([(event, text, depth)]);
     let mut first = true;
-    let mut reply = String::new();
 
     while let Some((ev, text, depth)) = queue.pop_front() {
         if depth > MAX_DEPTH {
@@ -473,8 +501,9 @@ async fn dispatch(event: String, text: String, depth: u8) -> std::io::Result<Str
         }
         if !first {
             // Events raised by rules get their built-in actions too.
-            if let Err(e) = run_builtin(&ev, &text).await {
-                eprintln!("[{ev}] {e}");
+            match run_builtin(&ev, &text).await {
+                Ok(out) => reply.push_str(&out),
+                Err(e) => reply.push_str(&format!("[{ev}] failed: {e}\n")),
             }
         }
         first = false;
@@ -493,7 +522,7 @@ async fn dispatch(event: String, text: String, depth: u8) -> std::io::Result<Str
                 ("event", ev.as_str()),
             ]);
 
-            if let Some(run) = &r.run {
+            if let Some(run) = r.run.as_ref().filter(|_| !legacy_diary_rule(r)) {
                 let argv = run.iter().map(|a| fill(a, &vars)).collect();
                 reply.push_str(&run_command(&ev, &text, depth, argv).await);
             }
@@ -506,7 +535,11 @@ async fn dispatch(event: String, text: String, depth: u8) -> std::io::Result<Str
             }
         }
     }
-    Ok(if reply.is_empty() { "ok\n".into() } else { reply })
+    Ok(if reply.is_empty() {
+        "ok\n".into()
+    } else {
+        reply
+    })
 }
 
 async fn handle_event(name: String, headers: HeaderMap, body: String) -> Response {
@@ -527,7 +560,12 @@ async fn handle_event(name: String, headers: HeaderMap, body: String) -> Respons
         return say(StatusCode::BAD_REQUEST, "bad event name");
     }
 
-    match dispatch(name.clone(), body.trim().to_string(), depth).await {
+    let text = if name == "diary:add" {
+        body
+    } else {
+        body.trim().to_string()
+    };
+    match dispatch(name.clone(), text, depth).await {
         Ok(reply) => text_response(StatusCode::OK, reply),
         Err(e) => {
             eprintln!("[{name}] {e}");
@@ -562,6 +600,7 @@ async fn main() {
         .route("/style.css", get(style))
         .route("/app.js", get(script))
         .route("/add", post(add_diary_entry))
+        .route("/timeline", get(timeline))
         .route("/event/:name", post(event))
         .route("/read", get(read))
         .route("/write", post(write))
@@ -575,6 +614,18 @@ async fn main() {
             std::process::exit(1);
         });
 
+    // Recover pending entries and refresh the rolling horizon even without a tab.
+    tokio::spawn(async {
+        let mut tick = tokio::time::interval(std::time::Duration::from_secs(60));
+        tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        loop {
+            tick.tick().await;
+            let _guard = simulation::LOCK.lock().await;
+            if let Err(e) = simulation::refresh().await {
+                eprintln!("Timeline sync pending: {e}");
+            }
+        }
+    });
     println!("http://localhost:{PORT}");
 
     axum::serve(listener, app).await.unwrap();
@@ -603,8 +654,8 @@ mod tests {
     #[test]
     fn rules_parse() {
         let r: Rules = toml::from_str(include_str!("../../rules.example.toml")).unwrap();
-        assert_eq!(r.rule.len(), 2);
-        assert_eq!(r.rule[0].prefix.as_deref(), Some("todo "));
+        assert_eq!(r.rule.len(), 1);
+        assert_eq!(r.rule[0].on, "todo:add");
     }
 
     #[test]
