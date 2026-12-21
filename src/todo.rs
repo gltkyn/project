@@ -9,6 +9,15 @@ pub const OPEN: &str = "Open";
 pub const COMPLETED: &str = "Completed";
 pub const DELETED: &str = "Deleted";
 
+/// Scheduling metadata is optional on older and terminal-created tasks.
+/// A diary source identifies the original entry by file and byte offset.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+pub struct Plan {
+    pub source: Option<String>,
+    pub minutes: Option<u32>,
+    pub earliest: Option<chrono::DateTime<chrono::Local>>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Todo {
     pub id: String,
@@ -19,6 +28,8 @@ pub struct Todo {
     /// Ids of tasks that finish together with this one.
     #[serde(default)]
     pub blocks: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan: Option<Plan>,
 }
 
 impl Todo {
@@ -41,7 +52,10 @@ pub fn normalize_id(s: &str) -> String {
 pub fn fold(lines: &[String]) -> Vec<Todo> {
     let mut items: Vec<Todo> = vec![];
     let mut index: HashMap<String, usize> = HashMap::new();
-    for t in lines.iter().filter_map(|l| serde_json::from_str::<Todo>(l).ok()) {
+    for t in lines
+        .iter()
+        .filter_map(|l| serde_json::from_str::<Todo>(l).ok())
+    {
         match index.get(&t.id) {
             Some(&i) => items[i] = t,
             None => {
@@ -72,6 +86,7 @@ pub fn add(lib: &Librarian, text: &str, info: &str) -> Result<Todo> {
         info: info.trim().to_string(),
         status: OPEN.into(),
         blocks: vec![],
+        plan: None,
     };
     save(lib, &t)?;
     Ok(t)
@@ -119,6 +134,7 @@ mod tests {
             todo: id.into(),
             info: String::new(),
             status: OPEN.into(),
+            plan: None,
             blocks: blocks.iter().map(|s| s.to_string()).collect(),
         }
     }
@@ -143,7 +159,11 @@ mod tests {
 
     #[test]
     fn completing_finishes_blocks_but_not_removing() {
-        let mut items = vec![t("todo-1", &["todo-2"]), t("todo-2", &["todo-3"]), t("todo-3", &[])];
+        let mut items = vec![
+            t("todo-1", &["todo-2"]),
+            t("todo-2", &["todo-3"]),
+            t("todo-3", &[]),
+        ];
         let changed = apply_status(&mut items, "todo-1", COMPLETED).unwrap();
         assert_eq!(changed.len(), 3);
         assert!(items.iter().all(|x| x.status == COMPLETED));

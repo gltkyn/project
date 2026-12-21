@@ -1,4 +1,4 @@
-# ~/YZ/rules.toml  -  what the librarian does when something happens.
+# library/rules.toml  -  what the librarian does when something happens.
 # Edit this file any time; it is re-read on every event, no restart needed.
 # Parse errors are printed to the log:  journalctl --user -u librarian -f
 #
@@ -15,11 +15,8 @@
 # Events come from: the web page (diary:add), `ask-librarian <event> <text>`,
 # librarian_client::ask("event", "text") in your Rust binaries, and from emit.
 
-# Diary entry starting with "todo " -> run the todo binary.
-[[rule]]
-on     = "diary:add"
-prefix = "todo "
-run    = ["todo", "add", "{rest}"]
+# Diary tasks and completions are built in. Edit simulation.toml for
+# sentence prefixes, reminder length and available hours.
 
 # Another binary (e.g. diary) can ask for a todo directly: ask-librarian todo:add buy milk
 [[rule]]

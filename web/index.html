@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diary · Librarian</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M3 4v16M7 4v16M12 4v16M15 5l5 15"/>
+      </svg>
+      Librarian
+    </div>
+    <button id="alerts" hidden>Enable desktop reminders</button>
+    <time id="clock"></time>
+  </header>
+  <main>
+    <section aria-labelledby="heading">
+      <h1 id="heading">Diary</h1>
+      <form id="entry">
+        <textarea id="diary" autofocus rows="3" aria-label="Diary entry" placeholder="Write a note, a plan or an appointment…"></textarea>
+        <div class="actions">
+          <span>Enter to save · Shift + Enter for a new line</span>
+          <button class="primary" id="save">Save entry</button>
+        </div>
+      </form>
+      <div id="status" role="status"></div>
+      <div id="error" role="alert"></div>
+      <details>
+        <summary>What can I write?</summary>
+        <p>I should go for a walk. &nbsp;·&nbsp; I need to tidy my room for 20 minutes.<br>
+        Tomorrow 16:00–17:00 Dentist. &nbsp;·&nbsp; I went for a walk.</p>
+        <p>Untimed tasks get a reminder. Add minutes to reserve time. Appointments move suggestions automatically.</p>
+      </details>
+    </section>
+    <section id="due" aria-live="polite" hidden></section>
+    <div class="columns">
+      <section>
+        <h2>Timeline <small>Next 7 days</small></h2>
+        <div id="timeline"></div>
+      </section>
+      <section>
+        <h2>Open todos <small id="count"></small></h2>
+        <div id="todos"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
