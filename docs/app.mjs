@@ -265,7 +265,7 @@ function review(entry,analysis,index=0,inspecting=false) {
     title.readOnly=true
     match.onchange=()=>{title.readOnly=match.checked;if (match.checked) title.value=d.text}
   }
-  const dateInput=field('Date','date',d.date||'')
+  const dateInput=field('Date','date',d.date||d.suggestedDay||'')
   dateInput.required=false
   const addBlock=toggle('Add to Timeline'+(d.minutes?' · '+durationText(d.minutes):''),d.bookTime)
   const times=node('div','dual')
@@ -276,6 +276,15 @@ function review(entry,analysis,index=0,inspecting=false) {
   const tip=node('p','slot')
   form.append(tip)
   if (d.warnings.length) form.append(node('p','caution',d.warnings.join(' ')))
+  const offer=d.alternative
+  const later=offer && action('Use '+offer.start+'–'+offer.end,null,()=>{
+    first.value=offer.start
+    last.value=offer.end
+    addBlock.checked=true
+    proposed=true
+    update()
+  },'ghost')
+  if (later) form.append(later)
   const bar=node('div','bar')
   const save=node('button','primary')
   save.type='submit'
@@ -284,6 +293,7 @@ function review(entry,analysis,index=0,inspecting=false) {
   let proposed=d.proposed
   function update() {
     const on=addBlock.checked
+    if (later) later.hidden=dateInput.value!==d.date || (on && proposed)
     let duration=d.minutes
     if (on && dateInput.value && first.value && last.value) {
       try {
@@ -300,11 +310,14 @@ function review(entry,analysis,index=0,inspecting=false) {
       on && first.value && last.value && last.value<first.value?'Ends the following day.':''
     tip.hidden=!tip.textContent
   }
+  let suggestedDate=!d.date && d.suggestedDay
   addBlock.onchange=()=>{
+    if (suggestedDate) dateInput.value=addBlock.checked?suggestedDate:''
     if (addBlock.checked && !dateInput.value) dateInput.value=day()
     update()
   }
-  dateInput.oninput=last.oninput=()=>{proposed=false;update()}
+  dateInput.oninput=()=>{suggestedDate=null;proposed=false;update()}
+  last.oninput=()=>{proposed=false;update()}
   first.oninput=()=>{
     proposed=false
     if (first.value && d.minutes && dateInput.value) {
@@ -317,7 +330,8 @@ function review(entry,analysis,index=0,inspecting=false) {
   evidence(entry,analysis,d,inspecting)
   form.onsubmit=e=>{
     e.preventDefault()
-    const choice={...d,text:title.value,date:dateInput.value||null,start:first.value,end:last.value,
+    const choice={...d,text:title.value,date:dateInput.value||null,
+      start:!addBlock.checked && offer && proposed?d.start:first.value,end:last.value,
       bookTime:addBlock.checked,matchId:match?.checked?d.matchId:null}
     const label=choice.kind==='tasks'?'Todo':'Done'
     change('diary:approve',{entryId:entry.id,draft:choice},label+(choice.bookTime?' + Timeline':'')+' saved',()=>{
@@ -612,7 +626,7 @@ function editBlock(record=null,taskId=null,hour=null,draft=null) {
   const task=fromTask && find(live(),'tasks',taskId)
   const planned=task?.plannedDay
   const explicit=planned && task.plannedTime && stamp(planned,task.plannedTime)
-  const slot=planned && !explicit && coordinator.dispatch('timeline:free-slot',live(),{date:planned,minutes:task.minutes||30,now:Date.now()})
+  const slot=(planned || task?.minutes) && !explicit && coordinator.dispatch('timeline:free-slot',live(),{date:planned,minutes:task.minutes||30,now:Date.now()})
   const start = record?.start ?? (explicit || slot?.start) ?? (planned ? stamp(planned,'09:00') : hour !== null
     ? stamp(date,pad(hour)+':00')
     : page === 0 && date!==day() ? stamp(date,'09:00') : Math.ceil(Date.now()/900000)*900000)

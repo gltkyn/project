@@ -1,4 +1,4 @@
-import {links,day,clock,stamp,interval,write,linked,schedule,complete,find,occupied} from './model.mjs'
+import {links,shift,day,clock,stamp,interval,write,linked,schedule,complete,find,occupied} from './model.mjs'
 import {interpret} from './interpreter.mjs'
 import {compileProtocols} from './protocol-engine.mjs'
 import {draftWorkflow} from './protocols.mjs'
@@ -19,6 +19,17 @@ export function freeSlot(book,date,minutes,now) {
   }
   return start+size<=limit ? {start,end:start+size} : null
 }
+// An explicit day is a constraint. Otherwise try today and six more local days.
+export function suggestSlot(book,date,minutes,now) {
+  if (date) return freeSlot(book,date,minutes,now)
+  const today=day(now)
+  for (let i=0;i<7;i++) {
+    const slot=freeSlot(book,shift(today,i),minutes,now)
+    if (slot) return slot
+  }
+  return null
+}
+
 export function prepare(book,raw,created,entryId=null,now=created) {
   const {tokens,proposals,notes}=interpret(raw,created)
   // Use only the preceding diary entry, including when reopening an old note.
@@ -41,16 +52,23 @@ export function prepare(book,raw,created,entryId=null,now=created) {
     const warnings=[...p.warnings]
     const used=!!entryId && linked(book,entryId,part)
     const conflict=p.date && p.start && p.end && overlaps(book,interval(p.date,p.start,p.end))
-    if (conflict) warnings.push('This time is occupied. Choose another interval or leave Timeline off.')
+    let alternative=null
+    if (conflict) {
+      warnings.push('The original time is occupied. Choose another interval or leave Timeline off.')
+      if (p.kind==='tasks' && p.minutes) {
+        const later=freeSlot(book,p.date,p.minutes,Math.max(now,stamp(p.date,p.start)))
+        if (later) alternative={start:clock(later.start),end:clock(later.end)}
+      }
+    }
     if (matches.length && !match) warnings.push('A similar Todo is already open.')
     let suggested=null
-    if (p.minutes && !p.start && p.kind==='tasks' && p.date && !p.warnings.length) {
-      suggested=freeSlot(book,p.date,p.minutes,now)
+    if (p.minutes && !p.start && p.kind==='tasks' && !p.warnings.length) {
+      suggested=suggestSlot(book,p.date,p.minutes,now)
       if (!suggested) warnings.push('No free daytime slot fits. You can choose a time.')
     }
     const start=suggested?clock(suggested.start):p.start
     const end=suggested?clock(suggested.end):p.end
-    return {...p,warnings,part,used,start,end,proposed:!!suggested,matchId:match?.id||null,
+    return {...p,warnings,part,used,start,end,alternative,suggestedDay:suggested?day(suggested.start):null,proposed:!!suggested,matchId:match?.id||null,
       bookTime:!!(start && end && !conflict)}
   })
   const only=drafts.length===1 && drafts[0]
@@ -75,7 +93,8 @@ function draftItem(book,entryId,{part,kind,text,matchId}) {
   return write(book,kind,text,entryId,part)
 }
 function draftDetails(item,draft) {
-  const {bookTime,date,start,end,location}=draft
+  const {bookTime,start,end,location}=draft
+  const date=draft.date ?? (bookTime ? draft.suggestedDay : null)
   const range=bookTime ? interval(date,start,end) : null
   const minutes=range ? (range.end-range.start)/60000 : draft.minutes
   if (minutes && minutes>=1440) throw Error('Choose an interval shorter than a day.')

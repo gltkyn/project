@@ -139,3 +139,9 @@ test('Session events use the dispatcher and confirmed session produces linked Do
   assert.equal(book.dones[0].taskId,task.id)
   validate(book)
 })
+
+test('Timeline route searches tomorrow when an undated task no longer fits today',()=>{
+  const now=new Date(2026,11,21,21).getTime()
+  const slot=createCoordinator().dispatch('timeline:free-slot',empty(),{date:null,minutes:30,now})
+  assert.equal(slot.start,new Date(2026,11,22,9).getTime())
+})

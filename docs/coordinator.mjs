@@ -3,7 +3,7 @@ import * as primitives from './primitives.mjs'
 import * as model from './model.mjs'
 import * as session from './librarian.mjs'
 import {recordTypes} from './record-types.mjs'
-import {prepare,freeSlot,draftOperations} from './actions.mjs'
+import {prepare,suggestSlot,draftOperations} from './actions.mjs'
 import {compileProtocols} from './protocol-engine.mjs'
 import {workflows,events} from './protocols.mjs'
 import {access} from './storage.mjs'
@@ -45,7 +45,7 @@ export function createCoordinator({now=primitives.now,configuration={workflows,e
     'todo.complete':op(2,model.complete),
     'todo.reopen':op(2,model.reopen),
     'timeline.schedule':op(2,model.schedule),
-    'timeline.freeSlot':op(4,freeSlot),
+    'timeline.freeSlot':op(4,suggestSlot),
     'session.cue':op(1,session.cue),
     'session.observe':op(2,session.observe),
     'session.review':op(4,session.reviewSession),

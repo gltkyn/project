@@ -14,11 +14,17 @@ A small, device-local web app. It starts on Diary, between Timeline and Done. To
 
 The feather defaults to **Interpret Diary**. The app runs the rules once on submit. To bypass them for one entry, select **Diary only** before writing. To inspect an entry later, open Diary history, tap the entry and choose **Inspect words and actions**. Save edits before inspecting. Editing a source leaves its linked records alone.
 
+- “I need to read for an hour and a half.” previews the first free 90 minutes between 09:00 and 21:00 over seven local dates starting today. Turn off Timeline to keep just the duration. A date you supply stays fixed. The Todo calendar also checks for a gap when you schedule an undated Todo with a duration. Suggestions check time availability only.
+- “I need to read in 1h30m for 20 minutes.” starts 90 minutes from the entry and lasts 20 minutes.
 - “I need to buy milk tomorrow.” adds a linked Todo with a date.
 - “I’ll read tomorrow from 14:00 to 15:00.” adds the Todo and its block if the time is free. Undo keeps the Diary entry.
 - “I need to go to school tomorrow and read there for three hours.” offers **Read at school** and a suggested free interval. Suggestions use quarter-hour starts between 09:00 and 21:00. Change the time, uncheck Timeline, keep only the Diary entry, or tap **Add both**. A proposal never reserves time before confirmation.
 - “I bought milk.” logs Done. An exact match to an open Todo needs confirmation before completing it. Completed work with a clear past interval can also get a block.
 - “I might call tomorrow.” opens review. “I didn’t call.” stays in Diary. Most unrecognised sentences also stay in Diary.
+- “In two weeks, I need to read.” and “I finished reading three days ago.” use calendar dates relative to the entry. A deadline like “by tomorrow” goes to review.
+- If your requested interval is occupied, review offers a later free daytime interval on the same date when one fits. Tap the suggested time to preview it, then **Add both** to book. Leaving Timeline off keeps the requested time on the Todo.
+- “I will read tomorrow from 10:30 to 11:30 pm.” previews 22:30–23:30 for review. Write both AM/PM markers or use two 24-hour times to be explicit. “At 9 in the morning” also asks for confirmation. A period such as “in the evening” alone supplies no hour.
+- Durations accept numbers such as “forty-five minutes” and “an hour and twenty five minutes”.
 - Multiple supported actions can be approved independently. A new overlapping block is always rejected. A missing end or ambiguous time needs review. A bare “at 5” has no AM/PM. With a colon the clock uses 24-hour time unless AM or PM is present.
 
 **How it was read** shows the source, matched cues, corrections, timing and individual words. The core rules cover common activities, contractions, places and time expressions. The offline English module also includes 61,934 lowercase dictionary entries. Spelling flags help identify possible past, ongoing, plural and third-person forms. A word can have several meanings, so these are hints. New readings such as “I ought to get some groceries”, “It slipped my mind to call him”, “Spent the entire afternoon wandering around” and “I should probably get around to fixing that” require review. No clock times are inferred from “entire afternoon”.

@@ -2,20 +2,34 @@ import {day,clock,shift,stamp,interval,pad} from './model.mjs'
 import {numbers} from './english.mjs'
 
 const weekdays = 'sunday monday tuesday wednesday thursday friday saturday'.split(' ')
-const dayPattern = /\b(?:(?:on|by)\s+)?(the day after tomorrow|today|tomorrow|tonight|yesterday|(?:(?:next|last|this) )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\d{4}-\d\d?-\d\d?|in (?:\d+|one|two|three|four|five|six|seven) days?)\b/gi
+const tens={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90}
+const tensWord='(?:'+Object.keys(tens).join('|')+')'
+const unitsWord='(?:one|two|three|four|five|six|seven|eight|nine)'
+const numberPhrase=tensWord+'(?:[- ]'+unitsWord+')?'
+const compoundNumber=new RegExp('\\b'+numberPhrase+'(?=\\s+(?:hours?|hrs?|minutes?|mins?|days?|weeks?)\\b)','gi')
+const countWord = '(?:\\d+|a|'+numberPhrase+'|'+Object.keys(numbers).join('|')+')'
+const span = countWord+' (?:days?|weeks?)'
+const dayPhrase = [
+  'the day after tomorrow','the day before yesterday','today','tomorrow','tonight','yesterday',
+  '(?:(?:next|last|this) )?(?:'+weekdays.join('|')+')',
+  '\\d{4}-\\d\\d?-\\d\\d?', 'in '+span, span+' ago'
+].join('|')
+const dayPattern = new RegExp('\\b(?:(?:on|by)\\s+)?('+dayPhrase+')\\b','gi')
+export const dateLead = new RegExp('^((?:(?:on|by) )?(?:'+dayPhrase+')|at \\d{1,2}(?::\\d\\d)?(?:\\s*[ap]m)?)[, ]+(.+)$','i')
 function dateFor(phrase,now,isPast) {
   const today = day(now)
+  if (phrase.startsWith('in ') || phrase.endsWith(' ago')) {
+    const [count,unit]=phrase.replace(/^in /,'').split(' ')
+    const n=count==='a'?1:numbers[count]??Number(count)
+    const days=n*(unit.startsWith('week')?7:1)
+    return days>0 && days<=3650 ? shift(today,phrase.endsWith(' ago')?-days:days) : null
+  }
   if (/^\d/.test(phrase)) {
     const [year,m,d] = phrase.split('-')
     const date = [year,pad(m),pad(d)].join('-')
     return Number(year)>=1970 && day(new Date(date+'T12:00'))===date ? date : null
   }
-  if (phrase.startsWith('in ')) {
-    const count = phrase.split(' ')[1]
-    const n = numbers[count] ?? Number(count)
-    return n<=3650 ? shift(today,n) : null
-  }
-  const relative = {today:0,tomorrow:1,tonight:0,yesterday:-1,'the day after tomorrow':2}
+  const relative = {today:0,tomorrow:1,tonight:0,yesterday:-1,'the day after tomorrow':2,'the day before yesterday':-2}
   if (phrase in relative) return shift(today,relative[phrase])
   const [prefix,name] = phrase.includes(' ') ? phrase.split(' ') : ['',phrase]
   const delta = weekdays.indexOf(name) - new Date(now).getDay()
@@ -25,13 +39,16 @@ function dateFor(phrase,now,isPast) {
 }
 const amount = '(?:[0-9]+(?:\\.[0-9]+)?|'+Object.keys(numbers).join('|')+'|an?|half(?: an)?|a quarter of an)'
 const unit = '(?:hours?|hrs?|h|minutes?|mins?)'
-const duration = new RegExp('\\b(?:for\\s+)?('+amount+')\\s*('+unit+')\\b(?:\\s+(?:and\\s+)?('+amount+')\\s*(minutes?|mins?)\\b)?(?!\\s+ago\\b)','gi')
+// Consume compound quantities as a unit before deciding delay vs duration.
+const quantity = new RegExp(
+  '\\b(?:(in|for)\\s+)?('+amount+')\\s*('+unit+')\\b'+
+  '(?:\\s+(?:and\\s+)?('+amount+')\\s*(minutes?|mins?)\\b|\\s+and\\s+a\\s+(half|quarter)\\b)?'+
+  '(\\s+ago)?\\b','gi')
 function minuteCount(value,unit) {
   value=value.toLowerCase()
   const n = /^an?$/.test(value)?1:value.startsWith('half')?.5:value.includes('quarter')?.25:numbers[value]??Number(value)
   return n * (/^h/i.test(unit)?60:1)
 }
-const offset = new RegExp('\\b(in\\s+)?('+amount+')\\s*('+unit+')(\\s+ago)?\\b','gi')
 const mixed = new RegExp('\\b('+amount+')\\s+and\\s+a\\s+half\\s+hours?\\b','gi')
 const time = '(?:noon|midnight|\\d{1,2}(?::\\d{2})?(?:\\s*[ap]m)?)'
 const range = new RegExp('\\b(?:from\\s+|between\\s+|at\\s+)?('+time+')\\s*(to|until|till|through|and|[-–—])\\s*('+time+')\\b','gi')
@@ -47,37 +64,66 @@ function parseClock(raw) {
   return pad(hour)+':'+(m||'00')
 }
 
+// Only one endpoint supplied AM/PM. Preview the closest ordered pair
+// and require review even when the other endpoint contains a colon.
+function rangeClocks(a,b,warnings) {
+  const clocks=[parseClock(a),parseClock(b)]
+  const marked=[a,b].map(t=>/[ap]m$/i.test(t))
+  if (marked[0]===marked[1]) return clocks
+  const missing=marked[0]?1:0
+  const value=missing?b:a
+  const fixed=clocks[1-missing]
+  if (!fixed || !/^(?:0?[1-9]|1[0-2])(?::[0-5]\d)?$/.test(value)) return clocks
+  const am=parseClock(value+'am'), pm=parseClock(value+'pm')
+  if (fixed===am || fixed===pm) { warnings.push('Check the repeated hour.'); return clocks }
+  // ISO clock strings sort chronologically. Wrap at midnight.
+  const between=am<fixed && fixed<pm
+  clocks[missing]=missing ? (between?pm:am) : (between?am:pm)
+  warnings.push('Confirm the inferred AM or PM.')
+  return clocks
+}
+
 // Return the unconsumed action text too. Keep missing facts null.
 export function extractWhen(text,now,isPast) {
   const facts=[], warnings=[]
   let date=null, start=null, end=null, minutes=null, deadline=false, seenTime=false, seenDay=false
   const uncertain = value => { warnings.push('Check “'+value+'”.') }
+  text=text.replace(compoundNumber,raw=>{
+    const [ten,unit]=raw.toLowerCase().split(/[- ]/)
+    const value=tens[ten]+(unit?numbers[unit]:0)
+    facts.push(raw+' → '+value)
+    return String(value)
+  })
   text=text.replace(/\b([ap])\.m\.?/gi,'$1m').replace(dayPattern,(raw,phrase)=>{
     const name=phrase.toLowerCase()
     const resolved=dateFor(name,now,isPast)
     if (seenDay || !resolved) { uncertain(raw); return raw }
     seenDay=true
     date=resolved
+    if (/^by /i.test(raw)) deadline=true
     facts.push(raw+' → '+date)
     if (name==='tonight') warnings.push('Choose an evening time.')
     if (/^next |^this /.test(name)) warnings.push('Check the weekday.')
     return ' '
   })
-  text=text.replace(offset,(raw,lead,n,u,ago)=>{
-    if (!lead && !ago) return raw
-    const count=minuteCount(n,u)
-    if (seenDay || seenTime || count<=0 || !Number.isInteger(count) || count>20160 || !!ago!==isPast) {uncertain(raw);return raw}
-    const moment=now+(ago?-1:1)*count*60000
-    date=day(moment)
-    start=clock(moment)
-    seenTime=seenDay=true
-    facts.push(raw+' → '+date+' '+start)
-    return ' '
-  })
   text=text.replace(mixed,(_,n)=>String(minuteCount(n,'hours')/60+.5)+' hours')
-  text=text.replace(duration,(raw,n,u,extra,unit)=>{
-    const total=minuteCount(n,u)+(extra?minuteCount(extra,unit):0)
-    if (minutes || !Number.isInteger(total) || total<=0 || total>=1440) { uncertain(raw); return raw }
+    .replace(/\b(\d+)h\s*(\d{1,2})m(?:in(?:ute)?s?)?\b/gi,'$1 hours $2 minutes')
+  text=text.replace(quantity,(raw,lead,n,u,extra,extraUnit,fraction,ago)=>{
+    const delay=lead?.toLowerCase()==='in'
+    if ((extra || fraction) && !/^h/i.test(u) || (ago && lead)) { uncertain(raw);return raw }
+    const tail=extra?minuteCount(extra,extraUnit):fraction?(/^half$/i.test(fraction)?30:15):0
+    const total=minuteCount(n,u)+tail
+    if (!Number.isInteger(total) || total<=0) { uncertain(raw);return raw }
+    if (delay || ago) {
+      if (seenDay || seenTime || total>20160 || !!ago!==isPast) {uncertain(raw);return raw}
+      const moment=now+(ago?-1:1)*total*60000
+      date=day(moment)
+      start=clock(moment)
+      seenTime=seenDay=true
+      facts.push(raw+' → '+date+' '+start)
+      return ' '
+    }
+    if (minutes || total>=1440) { uncertain(raw); return raw }
     minutes=total
     facts.push(raw+' → '+minutes+' min')
     return ' '
@@ -86,12 +132,19 @@ export function extractWhen(text,now,isPast) {
     if (separator.toLowerCase()==='and' && !/^between /i.test(raw)) return raw
     if (seenTime || (!/^(?:from|between|at) /i.test(raw) && !/[:ap]|noon|midnight/i.test(raw))) { uncertain(raw);return raw }
     seenTime=true
-    const first=parseClock(a), last=parseClock(b)
+    const [first,last]=rangeClocks(a,b,warnings)
     if (!first || !last || first===last) { uncertain(raw);return raw }
     start=first
     end=last
     facts.push(raw+' → '+start+'–'+end)
     return ' '
+  })
+  text=text.replace(/\b(at|by|around|from)\s+(\d{1,2})(:\d\d)?\s+in the (morning|afternoon|evening)\b/gi,(raw,prep,h,m,period)=>{
+    if (+h<1 || +h>12 || +h===12 && period.toLowerCase()==='morning') return raw
+    const resolved=h+(m||'')+(period.toLowerCase()==='morning'?'am':'pm')
+    facts.push(raw+' → '+resolved)
+    warnings.push('Check the time of day.')
+    return prep+' '+resolved
   })
   text=text.replace(single,(raw,prep,t)=>{
     if (seenTime) { uncertain(raw);return raw }
@@ -104,7 +157,7 @@ export function extractWhen(text,now,isPast) {
     facts.push(raw+' → '+start)
     return ' '
   })
-  if (/\b(?:morning|afternoon|evening|later|ago|next week|next month|after|before|until|every|weekend|someday|instead|except|either|or|about|roughly|around|sometimes|daily|weekly|usually)\b|\b(?:\d{1,2}:\d{2}|\d+\s*[ap]m)\b/i.test(text))
+  if (/\b(?:morning|afternoon|evening|later|ago|days?|weeks?|months?|years?|after|before|until|every|weekend|someday|instead|except|either|or|about|roughly|around|sometimes|daily|weekly|usually)\b|\b(?:\d{1,2}:\d{2}|\d+\s*[ap]m)\b/i.test(text))
     warnings.push('Check the timing or alternatives.')
   if (isPast && date && date>day(now) || !isPast && date && date<day(now)) warnings.push('Check the day and tense.')
   if (start) {

@@ -184,3 +184,132 @@ test('Large notes bypass interpretation and malformed optional metadata fails va
   t.minutes=-50
   assert.throws(()=>validate(b))
 })
+
+test('Undated durations preview the next gap and only acquire a day on acceptance',()=>{
+  for (const bookTime of [true,false]) {
+    const book=empty()
+    schedule(book,{text:'Busy',...interval(day(now),'14:00','21:00')})
+    const {entry,automatic,drafts:[d]}=save(book,'I need to read for 30 minutes.')
+    assert.deepEqual([automatic,d.date,d.suggestedDay,d.start,d.end],[false,null,tomorrow,'09:00','09:30'])
+    assert.equal(book.blocks.length,1)
+    const task=applyDraft(book,entry.id,{...d,bookTime})
+    assert.equal(task.plannedDay,bookTime?tomorrow:null)
+    assert.equal(task.minutes,30)
+    assert.equal(task.plannedTime,null)
+    assert.equal(book.blocks.length,bookTime?2:1)
+    validate(book)
+  }
+})
+
+test('Seven local days including today, with no spillover from an explicit date',()=>{
+  const book=empty()
+  for (let i=0;i<7;i++) {
+    const date=i?'2027-01-0'+i:day(now)
+    const d=parse('I need to read for 30 minutes.',book).drafts[0]
+    assert.equal(d.suggestedDay,date)
+    assert.equal(d.start,i?'09:00':'14:15')
+    schedule(book,{text:'Busy',...interval(date,'09:00','21:00')})
+    assert.equal(parse('I need to read today for 30 minutes.',book).drafts[0].bookTime,false)
+  }
+  const d=parse('I need to read for 30 minutes.',book).drafts[0]
+  assert.equal(d.proposed,false)
+  assert.match(d.warnings.join(' '),/No free/)
+})
+
+test('Compound delays stay separate from the activity duration',()=>{
+  for (const phrase of ['an hour and a half','one and a half hours','1 hour 30 minutes','1h30m','an hour and thirty minutes']) {
+    const [d]=parse('I need to read in '+phrase+' for 20 minutes.').drafts
+    assert.deepEqual([d.text,d.start,d.end,d.minutes],['Read','15:40','16:00',20],phrase)
+    const [s]=parse('I need to read for '+phrase+'.').drafts
+    assert.deepEqual([s.text,s.minutes,s.proposed],['Read',90,true],phrase)
+  }
+  const [d]=parse('I finished reading an hour and a quarter ago.').drafts
+  assert.deepEqual([d.start,d.end,d.minutes],['12:55',null,null])
+})
+
+test('Day and week offsets work before and after the action',()=>{
+  for (const [text,date] of [
+    ['In twenty-one days, I need to read.','2027-01-21'],
+    ['In two weeks, I need to read.','2027-01-14'],
+    ['I need to read in a week.','2027-01-07'],
+    ['I need to read in ten days.','2027-01-10'],
+    ['The day after tomorrow, I need to read.','2027-01-02'],
+    ['I finished reading the day before yesterday.','2026-12-29'],
+    ['Two weeks ago, I finished reading.','2026-12-17'],
+    ['I finished reading 3 days ago.','2026-12-28']
+  ]) {
+    const [d]=parse(text).drafts
+    assert.equal(d.date,date,text)
+    assert.doesNotMatch(d.text,/day|week|ago/i)
+  }
+})
+
+test('Deadlines, invalid offsets and vague dates never get a guessed time',()=>{
+  for (const phrase of ['by tomorrow','in 0 days','in 9999 weeks','in a month','next week','yesterday']) {
+    const result=parse('I need to read for one hour '+phrase+'.')
+    assert.equal(result.automatic,false,phrase)
+    assert.equal(result.drafts[0].proposed,false,phrase)
+    assert.ok(result.drafts[0].warnings.length,phrase)
+  }
+})
+
+test('A conflict offers a later gap on the same day without moving the original request',()=>{
+  const book=empty()
+  schedule(book,{text:'Busy',...interval(tomorrow,'13:00','14:07')})
+  const text='I will read tomorrow from 13:30 to 14:00.'
+  const {entry,automatic,drafts:[d]}=save(book,text)
+  assert.deepEqual([automatic,d.bookTime,d.start,d.end],[false,false,'13:30','14:00'])
+  assert.deepEqual(d.alternative,{start:'14:15',end:'14:45'})
+  assert.equal(book.blocks.length,1)
+  const task=applyDraft(book,entry.id,{...d,...d.alternative,bookTime:true})
+  const block=book.blocks.find(b=>b.taskId===task.id)
+  assert.equal(block.start,stamp(tomorrow,'14:15'))
+  assert.equal(block.end,stamp(tomorrow,'14:45'))
+  assert.equal(entry.text,text)
+  validate(book)
+  schedule(book,{text:'Busy again',...interval(tomorrow,'14:45','21:00')})
+  assert.equal(parse(text,book).drafts[0].alternative,null)
+})
+
+test('A single AM/PM marker previews the nearest interval and always asks',()=>{
+  for (const [phrase,start,end] of [
+    ['from 10:30 to 11:30 pm','22:30','23:30'],
+    ['from 9 to 10 am','09:00','10:00'],
+    ['from 11 to 1 pm','11:00','13:00'],
+    ['between 2 pm and 4','14:00','16:00'],
+    ['from 11 pm to 1','23:00','01:00'],
+    ['from 12 to 1 am','00:00','01:00']
+  ]) {
+    const {automatic,drafts:[d]}=parse('I will read tomorrow '+phrase+'.')
+    assert.deepEqual([automatic,d.text,d.start,d.end],[false,'Read',start,end],phrase)
+    assert.match(d.warnings.join(' '),/AM or PM/)
+  }
+  assert.equal(parse('I will read tomorrow from 10:30 to 11:30.').automatic,true)
+  assert.equal(parse('I will read tomorrow from 10:30 am to 11:30 pm.').automatic,true)
+})
+
+test('A stated hour with a day period previews a clock without inventing an hour',()=>{
+  for (const [phrase,start] of [['9 in the morning','09:00'],['2:15 in the afternoon','14:15'],['6 in the evening','18:00']]) {
+    const result=parse('I will read tomorrow at '+phrase+' for 30 minutes.')
+    assert.equal(result.automatic,false)
+    assert.equal(result.drafts[0].start,start)
+    assert.equal(result.drafts[0].text,'Read')
+  }
+  for (const phrase of ['in the morning','at 12 in the morning','in the evening']) {
+    const result=parse('I will read tomorrow '+phrase+' for 30 minutes.')
+    assert.equal(result.automatic,false)
+    assert.equal(result.drafts[0].start,null)
+  }
+})
+
+test('Spaced and hyphenated numbers retain the whole duration',()=>{
+  const ones='zero one two three four five six seven eight nine'.split(' ')
+  const tens=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety']
+  for (let n=21;n<100;n++) for (const join of ['-',' ']) {
+    const words=tens[Math.floor(n/10)]+(n%10?join+ones[n%10]:'')
+    const [d]=parse('I need to read for '+words+' minutes.').drafts
+    assert.deepEqual([d.text,d.minutes],['Read',n],words)
+  }
+  const [d]=parse('I need to read in forty-five minutes for an hour and twenty five minutes.').drafts
+  assert.deepEqual([d.text,d.start,d.end,d.minutes],['Read','14:55','16:20',85])
+})
