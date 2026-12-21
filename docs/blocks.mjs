@@ -1,4 +1,4 @@
-import {day,shift,stamp,clock,find,occupied,schedule} from './model.mjs'
+import {ghostMinutes,day,shift,stamp,clock,find,occupied,schedule} from './model.mjs'
 
 function intersects(block,{start,end}) {
   const span=occupied(block)
@@ -22,14 +22,19 @@ export function freeSlot(book,date,minutes,now) {
   return start+size<=limit ? {start,end:start+size} : null
 }
 // An explicit day is a constraint. Otherwise try today and six more local days.
-export function suggestSlot(book,date,minutes,now) {
+export function suggestSlot(book,date,minutes,now,firstDay=0) {
   if (date) return freeSlot(book,date,minutes,now)
   const today=day(now)
-  for (let i=0;i<7;i++) {
+  for (let i=firstDay;i<7;i++) {
     const slot=freeSlot(book,shift(today,i),minutes,now)
     if (slot) return slot
   }
   return null
+}
+
+// A placeholder belongs to the ghost alone. Leave the Todo duration unknown.
+export function ghostSlot(book,date,minutes,now) {
+  return suggestSlot(book,date,minutes ?? ghostMinutes,now,minutes ? 0 : 1)
 }
 
 // A firm interval takes precedence over suggestions. Validate it against a
@@ -45,7 +50,7 @@ export function placeBlock(book,fields,now,ghost=false) {
   else delete block.ghost
   for (const b of displaced.sort((a,b)=>a.start-b.start)) {
     const task=find(book,'tasks',b.taskId)
-    const slot=suggestSlot({blocks:remaining},task.plannedDay,task.minutes,now)
+    const slot=ghostSlot({blocks:remaining},task.plannedDay,task.minutes,now)
     if (slot) remaining.push(Object.assign(b,slot))
   }
   book.blocks=remaining

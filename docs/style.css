@@ -210,3 +210,9 @@ html, body {overflow:clip}
 .block.roomy {flex-direction:column;align-items:flex-start;gap:4px;padding-top:10px;text-align:left}
 .block.roomy span {white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
 #hours .block.roomy small {margin:0;color:#c6bedf}
+
+#notice.quiet {
+  min-height:0; padding:0 10px; gap:8px; font-size:.8rem;
+  background:#191a29; border-color:#343448; color:#ceccdb; box-shadow:none
+}
+#notice.quiet button {font-weight:500}

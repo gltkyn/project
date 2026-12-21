@@ -5,6 +5,7 @@ import {recordTypes} from './record-types.mjs'
 import {compileProtocols} from './protocol-engine.mjs'
 import {recordWorkflow} from './protocols.mjs'
 // All four views read one local book. Mutations run inside one IndexedDB transaction.
+export const ghostMinutes = 30
 export const empty = () => ({ format: 'daybook/1', ...newLists() })
 export const pad = n => String(n).padStart(2, '0')
 export function day(ms = Date.now()) {
@@ -185,7 +186,7 @@ export function validate(book) {
     if (b.ghost!==undefined) {
       const task=tasks.get(b.taskId)
       check(b.ghost===true && task?.status==='Open' && !b.session && !b.doneId &&
-        task.minutes*60000===b.end-b.start && !suggestions.has(b.taskId))
+        (task.minutes ?? ghostMinutes)*60000===b.end-b.start && !suggestions.has(b.taskId))
       suggestions.add(b.taskId)
     }
     if (b.session!==undefined) {
