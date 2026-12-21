@@ -1,0 +1,108 @@
+// Declarative configuration only. No application functions run in this file.
+// ref("payload.x") reads a previous input/output. Event routes are independent
+// of workflow names: a second event can reuse an already established sequence.
+const ref = path => ({ref:path})
+const step = (op,args,as,condition={}) => ({op,args,...(as?{as}:{}),...condition})
+const call = (name,args,as,condition={}) => ({call:name,args,...(as?{as}:{}),...condition})
+const event = (steps,result) => ({inputs:['book','payload'],steps,...(result?{result:ref(result)}:{})})
+const book=ref('book'), payload=ref('payload'), p=key=>ref('payload.'+key)
+
+// The same insertion workflow serves Diary, Todo and Done. The description
+// selects a list and its fields, while add sees only a list and a value.
+export const recordWorkflow = {
+  inputs:['book','kind','text','entryId','part'],
+  steps:[
+    step('record.describe',[book,ref('kind'),ref('text'),ref('entryId'),ref('part')],'spec'),
+    step('clock.now',[],'created'),
+    step('record.id',[],'id'),
+    step('record.make',[ref('spec.text'),ref('spec.fields'),ref('id'),ref('created')],'record'),
+    step('list.add',[ref('spec.list'),ref('record')],'inserted')
+  ],
+  result:ref('inserted')
+}
+export const draftWorkflow = {
+  inputs:['book','entryId','draft'],
+  steps:[
+    step('draft.check',[book,ref('entryId'),ref('draft')]),
+    step('draft.item',[book,ref('entryId'),ref('draft')],'item'),
+    step('draft.details',[ref('item'),ref('draft')],'range'),
+    step('draft.schedule',[book,ref('item'),ref('draft'),ref('range')],null,{when:'range'})
+  ],
+  result:ref('item')
+}
+export const workflows = {
+  'record.insert':recordWorkflow,
+  'draft.apply':draftWorkflow,
+  'diary.capture':event([
+    step('clock.now',[],'created'),
+    step('session.cue',[p('text')],'cue'),
+    step('diary.analyze',[book,p('text'),ref('created')],'analysis',{unless:'cue'}),
+    step('diary.automatic',[ref('analysis')],'automatic'),
+    call('record.insert',[book,'entries',p('text'),null,null],'entry'),
+    step('record.timestamp',[ref('entry'),ref('created')]),
+    step('session.observe',[book,ref('entry')],'observed',{when:'cue'}),
+    call('draft.apply',[book,ref('entry.id'),ref('automatic')],'item',{when:'automatic'}),
+    step('diary.result',[ref('entry'),ref('cue'),ref('analysis'),ref('automatic'),ref('observed'),ref('item')],'result')
+  ],'result'),
+  'diary.explicit':event([
+    call('record.insert',[book,'entries',p('text'),null,null],'entry'),
+    step('record.isLinkedType',[p('kind')],'linked'),
+    call('record.insert',[book,p('kind'),p('text'),ref('entry.id'),null],'item',{when:'linked'})
+  ],'entry'),
+  'diary.preview':event([
+    step('diary.prepare',[book,p('text'),p('created'),p('entryId'),p('now')],'analysis')
+  ],'analysis'),
+  'draft.accept':event([
+    call('draft.apply',[book,p('entryId'),p('draft')],'item')
+  ],'item'),
+  'record.add':event([
+    call('record.insert',[book,p('kind'),p('text'),null,null],'record')
+  ],'record'),
+  'record.edit':event([
+    step('record.rename',[book,p('kind'),p('id'),p('text')])
+  ]),
+  'record.delete':event([
+    step('record.remove',[book,p('kind'),p('id')])
+  ]),
+  'diary.link':event([
+    step('record.rename',[book,'entries',p('id'),p('text')]),
+    call('record.insert',[book,p('kind'),p('text'),p('id'),null],'item')
+  ],'item'),
+  'todo.complete':event([step('todo.complete',[book,p('id')],'done')],'done'),
+  'todo.reopen':event([step('todo.reopen',[book,p('id')])]),
+  'timeline.save':event([
+    step('record.rename',[book,'tasks',p('taskId'),p('text')],null,{when:'payload.fromTask'}),
+    call('record.insert',[book,'entries',p('diaryText'),null,null],'entry',{when:'payload.fromDiary'}),
+    step('timeline.schedule',[book,p('block')],'block')
+  ],'block'),
+  'timeline.freeSlot':event([
+    step('timeline.freeSlot',[book,p('date'),p('minutes'),p('now')],'slot')
+  ],'slot'),
+  'session.review':event([
+    step('clock.now',[],'now'),
+    step('session.review',[book,p('id'),ref('now'),p('answer')])
+  ]),
+  'session.location':event([
+    step('session.location',[book,p('id'),p('start'),p('location')])
+  ]),
+  'library.restore':event([
+    step('library.restore',[book,p('data'),p('preserveEntry')])
+  ])
+}
+export const events = {
+  'diary:submit':'diary.capture',
+  'diary:explicit':'diary.explicit',
+  'diary:preview':'diary.preview',
+  'diary:approve':'draft.accept',
+  'record:add':'record.add',
+  'record:edit':'record.edit',
+  'record:remove':'record.delete',
+  'diary:link':'diary.link',
+  'todo:complete':'todo.complete',
+  'todo:reopen':'todo.reopen',
+  'timeline:save':'timeline.save',
+  'timeline:free-slot':'timeline.freeSlot',
+  'session:review':'session.review',
+  'session:location':'session.location',
+  'library:restore':'library.restore'
+}

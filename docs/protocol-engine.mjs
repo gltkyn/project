@@ -1,0 +1,86 @@
+// Compile the data once, then dispatch directly to established sequences.
+// No eval, dynamic imports, or lookup of executable code from user data.
+const own = (object, key) => object != null && Object.hasOwn(object,key)
+const safe = key => typeof key === 'string' && key && !['__proto__','prototype','constructor'].includes(key)
+function reference(path, known) {
+  if (typeof path !== 'string') throw Error('Protocol reference must be a string.')
+  const parts = path.split('.')
+  if (!parts.every(safe) || !known.has(parts[0])) throw Error('Unknown protocol reference: '+path)
+  return scope => parts.reduce((value,key) => own(value,key) ? value[key] : undefined,scope)
+}
+function valueReader(spec, known) {
+  if (spec && typeof spec === 'object' && !Array.isArray(spec) && Object.hasOwn(spec,'ref')) {
+    if (Object.keys(spec).length!==1) throw Error('Invalid reference.')
+    return reference(spec.ref,known)
+  }
+  // Literal and reference are the only argument types; copy structured literals on each call.
+  return () => spec && typeof spec === 'object' ? structuredClone(spec) : spec
+}
+export function compileProtocols({workflows,events}, operations) {
+  const compiled = new Map(), compiling = new Set()
+  function compile(name) {
+    if (compiled.has(name)) return compiled.get(name)
+    if (!own(workflows,name) || !safe(name)) throw Error('Unknown workflow: '+name)
+    if (compiling.has(name)) throw Error('Recursive workflow: '+name)
+    compiling.add(name)
+    const {inputs,steps,result} = workflows[name]
+    if (!Array.isArray(inputs) || !inputs.every(safe) || new Set(inputs).size!==inputs.length ||
+        !Array.isArray(steps)) throw Error('Invalid workflow: '+name)
+    const known = new Set(inputs)
+    const calls = steps.map(step => {
+      if (!!step.op === !!step.call || !Array.isArray(step.args)) throw Error('Invalid step in '+name)
+      let fn, arity
+      if (step.op) {
+        if (!own(operations,step.op) || typeof operations[step.op].run!=='function')
+          throw Error('Unknown operation: '+step.op)
+        ;({run:fn,arity}=operations[step.op])
+      } else {
+        fn=compile(step.call)
+        arity=workflows[step.call].inputs.length
+      }
+      if (arity!==step.args.length) throw Error('Wrong argument count in '+name+': '+(step.op||step.call))
+      const args=step.args.map(arg=>valueReader(arg,known))
+      const when=step.when!==undefined ? reference(step.when,known) : ()=>true
+      const unless=step.unless!==undefined ? reference(step.unless,known) : ()=>false
+      const outputName=step.as
+      if (outputName!==undefined) {
+        if (!safe(outputName) || known.has(outputName)) throw Error('Duplicate or invalid result: '+outputName)
+        known.add(outputName)
+      }
+      return scope => {
+        const output=when(scope) && !unless(scope) ? fn(...args.map(read=>read(scope))) : undefined
+        if (output && typeof output.then==='function') throw Error('Protocol operations must be synchronous.')
+        if (outputName!==undefined) scope[outputName]=output
+      }
+    })
+    const readResult=result===undefined ? ()=>undefined : valueReader(result,known)
+    const run=(...args)=>{
+      if (args.length!==inputs.length) throw Error('Wrong input count: '+name)
+      const scope=Object.create(null)
+      inputs.forEach((key,i)=>scope[key]=args[i])
+      for (const call of calls) call(scope)
+      return readResult(scope)
+    }
+    compiling.delete(name)
+    compiled.set(name,run)
+    return run
+  }
+  for (const name of Object.keys(workflows)) compile(name)
+  const routes=new Map()
+  for (const [event,name] of Object.entries(events)) {
+    if (!safe(event) || !own(workflows,name) ||
+        workflows[name].inputs.join(',')!=='book,payload') throw Error('Invalid event route: '+event)
+    routes.set(event,compile(name))
+  }
+  return Object.freeze({
+    run(name,...args) {
+      if (!compiled.has(name)) throw Error('Unknown workflow: '+name)
+      return compiled.get(name)(...args)
+    },
+    dispatch(event,book,payload={}) {
+      const run=routes.get(event)
+      if (!run) throw Error('Unknown event: '+event)
+      return run(book,payload)
+    }
+  })
+}
