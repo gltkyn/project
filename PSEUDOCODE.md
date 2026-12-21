@@ -1,5 +1,23 @@
 ## Whole-system pseudocode
 
+### Mobile list and tag operations
+
+```text
+list:read(kind)
+    select registered shelf by kind
+    return a detached copy
+tags:set(kind, id, tags)
+    begin revision-checked transaction
+    select shelf and find record
+    normalize tags, remove duplicates and replace record tags
+    validate book and commit, or roll back on failure
+tags:list()
+    group current records by tag across all registered shelves
+    return each tag and its list of (kind, id) references
+```
+
+The [mobile catalogue](mobile/CATALOGUE.md) gives the remaining routes and ordered calls.
+
 This is the agreed system-level flow. **OPEN** marks behavior not yet fully specified.
 
 ### 1. Startup

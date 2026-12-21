@@ -1,10 +1,10 @@
+import {tagField} from './tag-field.mjs'
 import {pending,running,segments} from './librarian.mjs'
 import {atHome,hasHome,rememberHome,forgetHome} from './home.mjs'
-import {coordinator,submit as submitEvent} from './coordinator.mjs'
+import {openBook,refresh,coordinator,submit as submitEvent} from './coordinator.mjs'
 import {tokenizerName} from './tokenize.mjs'
 import {links} from './model.mjs'
 import {pad,day,clock,shift,stamp,interval,find,validate} from './model.mjs'
-import {openBook,access} from './storage.mjs'
 import {icon} from './icons.mjs'
 
 const $ = s => document.querySelector(s)
@@ -592,6 +592,7 @@ function edit(kind,record) {
   const id = record?.id
   show((id?'Edit ':'New ')+names[kind].toLowerCase())
   const input = field(kind==='entries'?'Your words':kind==='dones'?'Accomplishment':'Task','text',record?.text)
+  const tags=tagField(field,record)
   const linkedDone = kind==='dones' && record?.taskId
   if (id && kind==='entries') {
     const linkedItems=links(live(),id)
@@ -602,10 +603,10 @@ function edit(kind,record) {
       inspect(record)
     })
     if (!linkedItems.length) {
-      for (const dest of ['tasks','dones']) item('Add to '+ names[dest],dest,() => change('diary:link',{kind:dest,id,text:input.value},'Added to '+names[dest]))
+      for (const dest of ['tasks','dones']) item('Add to '+ names[dest],dest,() => change('diary:link',{kind:dest,id,text:input.value,tags:tags()},'Added to '+names[dest]))
     }
   } else if (id && kind==='tasks') {
-    form.append(action('Schedule on Timeline','calendar',() => editBlock(null,id,null,input.value),'ghost'))
+    form.append(action('Schedule on Timeline','calendar',() => editBlock(null,id,null,input.value,tags()),'ghost'))
     if (live().blocks.some(b => b.taskId===id)) form.append(node('p','','Removing this Todo keeps its blocks on the Timeline.'))
   }
   if (linkedDone) form.append(node('p','','Editing updates the linked Todo and its blocks. Reopening returns it to Todo.'))
@@ -614,13 +615,13 @@ function edit(kind,record) {
     const source = find(live(),'entries',record.entryId)
     form.append(node('p','','From Diary · '+source.text))
   }
-  submit(id?'Save':'Add',() => change(id?'record:edit':'record:add',{kind,id,text:input.value},id?'Changes saved':'Added to '+names[kind]),id && (() => change('record:remove',{kind,id},linkedDone?'Reopened in Todo':'Removed')),linkedDone?'Reopen':'Remove')
+  submit(id?'Save':'Add',() => change(id?'record:edit':'record:add',{kind,id,text:input.value,tags:tags()},id?'Changes saved':'Added to '+names[kind]),id && (() => change('record:remove',{kind,id},linkedDone?'Reopened in Todo':'Removed')),linkedDone?'Reopen':'Remove')
   if (!id) input.focus()
 }
 $('#newTodo').onclick = () => edit('tasks')
 $('#newDone').onclick = () => edit('dones')
 
-function editBlock(record=null,taskId=null,hour=null,draft=null) {
+function editBlock(record=null,taskId=null,hour=null,draft=null,taskTags) {
   const id = record?.id, fromDiary = mode==='blocks' && draft!=null && !taskId && page===1
   const fromTask = !!taskId && !id
   const task=fromTask && find(live(),'tasks',taskId)
@@ -637,6 +638,7 @@ function editBlock(record=null,taskId=null,hour=null,draft=null) {
     form.append(node('p','','Edit the activity title in Done.'))
   }
   title.rows=2
+  const tags=tagField(field,record)
   const link = field('Linked Todo','select')
   link.append(new Option('No linked Todo',''))
   for (const t of live().tasks) {
@@ -668,7 +670,7 @@ function editBlock(record=null,taskId=null,hour=null,draft=null) {
   overnight()
   submit(id?'Save':'Add block',() => {
     const range = interval(when.value,first.value,last.value)
-    change('timeline:save',{fromTask,fromDiary,taskId,text:title.value,diaryText:draft,
+    change('timeline:save',{fromTask,fromDiary,taskId,taskTags,tags:tags(),text:title.value,diaryText:draft,
       block:{id,taskId:link.value,text:title.value,...range}},id?'Block updated':'Block added',() => {
       if (fromDiary) { clearWriting(); writing.blur() }
       go(0)
@@ -723,6 +725,7 @@ function list(kind, records) {
       const dest = [...new Set(links(live(),r.id).map(x=>x.status==='Open'?'Todo':'Done'))].join(' · ')
       if (dest) meta.append(' · '+dest)
     }
+    if (r.tags?.length) meta.append((meta.textContent?' · ':'')+r.tags.map(tag=>'#'+tag).join(' '))
     if (meta.textContent) item.append(meta)
     row.append(item)
     if (tasks) row.append(action('Schedule '+r.text,'calendar',() => editBlock(null,r.id,null,r.text)))
@@ -867,7 +870,7 @@ setInterval(tick,15000)
 document.addEventListener('visibilitychange',async () => {
   if (document.hidden || busy || sheet.open || !current) return
   try {
-    const fresh = await access()
+    const fresh = await refresh()
     if (!busy && fresh.revision>current.revision) {
       current=fresh
       notice.hidden=true

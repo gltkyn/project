@@ -56,16 +56,25 @@ export const workflows = {
     call('draft.apply',[book,p('entryId'),p('draft')],'item')
   ],'item'),
   'record.add':event([
-    call('record.insert',[book,p('kind'),p('text'),null,null],'record')
+    call('record.insert',[book,p('kind'),p('text'),null,null],'record'),
+    step('tags.set',[book,p('kind'),ref('record.id'),p('tags')])
   ],'record'),
   'record.edit':event([
-    step('record.rename',[book,p('kind'),p('id'),p('text')])
+    step('record.rename',[book,p('kind'),p('id'),p('text')]),
+    step('tags.set',[book,p('kind'),p('id'),p('tags')])
   ]),
+  'tags.set':event([step('tags.set',[book,p('kind'),p('id'),p('tags')],'item')],'item'),
+  'tags.list':event([step('tags.list',[book],'tags')],'tags'),
+  'list.read':event([
+    step('library.shelf',[book,p('kind')],'list'),
+    step('list.copy',[ref('list')],'items')
+  ],'items'),
   'record.delete':event([
     step('record.remove',[book,p('kind'),p('id')])
   ]),
   'diary.link':event([
     step('record.rename',[book,'entries',p('id'),p('text')]),
+    step('tags.set',[book,'entries',p('id'),p('tags')]),
     call('record.insert',[book,p('kind'),p('text'),p('id'),null],'item')
   ],'item'),
   'todo.complete':event([step('todo.complete',[book,p('id')],'done')],'done'),
@@ -73,7 +82,9 @@ export const workflows = {
   'timeline.save':event([
     step('record.rename',[book,'tasks',p('taskId'),p('text')],null,{when:'payload.fromTask'}),
     call('record.insert',[book,'entries',p('diaryText'),null,null],'entry',{when:'payload.fromDiary'}),
-    step('timeline.schedule',[book,p('block')],'block')
+    step('tags.set',[book,'tasks',p('taskId'),p('taskTags')],null,{when:'payload.fromTask'}),
+    step('timeline.schedule',[book,p('block')],'block'),
+    step('tags.set',[book,'blocks',ref('block.id'),p('tags')])
   ],'block'),
   'timeline.freeSlot':event([
     step('timeline.freeSlot',[book,p('date'),p('minutes'),p('now')],'slot')
@@ -94,6 +105,9 @@ export const events = {
   'diary:explicit':'diary.explicit',
   'diary:preview':'diary.preview',
   'diary:approve':'draft.accept',
+  'tags:set':'tags.set',
+  'tags:list':'tags.list',
+  'list:read':'list.read',
   'record:add':'record.add',
   'record:edit':'record.edit',
   'record:remove':'record.delete',

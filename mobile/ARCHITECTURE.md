@@ -7,6 +7,8 @@ The app is a collection of functions and protocols. A utility is a sequence of f
 | Layer | File | Responsibility |
 |---|---|---|
 | Primitives | `docs/primitives.mjs` | Clock, identifier generation, list insertion, lookup, removal, record construction and update. Each accepts the data it needs without knowing the application or list name. |
+| List directory | `docs/lists.mjs` | Stored lists, shared fields, links and insertion rules. |
+| Tags | `docs/tags.mjs` | Validate tags and derive a reverse index from current records. |
 | Record descriptions | `docs/record-types.mjs` | Record-specific defaults and whether text is preserved verbatim or linked to a diary entry. |
 | Domain functions | `docs/model.mjs`, `docs/actions.mjs`, `docs/librarian.mjs`, interpreter modules | Relationship checks, time intervals, language interpretation, scheduling, session state and validation. |
 | Protocols | `docs/protocols.mjs` | Named ordered sequences, argument bindings, optional conditions, nested sequences and event routes. |
@@ -38,25 +40,11 @@ The UI receives the outcome and displays the short-lived notice. An explicit una
 
 ## Event routes
 
-| Trigger | Workflow |
-|---|---|
-| `diary:submit` | `diary.capture` |
-| `diary:explicit` | `diary.explicit` |
-| `diary:preview` | `diary.preview` (read only) |
-| `diary:approve` | `draft.accept` |
-| `diary:link` | `diary.link` |
-| `record:add` | `record.add` |
-| `record:edit` | `record.edit` |
-| `record:remove` | `record.delete` |
-| `todo:complete` | `todo.complete` |
-| `todo:reopen` | `todo.reopen` |
-| `timeline:save` | `timeline.save` |
-| `timeline:free-slot` | `timeline.freeSlot` (read only) |
-| `session:review` | `session.review` |
-| `session:location` | `session.location` |
-| `library:restore` | `library.restore` |
+The [generated catalogue](CATALOGUE.md) lists every event, ordered workflow, callable operation, stored list and source module. Queries use dispatch on the current snapshot. Mutations use submit and commit in a single transaction.
 
-To introduce a capability that only requires existing operations, edit the protocol file. A step names an operation and arguments. `ref('payload.text')` binds an argument from the event; `ref('item.id')` binds an earlier step's output. `as` names that output; `when` and `unless` select steps according to data. A `call` step invokes another named workflow. A new event route can point to an existing sequence. New operations are registered in the coordinator with their argument count.
+Run `node mobile/catalogue.mjs` after editing code. The test suite runs the same generator with `--check` to catch stale links, missing contracts and mismatched argument counts. Generation uses Acorn locally or the parser bundled with Node 24. The parser only runs during development.
+
+To introduce a capability that only requires existing operations, edit the protocol file. A step names an operation and arguments. `ref('payload.text')` binds an argument from the event; `ref('item.id')` binds an earlier step's output. `as` names that output; `when` and `unless` select steps according to data. A `call` step invokes another named workflow. A new event route can point to an existing sequence. Register new operations in `docs/functions.mjs` and describe their inputs, outputs and effects in `mobile/contracts.mjs`.
 
 The current list format is unchanged. Deploying the new files doesn't require converting existing records. Protocol edits take effect when the app starts with the new cached code. There is no user-facing editor or runtime reload in this phase.
 

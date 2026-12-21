@@ -1,9 +1,11 @@
+import {kinds,newLists,shelf} from './lists.mjs'
+import {normalizeTags} from './tags.mjs'
 import * as primitive from './primitives.mjs'
 import {recordTypes} from './record-types.mjs'
 import {compileProtocols} from './protocol-engine.mjs'
 import {recordWorkflow} from './protocols.mjs'
 // All four views read one local book. Mutations run inside one IndexedDB transaction.
-export const empty = () => ({ format: 'daybook/1', entries: [], tasks: [], dones: [], blocks: [] })
+export const empty = () => ({ format: 'daybook/1', ...newLists() })
 export const pad = n => String(n).padStart(2, '0')
 export function day(ms = Date.now()) {
   const d = new Date(ms)
@@ -29,10 +31,10 @@ export function interval(date, start, end) {
   return { start: stamp(date, start), end: stamp(end < start ? shift(date,1) : date, end) }
 }
 export function find(book, kind, id) {
-  return primitive.find(book[kind], 'id', id)
+  return primitive.find(shelf(book,kind), 'id', id)
 }
 function add(book, kind, text, fields = {}) {
-  return primitive.add(book[kind], primitive.record(text, fields))
+  return primitive.add(shelf(book,kind), primitive.record(text, fields))
 }
 // A manually linked entry owns the whole text. Interpreted actions own a clause.
 export function links(book,id) {
@@ -53,7 +55,7 @@ function describeWrite(book, kind, text, entryId, part) {
   if (!Object.hasOwn(recordTypes,kind)) throw Error('Unknown entry type.')
   const type=recordTypes[kind]
   const fields=type.linked ? {entryId,part,...type.defaults} : {...type.defaults}
-  return {list:book[kind],text:type.verbatim ? text : text.trim(),fields}
+  return {list:shelf(book,kind),text:type.verbatim ? text : text.trim(),fields}
 }
 export const recordOperations = {
   'record.describe':{arity:5,run:describeWrite},
@@ -76,7 +78,7 @@ export function reopen(book, id) {
   const done = find(book,'dones',id)
   if (!done.taskId) throw Error('This accomplishment has no Todo.')
   find(book,'tasks',done.taskId).status = 'Open'
-  primitive.remove(book.dones,'id',id)
+  primitive.del(book.dones,'id',id)
 }
 export function rename(book, kind, id, text) {
   if (!text.trim()) throw Error('Please write something first.')
@@ -103,7 +105,7 @@ export function remove(book,kind,id) {
     for (const d of book.dones) if (d.reportId===id) d.reportId=null
     for (const x of [...book.tasks,...book.dones]) if (x.entryId === id) x.entryId = null
   }
-  primitive.remove(book[kind],'id',id)
+  primitive.del(shelf(book,kind),'id',id)
 }
 // Keep the plan reserved until review. Confirmation frees unused time.
 export function occupied(block) {
@@ -128,11 +130,15 @@ export function validate(book) {
   const check = ok => { if (!ok) throw Error('Invalid or incompatible Daybook backup.') }
   const seen = new Set()
   check(book?.format === 'daybook/1')
-  for (const name of ['entries','tasks','dones','blocks']) {
+  for (const name of kinds) {
     check(Array.isArray(book[name]))
     for (const x of book[name]) {
       check(x && typeof x.text === 'string' && x.text.trim() && validTime(x.created))
       check(typeof x.id === 'string' && /^[a-f0-9-]{36}$/.test(x.id) && !seen.has(x.id))
+      if (x.tags!==undefined) {
+        const tags=normalizeTags(x.tags)
+        check(tags.length===x.tags.length && tags.every((tag,i)=>tag===x.tags[i]))
+      }
       seen.add(x.id)
     }
   }

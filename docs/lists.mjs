@@ -1,0 +1,18 @@
+// One descriptor per stored collection. Basic text insertion is opt-in.
+const timing=['part','plannedDay','plannedTime','minutes','location']
+export const lists = Object.freeze({
+  entries:{module:'Diary',fields:[],links:{},insert:{verbatim:true,linked:false,defaults:{}}},
+  tasks:{module:'Todo',fields:['status',...timing],links:{entryId:'entries'},
+    insert:{verbatim:false,linked:true,defaults:{status:'Open'}}},
+  dones:{module:'Done',fields:timing,links:{entryId:'entries',reportId:'entries',taskId:'tasks'},
+    insert:{verbatim:false,linked:true,defaults:{taskId:null}}},
+  blocks:{module:'Timeline',fields:['start','end','session'],links:{taskId:'tasks',doneId:'dones'}}
+})
+export const sharedFields=['id','text','created','tags']
+export const kinds=Object.freeze(Object.keys(lists))
+export const newLists=()=>Object.fromEntries(kinds.map(name=>[name,[]]))
+export function shelf(book,name) {
+  if (!Object.hasOwn(lists,name) || !Object.hasOwn(book,name) || !Array.isArray(book[name]))
+    throw Error('Unknown list.')
+  return book[name]
+}
