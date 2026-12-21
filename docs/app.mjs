@@ -281,6 +281,15 @@ function review(entry,analysis,index=0,inspecting=false) {
   const tip=node('p','slot')
   form.append(tip)
   if (d.warnings.length) form.append(node('p','caution',d.warnings.join(' ')))
+  const offer=d.alternative
+  const later=offer && action('Use '+offer.start+'–'+offer.end,null,()=>{
+    first.value=offer.start
+    last.value=offer.end
+    addBlock.checked=true
+    proposed=true
+    update()
+  },'ghost')
+  if (later) form.append(later)
   const bar=node('div','bar')
   const save=node('button','primary')
   save.type='submit'
@@ -289,6 +298,7 @@ function review(entry,analysis,index=0,inspecting=false) {
   let proposed=d.proposed
   function update() {
     const on=addBlock.checked
+    if (later) later.hidden=dateInput.value!==d.date || (on && proposed)
     let duration=d.minutes
     if (on && dateInput.value && first.value && last.value) {
       try {
@@ -325,7 +335,8 @@ function review(entry,analysis,index=0,inspecting=false) {
   evidence(entry,analysis,d,inspecting)
   form.onsubmit=e=>{
     e.preventDefault()
-    const choice={...d,text:title.value,date:dateInput.value||null,start:first.value,end:last.value,
+    const choice={...d,text:title.value,date:dateInput.value||null,
+      start:!addBlock.checked && offer && proposed?d.start:first.value,end:last.value,
       bookTime:addBlock.checked,matchId:match?.checked?d.matchId:null}
     const label=choice.kind==='tasks'?'Todo':'Done'
     change(book=>applyDraft(book,entry.id,choice),label+(choice.bookTime?' + Timeline':'')+' saved',()=>{

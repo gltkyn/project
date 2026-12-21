@@ -1,12 +1,11 @@
 import {phrase,pastAction} from './phrases.mjs'
 import {tokenize} from './tokenize.mjs'
 import {tagTokens,lookupVerb} from './english.mjs'
-import {extractWhen} from './when.mjs'
+import {extractWhen,dateLead} from './when.mjs'
 
 const first = /^(?:i (?:need to|have to|must|plan to|intend to|am going to|will|shall|'?ve got to)|i'm going to|i've got to|i'll|remind me to|need to|have to|must|remember to)(?:\s+|$)/i
 const tentative = /^(?:i (?:want to|hope to|would like to|might|may|could|should|can|am planning to)|i'd like to|i'm planning to|maybe i(?:'ll| will| should| could)?)\s+/i
 const done = /^(?:i (?:have |just )?(?:finished|completed)(?: doing)?|i've (?:just )?(?:finished|completed))(?:\s+|$)/i
-const dateLead = /^((?:today|tomorrow|yesterday|tonight|(?:on )?(?:(?:next|last|this) )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:on )?\d{4}-\d\d?-\d\d?|(?:at \d{1,2}(?::\d\d)?(?:\s*[ap]m)?)))[, ]+(.+)$/i
 const negative = /\b(?:no|not|never|cannot|neither|nor|hardly|without|mustn't|won't|can't|don't|didn't|isn't|wasn't|aren't|shouldn't|couldn't|haven't|hadn't|wouldn't|wont|cant|dont|didnt|havent|forgot|failed|stopped|cancelled|canceled|avoided|skip(?:ped)?)\b/i
 const conditional = /\b(?:if|unless|whether|suppose|supposing|assuming|wish|instead of|pretend|would have|should have|might have|could have|used to|whenever|quoted|said|says|told|thought|dreamt|dreamed)\b/i
 const upper = s => s.charAt(0).toUpperCase()+s.slice(1)

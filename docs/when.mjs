@@ -2,20 +2,29 @@ import {day,clock,shift,stamp,interval,pad} from './model.mjs'
 import {numbers} from './english.mjs'
 
 const weekdays = 'sunday monday tuesday wednesday thursday friday saturday'.split(' ')
-const dayPattern = /\b(?:(?:on|by)\s+)?(the day after tomorrow|today|tomorrow|tonight|yesterday|(?:(?:next|last|this) )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\d{4}-\d\d?-\d\d?|in (?:\d+|one|two|three|four|five|six|seven) days?)\b/gi
+const countWord = '(?:\\d+|a|'+Object.keys(numbers).join('|')+')'
+const span = countWord+' (?:days?|weeks?)'
+const dayPhrase = [
+  'the day after tomorrow','the day before yesterday','today','tomorrow','tonight','yesterday',
+  '(?:(?:next|last|this) )?(?:'+weekdays.join('|')+')',
+  '\\d{4}-\\d\\d?-\\d\\d?', 'in '+span, span+' ago'
+].join('|')
+const dayPattern = new RegExp('\\b(?:(?:on|by)\\s+)?('+dayPhrase+')\\b','gi')
+export const dateLead = new RegExp('^((?:(?:on|by) )?(?:'+dayPhrase+')|at \\d{1,2}(?::\\d\\d)?(?:\\s*[ap]m)?)[, ]+(.+)$','i')
 function dateFor(phrase,now,isPast) {
   const today = day(now)
+  if (phrase.startsWith('in ') || phrase.endsWith(' ago')) {
+    const [count,unit]=phrase.replace(/^in /,'').split(' ')
+    const n=count==='a'?1:numbers[count]??Number(count)
+    const days=n*(unit.startsWith('week')?7:1)
+    return days>0 && days<=3650 ? shift(today,phrase.endsWith(' ago')?-days:days) : null
+  }
   if (/^\d/.test(phrase)) {
     const [year,m,d] = phrase.split('-')
     const date = [year,pad(m),pad(d)].join('-')
     return Number(year)>=1970 && day(new Date(date+'T12:00'))===date ? date : null
   }
-  if (phrase.startsWith('in ')) {
-    const count = phrase.split(' ')[1]
-    const n = numbers[count] ?? Number(count)
-    return n<=3650 ? shift(today,n) : null
-  }
-  const relative = {today:0,tomorrow:1,tonight:0,yesterday:-1,'the day after tomorrow':2}
+  const relative = {today:0,tomorrow:1,tonight:0,yesterday:-1,'the day after tomorrow':2,'the day before yesterday':-2}
   if (phrase in relative) return shift(today,relative[phrase])
   const [prefix,name] = phrase.includes(' ') ? phrase.split(' ') : ['',phrase]
   const delta = weekdays.indexOf(name) - new Date(now).getDay()
@@ -61,6 +70,7 @@ export function extractWhen(text,now,isPast) {
     if (seenDay || !resolved) { uncertain(raw); return raw }
     seenDay=true
     date=resolved
+    if (/^by /i.test(raw)) deadline=true
     facts.push(raw+' → '+date)
     if (name==='tonight') warnings.push('Choose an evening time.')
     if (/^next |^this /.test(name)) warnings.push('Check the weekday.')
@@ -110,7 +120,7 @@ export function extractWhen(text,now,isPast) {
     facts.push(raw+' → '+start)
     return ' '
   })
-  if (/\b(?:morning|afternoon|evening|later|ago|next week|next month|after|before|until|every|weekend|someday|instead|except|either|or|about|roughly|around|sometimes|daily|weekly|usually)\b|\b(?:\d{1,2}:\d{2}|\d+\s*[ap]m)\b/i.test(text))
+  if (/\b(?:morning|afternoon|evening|later|ago|days?|weeks?|months?|years?|after|before|until|every|weekend|someday|instead|except|either|or|about|roughly|around|sometimes|daily|weekly|usually)\b|\b(?:\d{1,2}:\d{2}|\d+\s*[ap]m)\b/i.test(text))
     warnings.push('Check the timing or alternatives.')
   if (isPast && date && date>day(now) || !isPast && date && date<day(now)) warnings.push('Check the day and tense.')
   if (start) {

@@ -226,3 +226,46 @@ test('Compound delays stay separate from the activity duration',()=>{
   const [d]=parse('I finished reading an hour and a quarter ago.').drafts
   assert.deepEqual([d.start,d.end,d.minutes],['12:55',null,null])
 })
+
+test('Day and week offsets work before and after the action',()=>{
+  for (const [text,date] of [
+    ['In two weeks, I need to read.','2027-01-14'],
+    ['I need to read in a week.','2027-01-07'],
+    ['I need to read in ten days.','2027-01-10'],
+    ['The day after tomorrow, I need to read.','2027-01-02'],
+    ['I finished reading the day before yesterday.','2026-12-29'],
+    ['Two weeks ago, I finished reading.','2026-12-17'],
+    ['I finished reading 3 days ago.','2026-12-28']
+  ]) {
+    const [d]=parse(text).drafts
+    assert.equal(d.date,date,text)
+    assert.doesNotMatch(d.text,/day|week|ago/i)
+  }
+})
+
+test('Deadlines, invalid offsets and vague dates never get a guessed time',()=>{
+  for (const phrase of ['by tomorrow','in 0 days','in 9999 weeks','in a month','next week','yesterday']) {
+    const result=parse('I need to read for one hour '+phrase+'.')
+    assert.equal(result.automatic,false,phrase)
+    assert.equal(result.drafts[0].proposed,false,phrase)
+    assert.ok(result.drafts[0].warnings.length,phrase)
+  }
+})
+
+test('A conflict offers a later gap on the same day without moving the original request',()=>{
+  const book=empty()
+  schedule(book,{text:'Busy',...interval(tomorrow,'13:00','14:07')})
+  const text='I will read tomorrow from 13:30 to 14:00.'
+  const {entry,automatic,drafts:[d]}=save(book,text)
+  assert.deepEqual([automatic,d.bookTime,d.start,d.end],[false,false,'13:30','14:00'])
+  assert.deepEqual(d.alternative,{start:'14:15',end:'14:45'})
+  assert.equal(book.blocks.length,1)
+  const task=applyDraft(book,entry.id,{...d,...d.alternative,bookTime:true})
+  const block=book.blocks.find(b=>b.taskId===task.id)
+  assert.equal(block.start,stamp(tomorrow,'14:15'))
+  assert.equal(block.end,stamp(tomorrow,'14:45'))
+  assert.equal(entry.text,text)
+  validate(book)
+  schedule(book,{text:'Busy again',...interval(tomorrow,'14:45','21:00')})
+  assert.equal(parse(text,book).drafts[0].alternative,null)
+})
