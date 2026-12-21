@@ -1,13 +1,8 @@
 # Project map
 
-The complete map of the system. This is the commander's room: use it to see the whole project, its organs, responsibilities, data paths and relationships. The detailed branches below preserve the full specification, examples, requirements, implementation notes, postponed ideas and unresolved decisions.
+**Start with the [three levels and build order](README.md).** That page governs architecture and development priorities. This map keeps the detailed requirements, examples, implementation notes, postponed ideas and open questions.
 
-**Three production layers**
-1. **This map:** what exists, what each part does, and how the whole system fits together.
-2. **[PSEUDOCODE.md](PSEUDOCODE.md):** the exact execution plan, step by step.
-3. **Rust code:** the implementation of that plan.
-
-When pseudocode exposes a missing component or relationship, return here and update the map first. Then update the pseudocode. Do not use implementation code to discover the architecture by repeatedly writing and deleting it.
+Use this map, [pseudocode](PSEUDOCODE.md) and code together for each capability. These are three ways to describe the same work. The three levels of the app itself are basic functions, connections and protocols.
 
 **Status:** built = implemented; partial = some implementation exists; idea = designed or proposed but not implemented; postponed = intentionally deferred. A status describes implementation, not whether the design branch is complete.
 
@@ -739,43 +734,9 @@ and behaviors can then be built on top of those foundations.
 
 ## Design and implementation order
 
-This project must be designed as a complete, interconnected system before its
-implementation is undertaken. It is not to be approached as a collection of
-ordinary, independent apps (for example, building a todo app or calendar first
-and trying to connect everything afterward). Its modules, data types, rules,
-programs and interfaces depend on one another. Designing those relationships
-first is necessary to avoid invented assumptions, incompatible interfaces and
-structural rewrites.
+Follow the [body-first build order](README.md#build-the-body-first). This supersedes the earlier requirement to finish the entire specification and pseudocode before implementing any part.
 
-The work proceeds in this order:
-
-1. **Complete the project description in this file.** Describe the whole system:
-   every program and module, its purpose and responsibilities, the data it
-   handles, what it owns or does not own, its functions, and its relationships
-   with the other parts. Describe the librarian's authority, module structure,
-   rules, storage, conversions, and the user-facing parts. Make the intended
-   behavior and boundaries explicit.
-2. **Write whole-system pseudocode.** Map the programs, modules, functions,
-   rules, interfaces, dependencies and data flows. Show how an action travels
-   through the system, which component calls which function, what information
-   is passed and returned, and where data is stored or retrieved. The pseudocode
-   must expose and resolve the connections between components, not merely
-   describe each component in isolation.
-3. **Implement the code as one coordinated system.** Once the project description
-   and pseudocode are sufficiently complete and their interfaces and data flows
-   agree, write the implementation according to that design. The code should
-   be developed against the shared architecture, not improvised independently
-   module by module.
-
-Do not begin full implementation while the whole-system description and
-pseudocode are still incomplete. During the design phase, discussion and
-documentation are the work: clarify uncertainties, record decisions here, and
-keep unresolved questions visible rather than silently guessing.
-
-This design-first process is especially important because the project is a
-novel and complex system for AI-assisted development. The written specification
-and pseudocode are the common source of truth that an AI model can understand
-and use consistently across the entire codebase.
+Design shared interfaces together. For each capability, describe who supplies the data, which functions use it, what they return and where changes are stored. Trace that path in pseudocode, then implement and test it. Record unresolved behavior here so it can be decided when writing protocols.
 
 ## Librarian
 - [ ] Implement the clock module in `src/clock.rs`; provide the date/time output used by librarian rules #daily-work
