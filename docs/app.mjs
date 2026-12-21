@@ -1,9 +1,9 @@
-import {cue,observe,pending,running,segments,reviewSession} from './librarian.mjs'
+import {pending,running,segments} from './librarian.mjs'
 import {atHome,hasHome,rememberHome,forgetHome} from './home.mjs'
-import {prepare,applyDraft,suggestSlot} from './actions.mjs'
+import {coordinator,submit as submitEvent} from './coordinator.mjs'
 import {tokenizerName} from './tokenize.mjs'
 import {links} from './model.mjs'
-import {pad,day,clock,shift,stamp,interval,write,find,complete,reopen,rename,remove,schedule,validate} from './model.mjs'
+import {pad,day,clock,shift,stamp,interval,find,validate} from './model.mjs'
 import {openBook,access} from './storage.mjs'
 import {icon} from './icons.mjs'
 
@@ -65,30 +65,31 @@ function report(e) {
     error.scrollIntoView({block:'nearest'})
   } else toast(message,'Dismiss',() => {},0)
 }
-async function change(mutate,message,after,keep) {
+async function change(event,payload,message,after,keepDiary=false) {
   if (busy) return
   if (!current) return toast('Storage unavailable. Your text has not been saved.',null,null,0)
   busy = true
   const before = current
+  let result
   try {
-    current = await access(current,mutate)
+    const response = await submitEvent(current,event,payload)
+    current=response.current
+    result=response.result
   } catch(e) {
     report(e)
     return
   } finally {busy = false}
   if (sheet.open) sheet.close()
   render()
+  if (typeof message==='function') message=message(result)
   if (message) {
     const revision = current.revision
     toast(message,'Undo',() => {
       if (current.revision !== revision) return toast('A newer change was saved.')
-      change(book => {
-        Object.assign(book,before.book)
-        keep?.(book)
-      },'',() => toast(keep?'Undone · Diary kept':'Undone'))
+      change('library:restore',{data:before.book,preserveEntry:keepDiary?result.entry:null},'',() => toast(keepDiary?'Undone · Diary kept':'Undone'))
     })
   }
-  after?.()
+  after?.(result)
 }
 
 // Navigation. Lock the gesture axis after the first intentional movement.
@@ -174,37 +175,31 @@ go(1,true)
 
 // Diary is always persisted verbatim. Undoing an automatic action keeps its source.
 function saveDiary(raw) {
-  const created=Date.now()
-  let analysis,entry,observed
-  const event=cue(raw)
-  try { if (!event) analysis=prepare(live(),raw,created) } catch { /* Keep writing available on a parser error. */ }
-  const auto=analysis?.automatic && analysis.drafts[0]
-  const message=auto ? (auto.kind==='tasks'?'Todo':'Done')+(auto.bookTime?' + Timeline':'')+' · '+auto.text : ''
-  change(book=>{
-    entry=write(book,'entries',raw)
-    entry.created=created
-    if (event) observed=observe(book,entry)
-    else if (auto) applyDraft(book,entry.id,auto)
-  },message,()=>{
-    if (writing.value===raw) clearWriting()
-    if (event) {
-      if (!observed) return toast('Saved to Diary · Timeline unchanged')
-      notice.hidden=true
-      if (event==='start') locateSession(observed)
-      refreshSessions()
-      return
-    }
-    if (auto) return
-    if (analysis?.drafts.length) {
-      writing.blur()
-      return review(entry,analysis)
-    }
-    toast(analysis?'Saved to Diary':'Saved without interpretation','View',()=>{writing.blur();diaryScroll(true)})
-  },book=>book.entries.unshift(entry))
+  change('diary:submit',{text:raw},({auto})=>
+    auto ? (auto.kind==='tasks'?'Todo':'Done')+(auto.bookTime?' + Timeline':'')+' · '+auto.text : '',
+    ({entry,event,analysis,auto,observed})=>{
+      if (writing.value===raw) clearWriting()
+      if (event) {
+        if (!observed) return toast('Saved to Diary · Timeline unchanged')
+        notice.hidden=true
+        if (event==='start') locateSession(observed)
+        refreshSessions()
+        return
+      }
+      if (auto) return
+      if (analysis?.drafts.length) {
+        writing.blur()
+        return review(entry,analysis)
+      }
+      toast(analysis?'Saved to Diary':'Saved without interpretation','View',()=>{writing.blur();diaryScroll(true)})
+    },true)
+}
+function preview(entry) {
+  return coordinator.dispatch('diary:preview',live(),{text:entry.text,created:entry.created,entryId:entry.id,now:Date.now()})
 }
 function inspect(entry) {
   try {
-    const analysis=prepare(live(),entry.text,entry.created,entry.id,Date.now())
+    const analysis=preview(entry)
     const index=analysis.drafts.findIndex(d=>!d.used)
     review(entry,analysis,Math.max(index,0),true)
   } catch(e) { report(e) }
@@ -339,9 +334,9 @@ function review(entry,analysis,index=0,inspecting=false) {
       start:!addBlock.checked && offer && proposed?d.start:first.value,end:last.value,
       bookTime:addBlock.checked,matchId:match?.checked?d.matchId:null}
     const label=choice.kind==='tasks'?'Todo':'Done'
-    change(book=>applyDraft(book,entry.id,choice),label+(choice.bookTime?' + Timeline':'')+' saved',()=>{
+    change('diary:approve',{entryId:entry.id,draft:choice},label+(choice.bookTime?' + Timeline':'')+' saved',()=>{
       if (drafts.length>index+1) {
-        const next=prepare(live(),entry.text,entry.created,entry.id,Date.now())
+        const next=preview(entry)
         const i=next.drafts.findIndex((part,j)=>j>index && !part.used)
         if (i!==-1) return review(entry,next,i)
       }
@@ -417,11 +412,11 @@ function sessionSheet(b) {
   } else if (!s.confirmed) {
     form.append(action('Discard draft',null,()=>answerSession(b,null),'ghost'))
   } else {
-    form.append(action('Remove time block',null,()=>change(book=>remove(book,'blocks',b.id),'Block removed'),'ghost'))
+    form.append(action('Remove time block',null,()=>change('record:remove',{kind:'blocks',id:b.id},'Block removed'),'ghost'))
   }
 }
 function answerSession(b,answer) {
-  change(book=>reviewSession(book,b.id,Date.now(),answer),answer?'Timeline confirmed':'Plan kept')
+  change('session:review',{id:b.id,answer},answer?'Timeline confirmed':'Plan kept')
 }
 function editSession(b) {
   show('Review session')
@@ -475,7 +470,7 @@ async function locateSession(block) {
     if (!latest || latest.start!==block.session.start || latest.confirmed || latest.end<=Date.now()) return
     busy=true
     try {
-      current=await access(current,book=>{find(book,'blocks',block.id).session.location='Home'})
+      current=(await submitEvent(current,'session:location',{id:block.id,start:block.session.start,location:'Home'})).current
       render()
     } finally {busy=false}
   } catch { /* A location is optional. */ }
@@ -513,10 +508,7 @@ $('#compose').onsubmit = e => {
   const raw = writing.value, kind = mode
   if (kind === 'entries') return saveDiary(raw)
   if (kind === 'blocks') return editBlock(null,null,null,raw)
-  change(book => {
-    const entry = write(book,'entries',raw)
-    if (kind !== 'literal') write(book,kind,raw,entry.id)
-  },'',() => {
+  change('diary:explicit',{kind,text:raw},'',() => {
     if (writing.value === raw) clearWriting()
     const title = {literal:'Saved to Diary',tasks:'Added to Todo',dones:'Logged in Done'}[kind]
     toast(title,'View',() => {
@@ -610,10 +602,7 @@ function edit(kind,record) {
       inspect(record)
     })
     if (!linkedItems.length) {
-      for (const dest of ['tasks','dones']) item('Add to '+ names[dest],dest,() => change(book => {
-        rename(book,kind,id,input.value)
-        write(book,dest,input.value,id)
-      },'Added to '+names[dest]))
+      for (const dest of ['tasks','dones']) item('Add to '+ names[dest],dest,() => change('diary:link',{kind:dest,id,text:input.value},'Added to '+names[dest]))
     }
   } else if (id && kind==='tasks') {
     form.append(action('Schedule on Timeline','calendar',() => editBlock(null,id,null,input.value),'ghost'))
@@ -625,10 +614,7 @@ function edit(kind,record) {
     const source = find(live(),'entries',record.entryId)
     form.append(node('p','','From Diary · '+source.text))
   }
-  submit(id?'Save':'Add',() => change(book => {
-    if (id) rename(book,kind,id,input.value)
-    else write(book,kind,input.value)
-  },id?'Changes saved':'Added to '+names[kind]),id && (() => change(book => remove(book,kind,id),linkedDone?'Reopened in Todo':'Removed')),linkedDone?'Reopen':'Remove')
+  submit(id?'Save':'Add',() => change(id?'record:edit':'record:add',{kind,id,text:input.value},id?'Changes saved':'Added to '+names[kind]),id && (() => change('record:remove',{kind,id},linkedDone?'Reopened in Todo':'Removed')),linkedDone?'Reopen':'Remove')
   if (!id) input.focus()
 }
 $('#newTodo').onclick = () => edit('tasks')
@@ -640,7 +626,7 @@ function editBlock(record=null,taskId=null,hour=null,draft=null) {
   const task=fromTask && find(live(),'tasks',taskId)
   const planned=task?.plannedDay
   const explicit=planned && task.plannedTime && stamp(planned,task.plannedTime)
-  const slot=(planned || task?.minutes) && !explicit && suggestSlot(live(),planned,task.minutes||30,Date.now())
+  const slot=(planned || task?.minutes) && !explicit && coordinator.dispatch('timeline:free-slot',live(),{date:planned,minutes:task.minutes||30,now:Date.now()})
   const start = record?.start ?? (explicit || slot?.start) ?? (planned ? stamp(planned,'09:00') : hour !== null
     ? stamp(date,pad(hour)+':00')
     : page === 0 && date!==day() ? stamp(date,'09:00') : Math.ceil(Date.now()/900000)*900000)
@@ -682,16 +668,13 @@ function editBlock(record=null,taskId=null,hour=null,draft=null) {
   overnight()
   submit(id?'Save':'Add block',() => {
     const range = interval(when.value,first.value,last.value)
-    change(book => {
-      if (fromTask) rename(book,'tasks',taskId,title.value)
-      if (fromDiary) write(book,'entries',draft)
-      schedule(book,{id,taskId:link.value,text:title.value,...range})
-    },id?'Block updated':'Block added',() => {
+    change('timeline:save',{fromTask,fromDiary,taskId,text:title.value,diaryText:draft,
+      block:{id,taskId:link.value,text:title.value,...range}},id?'Block updated':'Block added',() => {
       if (fromDiary) { clearWriting(); writing.blur() }
       go(0)
       setDate(when.value,first.value)
     })
-  },id && (() => change(book => remove(book,'blocks',id),'Block removed')))
+  },id && (() => change('record:remove',{kind:'blocks',id},'Block removed')))
   if (!title.value) title.focus()
 }
 function list(kind, records) {
@@ -713,8 +696,8 @@ function list(kind, records) {
     if (!tasks && last!==key) frag.append(node('h3','dayGroup',relative(key)))
     last=key
     const row = node('div','row')
-    if (tasks) row.append(action('Complete '+r.text,'circle',() => change(book => complete(book,r.id),'Moved to Done'),'check'))
-    if (dones && r.taskId) row.append(action('Reopen '+r.text,'dones',() => change(book => reopen(book,r.id),'Reopened in Todo'),'check checked'))
+    if (tasks) row.append(action('Complete '+r.text,'circle',() => change('todo:complete',{id:r.id},'Moved to Done'),'check'))
+    if (dones && r.taskId) row.append(action('Reopen '+r.text,'dones',() => change('todo:reopen',{id:r.id},'Reopened in Todo'),'check checked'))
     const item = action('Edit '+r.text,null,() => edit(kind,r),'item')
     item.replaceChildren(node('span','',r.text))
     const meta = node('span','meta')
@@ -856,7 +839,7 @@ function backups() {
       const data = validate(JSON.parse(await file.text()))
       show('Replace local records?')
       form.append(node('p','','This backup has '+countLabel(data.entries.length,'diary entry','diary entries')+', '+countLabel(data.tasks.filter(t=>t.status==='Open').length,'open todo')+', '+countLabel(data.dones.length,'done record')+' and '+countLabel(data.blocks.length,'time block')+'. It will replace all current records on this device.'))
-      submit('Replace and restore',() => change(book => Object.assign(book,data),'Backup restored'))
+      submit('Replace and restore',() => change('library:restore',{data},'Backup restored'))
     } catch {
       report(Error('Cannot restore this file. Choose a valid Daybook backup.'))
       upload.value=''

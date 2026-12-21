@@ -1,5 +1,7 @@
 import {links,shift,day,clock,stamp,interval,write,linked,schedule,complete,find,occupied} from './model.mjs'
 import {interpret} from './interpreter.mjs'
+import {compileProtocols} from './protocol-engine.mjs'
+import {draftWorkflow} from './protocols.mjs'
 
 const key = text => text.trim().toLowerCase().replace(/[.!]+$/,'').replace(/\s+/g,' ')
 const overlaps = (book,{start,end}) => book.blocks.some(b=>occupied(b).start<end && occupied(b).end>start)
@@ -75,27 +77,44 @@ export function prepare(book,raw,created,entryId=null,now=created) {
   return {tokens,drafts,notes,automatic}
 }
 
-// Must run inside access() so any validation failure rolls back the whole change.
-export function applyDraft(book,entryId,draft) {
-  const {part,kind,text,matchId,bookTime,start,end,location}=draft
-  const date=draft.date ?? (bookTime ? draft.suggestedDay : null)
+// Domain operations for the reusable diary-to-record protocol.
+function checkDraft(book,entryId,draft) {
   find(book,'entries',entryId)
-  if (linked(book,entryId,part)) throw Error('Already linked to this action.')
-  let item
+  if (linked(book,entryId,draft.part)) throw Error('Already linked to this action.')
+}
+function draftItem(book,entryId,{part,kind,text,matchId}) {
   if (matchId && kind==='dones') {
     const task=find(book,'tasks',matchId)
     if (key(task.text)!==key(text)) throw Error('The matching Todo changed. Check its title.')
-    item=complete(book,matchId)
+    const item=complete(book,matchId)
     Object.assign(item,{reportId:entryId,part})
-  } else item=write(book,kind,text,entryId,part)
+    return item
+  }
+  return write(book,kind,text,entryId,part)
+}
+function draftDetails(item,draft) {
+  const {bookTime,start,end,location}=draft
+  const date=draft.date ?? (bookTime ? draft.suggestedDay : null)
   const range=bookTime ? interval(date,start,end) : null
   const minutes=range ? (range.end-range.start)/60000 : draft.minutes
   if (minutes && minutes>=1440) throw Error('Choose an interval shorter than a day.')
   Object.assign(item,{plannedDay:date||null,plannedTime:!bookTime && !draft.proposed && start || null,minutes,location})
-  if (range) {
-    const taskId=kind==='tasks'?item.id:item.taskId
-    const block=schedule(book,{taskId,text:item.text,...range})
-    if (!taskId) block.doneId=item.id
-  }
-  return item
+  return range
+}
+function draftSchedule(book,item,{kind},range) {
+  const taskId=kind==='tasks'?item.id:item.taskId
+  const block=schedule(book,{taskId,text:item.text,...range})
+  if (!taskId) block.doneId=item.id
+  return block
+}
+export const draftOperations = {
+  'draft.check':{arity:3,run:checkDraft},
+  'draft.item':{arity:3,run:draftItem},
+  'draft.details':{arity:2,run:draftDetails},
+  'draft.schedule':{arity:4,run:draftSchedule}
+}
+// Compatibility API for existing callers; uses the very same protocol.
+const draftEngine=compileProtocols({workflows:{'draft.apply':draftWorkflow},events:{}},draftOperations)
+export function applyDraft(book,entryId,draft) {
+  return draftEngine.run('draft.apply',book,entryId,draft)
 }
