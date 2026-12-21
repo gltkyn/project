@@ -62,3 +62,7 @@ The browser app is independent of the Linux daemon and never imports its library
 Run `node --test mobile/tests/*.mjs` on Node 22+ from the repository root. The bundled engine runs without a build. To regenerate it, add the Rust target with `rustup target add wasm32-unknown-unknown` and run `node mobile/build.mjs`. Serve only the app directory over HTTPS, or use `python3 -m http.server 8080 --bind 127.0.0.1 --directory docs` for local development. Increment the cache key in sw.js with each release. Keep repository files and runtime data out of hosting.
 
 For GitHub Pages, choose Deploy from a branch and select the branch containing these changes with /docs as its source. Only deploy the docs directory. Keep the repository root and runtime data out of web hosting.
+
+## Librarian architecture
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the reusable function hierarchy, protocol definitions and event routes. The Library format is unchanged.

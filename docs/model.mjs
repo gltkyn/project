@@ -1,3 +1,7 @@
+import * as primitive from './primitives.mjs'
+import {recordTypes} from './record-types.mjs'
+import {compileProtocols} from './protocol-engine.mjs'
+import {recordWorkflow} from './protocols.mjs'
 // All four views read one local book. Mutations run inside one IndexedDB transaction.
 export const empty = () => ({ format: 'daybook/1', entries: [], tasks: [], dones: [], blocks: [] })
 export const pad = n => String(n).padStart(2, '0')
@@ -25,15 +29,10 @@ export function interval(date, start, end) {
   return { start: stamp(date, start), end: stamp(end < start ? shift(date,1) : date, end) }
 }
 export function find(book, kind, id) {
-  const record = book[kind].find(x => x.id === id)
-  if (!record) throw Error('This item has changed. Please reopen it.')
-  return record
+  return primitive.find(book[kind], 'id', id)
 }
 function add(book, kind, text, fields = {}) {
-  if (!text.trim()) throw Error('Please write something first.')
-  const item = { id: crypto.randomUUID(), text, created: Date.now(), ...fields }
-  book[kind].unshift(item)
-  return item
+  return primitive.add(book[kind], primitive.record(text, fields))
 }
 // A manually linked entry owns the whole text. Interpreted actions own a clause.
 export function links(book,id) {
@@ -45,16 +44,27 @@ export function links(book,id) {
 export function linked(book,entryId,part) {
   return links(book,entryId).some(x => part==null || x.part==null || x.part===part)
 }
-export function write(book, kind, text, entryId = null, part = null) {
+function describeWrite(book, kind, text, entryId, part) {
   if (entryId) {
     find(book, 'entries', entryId)
     if (linked(book,entryId,part))
       throw Error('This entry is already linked.')
   }
-  if (kind === 'entries') return add(book, kind, text)
-  if (kind === 'tasks') return add(book, kind, text.trim(), { entryId, part, status:'Open' })
-  if (kind === 'dones') return add(book, kind, text.trim(), { entryId, part, taskId:null })
-  throw Error('Unknown entry type.')
+  if (!Object.hasOwn(recordTypes,kind)) throw Error('Unknown entry type.')
+  const type=recordTypes[kind]
+  const fields=type.linked ? {entryId,part,...type.defaults} : {...type.defaults}
+  return {list:book[kind],text:type.verbatim ? text : text.trim(),fields}
+}
+export const recordOperations = {
+  'record.describe':{arity:5,run:describeWrite},
+  'clock.now':{arity:0,run:primitive.now},
+  'record.id':{arity:0,run:primitive.id},
+  'record.make':{arity:4,run:primitive.makeRecord},
+  'list.add':{arity:2,run:primitive.add}
+}
+const recordEngine=compileProtocols({workflows:{'record.insert':recordWorkflow},events:{}},recordOperations)
+export function write(book, kind, text, entryId = null, part = null) {
+  return recordEngine.run('record.insert',book,kind,text,entryId,part)
 }
 export function complete(book, id) {
   const task = find(book,'tasks',id)
@@ -66,7 +76,7 @@ export function reopen(book, id) {
   const done = find(book,'dones',id)
   if (!done.taskId) throw Error('This accomplishment has no Todo.')
   find(book,'tasks',done.taskId).status = 'Open'
-  book.dones = book.dones.filter(x => x.id !== id)
+  primitive.remove(book.dones,'id',id)
 }
 export function rename(book, kind, id, text) {
   if (!text.trim()) throw Error('Please write something first.')
@@ -93,7 +103,7 @@ export function remove(book,kind,id) {
     for (const d of book.dones) if (d.reportId===id) d.reportId=null
     for (const x of [...book.tasks,...book.dones]) if (x.entryId === id) x.entryId = null
   }
-  book[kind] = book[kind].filter(x => x.id !== id)
+  primitive.remove(book[kind],'id',id)
 }
 // Keep the plan reserved until review. Confirmation frees unused time.
 export function occupied(block) {
