@@ -8,8 +8,8 @@ import {openBook,access} from './storage.mjs'
 import {icon} from './icons.mjs'
 
 const $ = s => document.querySelector(s)
-const pageNames = ['Timeline','Diary','Todo','Done']
 const pages = $('#pages'), journal = $('#journal'), writing = $('#writing')
+const pageNames = Array.from(pages.children, el => el.getAttribute('aria-label'))
 const sheet = $('#sheet'), form = $('#details'), notice = $('#notice')
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const countLabel = (n, label, plural=label+'s') => n+' '+(n===1?label:plural)
@@ -508,7 +508,7 @@ $('#compose').onsubmit = e => {
     toast(title,'View',() => {
       writing.blur()
       if (kind === 'literal') diaryScroll(true)
-      else go(kind === 'tasks' ? 2 : 3)
+      else go(pageNames.indexOf(names[kind]))
     })
   })
 }
