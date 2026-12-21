@@ -1,8 +1,8 @@
-import {day,clock,stamp,interval,write,linked,schedule,complete,find} from './model.mjs'
+import {day,clock,stamp,interval,write,linked,schedule,complete,find,occupied} from './model.mjs'
 import {interpret} from './interpreter.mjs'
 
 const key = text => text.trim().toLowerCase().replace(/[.!]+$/,'').replace(/\s+/g,' ')
-const overlaps = (book,{start,end}) => book.blocks.some(b=>b.start<end && b.end>start)
+const overlaps = (book,{start,end}) => book.blocks.some(b=>occupied(b).start<end && occupied(b).end>start)
 
 // Suggest only within daytime and never before now. This is a preview, not a booking.
 export function freeSlot(book,date,minutes,now) {
@@ -10,7 +10,7 @@ export function freeSlot(book,date,minutes,now) {
   const size=minutes*60000, quarter=15*60000
   let start=Math.max(stamp(date,'09:00'),Math.ceil(now/quarter)*quarter)
   const limit=stamp(date,'21:00')
-  for (const block of [...book.blocks].sort((a,b)=>a.start-b.start)) {
+  for (const block of book.blocks.map(occupied).sort((a,b)=>a.start-b.start)) {
     if (block.end<=start) continue
     if (block.start>=start+size) break
     start=Math.ceil(block.end/quarter)*quarter

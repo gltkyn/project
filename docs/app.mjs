@@ -1,3 +1,5 @@
+import {cue,observe,pending,running,segments,reviewSession} from './librarian.mjs'
+import {atHome,hasHome,rememberHome,forgetHome} from './home.mjs'
 import {prepare,applyDraft,freeSlot} from './actions.mjs'
 import {tokenizerName} from './tokenize.mjs'
 import {links} from './model.mjs'
@@ -173,16 +175,25 @@ go(1,true)
 // Diary is always persisted verbatim. Undoing an automatic action keeps its source.
 function saveDiary(raw) {
   const created=Date.now()
-  let analysis,entry
-  try { analysis=prepare(live(),raw,created) } catch { /* Keep writing available on a parser error. */ }
+  let analysis,entry,observed
+  const event=cue(raw)
+  try { if (!event) analysis=prepare(live(),raw,created) } catch { /* Keep writing available on a parser error. */ }
   const auto=analysis?.automatic && analysis.drafts[0]
   const message=auto ? (auto.kind==='tasks'?'Todo':'Done')+(auto.bookTime?' + Timeline':'')+' · '+auto.text : ''
   change(book=>{
     entry=write(book,'entries',raw)
     entry.created=created
-    if (auto) applyDraft(book,entry.id,auto)
+    if (event) observed=observe(book,entry)
+    else if (auto) applyDraft(book,entry.id,auto)
   },message,()=>{
     if (writing.value===raw) clearWriting()
+    if (event) {
+      if (!observed) return toast('Saved to Diary · Timeline unchanged')
+      notice.hidden=true
+      if (event==='start') locateSession(observed)
+      refreshSessions()
+      return
+    }
     if (auto) return
     if (analysis?.drafts.length) {
       writing.blur()
@@ -325,6 +336,137 @@ function review(entry,analysis,index=0,inspecting=false) {
   }
 }
 
+// A narrow strip on Diary and the same intervals painted vertically on Timeline.
+function paintSession(el,s,from,to,now,vertical=false) {
+  for (const part of segments(s,now)) {
+    const a=Math.max(from,part.start), b=Math.min(to,part.end)
+    if (a>=b) continue
+    const mark=node('i',part.rest?'pause':'work')
+    mark.style[vertical?'top':'left']=100*(a-from)/(to-from)+'%'
+    mark.style[vertical?'height':'width']=100*(b-a)/(to-from)+'%'
+    el.append(mark)
+  }
+}
+const elapsed = ms => ms<60000 ? '<1m' : durationText(Math.round(ms/60000))
+function sessionLabel(s) {
+  const dates=day(s.start)===day(s.end) ? '' : ' → '+relative(day(s.end))
+  return clock(s.start)+'–'+clock(s.end)+dates
+}
+function sessionButton(b,now) {
+  const s=b.session, due=now>=s.end
+  const pause=s.breaks.at(-1)
+  const label=due?'Review':pause?.end===null?'Break':'In progress'
+  const button=action(label+' · '+b.text,null,()=>sessionSheet(b),'session')
+  const title=node('span','sessionTitle')
+  title.append(node('b','',b.text+(s.location?' · '+s.location:'')),node('span','',label))
+  const strip=node('span','paint')
+  paintSession(strip,s,s.start,s.end,now)
+  button.replaceChildren(title,strip)
+  return button
+}
+const prompted=new Map()
+let sessionTimer
+function refreshSessions(prompt=true) {
+  const now=Date.now(), active=running(live(),now), waiting=pending(live(),now)
+  clearTimeout(sessionTimer)
+  if (active) sessionTimer=setTimeout(tick,Math.min(2147483647,active.session.end-now))
+  const area=$('#sessions')
+  area.hidden=!active && !waiting.length
+  area.replaceChildren()
+  if (active) area.append(sessionButton(active,now))
+  if (waiting.length) area.append(sessionButton(waiting[0],now))
+  // Leave other editors and unfinished diary text alone. Closing defers review.
+  if (!prompt || busy || document.hidden || sheet.open || writing.value.trim()) return
+  const next=waiting.find(b=>prompted.get(b.id)!==b.session.start)
+  if (next) sessionSheet(next)
+}
+function sessionSheet(b) {
+  const s=b.session, now=Date.now(), due=!s.confirmed && now>=s.end
+  if (due) prompted.set(b.id,s.start)
+  show(due?'Is this what happened?':s.confirmed?'Confirmed time':'In progress')
+  form.append(node('p','',b.text+' · '+relative(day(s.start))+(s.location?' · '+s.location:'')),
+    node('p','slot','Planned '+sessionLabel(b)))
+  let work=0
+  for (const part of segments(s,now)) {
+    const row=node('div','sessionRow')
+    if (!part.rest) work+=part.end-part.start
+    row.append(node('i',part.rest?'pause':'work'),node('span','',part.rest?'Break':b.text),
+      node('time','',sessionLabel(part)),node('small','',elapsed(part.end-part.start)))
+    form.append(row)
+  }
+  form.append(node('p','', 'Active time · '+(work?elapsed(work):'0m')))
+  if (due) {
+    if (b.taskId && find(live(),'tasks',b.taskId).status==='Open')
+      form.append(node('p','slot','Confirming will complete the linked Todo.'))
+    form.append(action('Edit times or location',null,()=>editSession(b),'ghost'))
+    submit('Confirm',()=>answerSession(b,s),()=>answerSession(b,null),'Discard draft')
+  } else if (!s.confirmed) {
+    form.append(action('Discard draft',null,()=>answerSession(b,null),'ghost'))
+  } else {
+    form.append(action('Remove time block',null,()=>change(book=>remove(book,'blocks',b.id),'Block removed'),'ghost'))
+  }
+}
+function answerSession(b,answer) {
+  change(book=>reviewSession(book,b.id,Date.now(),answer),answer?'Timeline confirmed':'Plan kept')
+}
+function editSession(b) {
+  show('Review session')
+  const s=b.session
+  const local=(label,t)=>{
+    const original=day(t)+'T'+clock(t)
+    const input=field(label,'datetime-local',original)
+    return {input,read:()=>input.value===original ? t : stamp(...input.value.split('T'))}
+  }
+  const start=local('Started',s.start)
+  const breaks=s.breaks.map((pause,i)=>{
+    const keep=toggle('Break '+(i+1),true)
+    const start=local('Paused',pause.start), end=local('Resumed or ended',pause.end??s.end)
+    keep.onchange=()=>{
+      for (const {input} of [start,end]) input.disabled=input.parentElement.hidden=!keep.checked
+    }
+    return ()=>keep.checked ? {start:start.read(),end:end.read()} : null
+  })
+  const end=local('Finished',s.end)
+  const place=field('Location (optional)','text',s.location)
+  place.required=false
+  place.rows=1
+  submit('Confirm changes',()=>answerSession(b,{
+    start:start.read(),end:end.read(),breaks:breaks.map(read=>read()).filter(Boolean),location:place.value
+  }),()=>sessionSheet(b),'Back')
+}
+function homeSettings() {
+  show('Home location')
+  form.append(node('p','','Save your current position as Home on this device. At session start a single location check can suggest Home within 150 m. Coordinates stay out of backups.'))
+  if (hasHome()) form.append(action('Forget Home',null,()=>{
+    forgetHome()
+    sheet.close()
+    toast('Home forgotten')
+  },'ghost'))
+  const save=action('Set current location as Home',null,async()=>{
+    save.disabled=true
+    try {
+      await rememberHome()
+      if (save.isConnected) sheet.close()
+      toast('Home saved on this device')
+    } catch(e) {report(e)}
+    finally {save.disabled=false}
+  },'primary')
+  form.append(save)
+}
+async function locateSession(block) {
+  // Saving the diary never waits for GPS. Skip stale or unavailable fixes.
+  try {
+    if (!await atHome() || busy || sheet.open) return
+    const latest=live().blocks.find(b=>b.id===block.id)?.session
+    if (!latest || latest.start!==block.session.start || latest.confirmed || latest.end<=Date.now()) return
+    busy=true
+    try {
+      current=await access(current,book=>{find(book,'blocks',block.id).session.location='Home'})
+      render()
+    } finally {busy=false}
+  } catch { /* A location is optional. */ }
+}
+
 function setMode(kind) {
   mode = kind
   const button = $('#mode')
@@ -411,6 +553,7 @@ $('#mode').onclick = () => {
     if (live().entries.length) diaryScroll(true)
     else toast('No entries yet.')
   })
+  item('Home location','blocks',homeSettings,hasHome()?'Enabled on this device':'Optional · off')
   item('Backup and restore','backup',backups)
 }
 function field(label,type,value='') {
@@ -566,7 +709,12 @@ function list(kind, records) {
       const blocks = live().blocks.filter(b => b.taskId && b.taskId===(tasks?r.id:r.taskId) || dones && b.doneId===r.id)
       blocks.sort((a,b)=>a.start-b.start)
       const b = blocks.find(b => b.end>Date.now()) || blocks.at(-1)
-      if (b) {
+      if (dones && blocks.some(b=>b.session?.confirmed)) {
+        for (const {session:s} of blocks.filter(b=>b.session?.confirmed)) {
+          const ms=segments(s).reduce((sum,p)=>sum+(p.rest?0:p.end-p.start),0)
+          meta.append(' · '+relative(day(s.start))+' '+sessionLabel(s)+' · '+elapsed(ms)+(s.location?' · '+s.location:''))
+        }
+      } else if (b) {
         if (dones) meta.append(' · ')
         meta.append(relative(day(b.start))+' '+clock(b.start)+'–'+clock(b.end))
         if (blocks.length>1) meta.append(' +'+(blocks.length-1))
@@ -612,14 +760,29 @@ function timeline() {
   }
   const zero = new Date(date+'T00:00').getTime()
   const tomorrow = new Date(shift(date,1)+'T00:00').getTime()
-  const blocks = live().blocks.filter(b => b.start < tomorrow && b.end > zero).sort((a,b) => a.start-b.start)
-  for (const b of blocks) {
-    const first = b.start < zero ? '00:00' : clock(b.start)
-    const last = b.end >= tomorrow ? '24:00' : clock(b.end)
+  const now=Date.now()
+  const ordered=[...live().blocks].sort((a,b)=>(a.session||a).start-(b.session||b).start)
+  for (const b of ordered) {
+    const span=b.session || b
+    if (span.start>=tomorrow || span.end<=zero) continue
+    const first = span.start < zero ? '00:00' : clock(span.start)
+    const last = span.end >= tomorrow ? '24:00' : clock(span.end)
     const done = b.doneId || b.taskId && find(live(),'tasks',b.taskId).status==='Completed'
     const label = first+'–'+last
-    const btn = action('Edit '+b.text+' '+label,null,() => editBlock(b),'block'+(done?' finished':''))
-    btn.replaceChildren(node('span','',(done?'✓ ':'')+b.text),node('small','',label))
+    const s=b.session
+    let state=done?'✓ ':''
+    if (s) {
+      if (s.confirmed) state='✓ '
+      else if (now>=s.end) state='Review · '
+      else state=s.breaks.at(-1)?.end===null?'Break · ':'Now · '
+    }
+    const text=state+b.text+(s?.location?' · '+s.location:'')
+    const btn = action((s?'':'Edit ')+text+' '+label,null,() => s?sessionSheet(b):editBlock(b),'block'+(done?' finished':''))
+    btn.replaceChildren(node('span','',text),node('small','',label))
+    if (s) {
+      btn.classList.add('recording')
+      paintSession(btn,s,Math.max(zero,s.start),Math.min(tomorrow,s.end),now,true)
+    }
     btn.style.top = heightAt(first)+'px'
     btn.style.height = Math.max(23,heightAt(last)-heightAt(first)-2)+'px'
     grid.append(btn)
@@ -650,6 +813,7 @@ function render() {
   list('tasks',book.tasks.filter(t => t.status==='Open'))
   list('dones',book.dones)
   timeline()
+  refreshSessions(false)
 }
 function backups() {
   show('Backup and restore')
@@ -687,7 +851,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.2 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.3 · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return
@@ -696,12 +860,15 @@ function tick() {
     lastDay=day()
     render()
   }
-  positionNow()
+  if (live().blocks.some(b=>b.session && !b.session.confirmed)) {
+    if (!hours.contains(document.activeElement)) timeline()
+    else positionNow()
+    refreshSessions()
+  } else positionNow()
 }
 setInterval(tick,15000)
 document.addEventListener('visibilitychange',async () => {
   if (document.hidden || busy || sheet.open || !current) return
-  tick()
   try {
     const fresh = await access()
     if (!busy && fresh.revision>current.revision) {
@@ -710,6 +877,7 @@ document.addEventListener('visibilitychange',async () => {
       render()
     }
   } catch (e) {report(e)}
+  tick()
 })
 // iOS can shrink the visual viewport without resizing the layout viewport.
 function fit() {
@@ -731,6 +899,7 @@ try {
   pages.inert = false
   render()
   setDate(date,clock(Date.now()))
+  refreshSessions()
   if (storageError) toast('Offline loading unavailable. Keep a backup.')
 } catch {
   toast('Unable to open local storage. Nothing will be saved.','Reload',() => location.reload(),0)

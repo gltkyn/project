@@ -1,4 +1,4 @@
-# Daybook 0.2
+# Daybook 0.3
 
 A small, device-local web app. It starts on Diary, between Timeline and Todo. Done follows Todo. Swipe sideways, use the four dots, or press Left and Right outside an editor. Scroll vertically within a page.
 
@@ -22,6 +22,24 @@ The feather defaults to **Interpret Diary**. The app runs the rules once on subm
 - Multiple supported actions can be approved independently. A new overlapping block is always rejected. A missing end or ambiguous time needs review. A bare “at 5” has no AM/PM. With a colon the clock uses 24-hour time unless AM or PM is present.
 
 **How it was read** shows the source, matched cues, corrections, timing and individual words. The small bundled English dictionary covers common activities, inflections, contractions, places and time expressions. Rules support relative days, weekdays, ISO dates, simple ranges, numbers and durations. Relative dates use the original entry timestamp in the current device time zone. Explicitly quoted entries are left alone. There is no general understanding of English, cross-entry pronoun resolution, recurring scheduling or learned behaviour. Rules can miss intent or suggest incorrect actions. Notes over 16,000 UTF-16 units and clauses over 1,200 are saved without interpretation.
+
+## Diary sessions
+
+The mobile Librarian runs on the phone. Use **Interpret Diary** or switch to **Diary only** to bypass it. Each cue is a separate entry. The app uses its submission time, keeps the original words and updates the session in the same local transaction.
+
+| Local time | Diary entry | Result |
+| --- | --- | --- |
+| Before 17:54 | I will work today from 18:00 to 20:00. | The existing interpreter creates a linked Todo and plan if the slot is free. A manually scheduled block works too. |
+| 17:54 | I started | Work starts six minutes early. The planned times stay on the block. |
+| 18:30 | a break | The strip switches from green to amber. |
+| 18:34 | over | Work resumes. |
+| 20:00 | No entry needed | Review shows 2 h 2 min active and 4 min on break. |
+
+- Start matches one unfinished block in progress or starting within 15 minutes. No match, conflicts or several candidates leave the entry in Diary. Cues match the entire entry without regard to case or trailing periods and exclamation points. **Over** only ends a break. **I finished** ends the session early.
+- Tap the strip above the input or the block on Timeline to inspect it. Multiple breaks and overnight blocks work. A break left open lasts through the end. The clock advances the strip without writing repeated entries.
+- At the end, **Is this what happened?** opens in the app. If the phone suspends or closes Daybook, review is due on return. Writing or another open editor defers the question. Closing the question leaves **Review** available. No background or push notification is required.
+- Confirm the intervals, correct times and location, remove a break, or discard the draft. Confirmation records the actual intervals alongside the original plan and logs Done once, completing a linked Todo. Discarding keeps the diary and plan. An early finish releases the unused time on confirmation. Editing prior diary entries does not replay the session.
+- **Home location** is optional and off by default. While at home, tap the feather → Home location → Set current location as Home. This stores a reference in local device storage outside the backup. With permission, one position check at session start can suggest Home within 150 metres, requiring reported accuracy of 100 metres or better. No continuous tracking. Missing permission or a poor fix leaves location blank. **Forget Home** removes the reference. A recorded place label is part of the session backup.
 
 ## iPhone
 

@@ -171,3 +171,24 @@ html, body {overflow:clip}
 .words span {color:var(--subtle); text-align:right}
 .choices {display:flex; gap:6px; overflow-x:auto}
 #notice span {overflow-wrap:anywhere; display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+
+/* Diary and Timeline share the same work and break colors. */
+#sessions {margin:0 12px 14px}
+.session {display:flex;flex-direction:column;width:100%;gap:7px;padding:6px 0}
+.sessionTitle {display:flex;gap:10px;width:100%;align-items:center;justify-content:space-between}
+.sessionTitle b {font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sessionTitle span {font-size:.88rem;color:var(--accent);flex:none}
+.paint {height:6px;width:100%;display:block;position:relative;overflow:hidden;border-radius:5px;background:#49445f}
+.work {background:#86d4b9}
+.pause {background:#f4b76a}
+.paint i,.recording i {position:absolute;inset:0 auto auto 0;height:100%}
+.block.recording {border:0;padding-left:16px}
+.block.recording i {width:100%;background:#193638;border-left:7px solid #86d4b9;pointer-events:none}
+.block.recording i.pause {background:#68462b;border-color:#f4b76a}
+.block.recording span,.block.recording small {position:relative;z-index:1}
+.sessionRow {display:flex;align-items:center;gap:9px;font-size:.92rem}
+.sessionRow i {width:9px;height:9px;flex:none;border-radius:3px}
+.sessionRow span {flex:1;overflow-wrap:anywhere}
+.sessionRow time,.sessionRow small {font-variant-numeric:tabular-nums;font-size:.82rem}
+.sessionRow time {max-width:48%}
+.sessionRow small {color:var(--subtle);text-align:right;min-width:46px}

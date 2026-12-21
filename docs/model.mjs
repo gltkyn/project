@@ -95,9 +95,16 @@ export function remove(book,kind,id) {
   }
   book[kind] = book[kind].filter(x => x.id !== id)
 }
+// Keep the plan reserved until review. Confirmation frees unused time.
+export function occupied(block) {
+  const s=block.session
+  if (!s) return block
+  return s.confirmed ? s : {start:Math.min(block.start,s.start),end:Math.max(block.end,s.end)}
+}
 export function schedule(book,{ id, text, taskId, start, end }) {
   if (!(end > start)) throw Error('Check the block times.')
-  if (book.blocks.some(b => b.id !== id && b.start < end && b.end > start))
+  if (id && find(book,'blocks',id).session) throw Error('This block has a recorded session.')
+  if (book.blocks.some(b => b.id !== id && occupied(b).start < end && occupied(b).end > start))
     throw Error('Another block occupies this time. Choose a free slot.')
   if (taskId) text = find(book,'tasks',taskId).text
   if (!text.trim()) throw Error('Give this block a title.')
@@ -106,9 +113,9 @@ export function schedule(book,{ id, text, taskId, start, end }) {
   return add(book,'blocks',text.trim(),fields)
 }
 // Only import the known shape. Never display imported content as markup.
+const validTime = t => Number.isSafeInteger(t) && t >= 0 && t < 253402300800000
 export function validate(book) {
   const check = ok => { if (!ok) throw Error('Invalid or incompatible Daybook backup.') }
-  const validTime = t => Number.isSafeInteger(t) && t >= 0 && t < 253402300800000
   const seen = new Set()
   check(book?.format === 'daybook/1')
   for (const name of ['entries','tasks','dones','blocks']) {
@@ -138,12 +145,30 @@ export function validate(book) {
     completed.add(task.id)
   }
   for (const task of book.tasks) check(task.status === (completed.has(task.id) ? 'Completed' : 'Open'))
+  for (const b of book.blocks) {
+    if (b.session!==undefined) {
+      check(validSession(b.session))
+      if (!b.session.confirmed) check(!b.doneId && b.session.start<b.end && b.session.end<=b.end)
+    }
+  }
   let end = 0
-  for (const b of [...book.blocks].sort((a,b) => a.start-b.start)) {
-    check(validTime(b.start) && validTime(b.end) && b.end > b.start && b.start >= end)
+  for (const b of [...book.blocks].sort((a,b) => occupied(a).start-occupied(b).start)) {
+    check(validTime(b.start) && validTime(b.end) && b.end > b.start && occupied(b).start >= end)
     check(b.taskId === null || tasks.get(b.taskId)?.text === b.text)
     check(b.doneId==null || !b.taskId && dones.get(b.doneId)?.text===b.text)
-    end = b.end
+    end = occupied(b).end
   }
   return book
+}
+
+export function validSession(s) {
+  if (!s || !validTime(s.start) || !validTime(s.end) || s.end<=s.start ||
+      typeof s.confirmed!=='boolean' || typeof s.location!=='string' || !Array.isArray(s.breaks)) return false
+  let cursor=s.start
+  for (const b of s.breaks) {
+    if (!b || !validTime(b.start) || b.start<=cursor || b.start>=s.end ||
+        (b.end!==null && (!validTime(b.end) || b.end<=b.start || b.end>s.end))) return false
+    cursor=b.end ?? s.end
+  }
+  return true
 }
