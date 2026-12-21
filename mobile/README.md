@@ -1,5 +1,9 @@
 # Daybook 0.3
 
+See the [mobile catalogue](CATALOGUE.md) for functions, lists, tags, events and protocols.
+
+Open a Diary entry, Todo, Done or Timeline block and enter comma-separated tags such as `home, reading`. Save to apply. Clear the field to remove all tags. Tags are case-sensitive and belong to that individual record. Existing backups without tags still work.
+
 A small, device-local web app. It starts on Diary, between Timeline and Done. Todo follows Done. Swipe sideways, use the four dots, or press Left and Right outside an editor. Scroll vertically within a page.
 
 ## Use

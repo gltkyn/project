@@ -1,5 +1,9 @@
 # Project map
 
+## Mobile implementation
+
+The [mobile directory](mobile/CATALOGUE.md) maps Diary, Todo, Done and Timeline to their stored lists, named functions and event routes. [Protocols](docs/protocols.mjs) connect the operations. Each record can carry independent tags. The Librarian builds the tag list from live records. Tag-based automatic routing remains open.
+
 The complete map of the system. This is the commander's room: use it to see the whole project, its organs, responsibilities, data paths and relationships. The detailed branches below preserve the full specification, examples, requirements, implementation notes, postponed ideas and unresolved decisions.
 
 **Three production layers**

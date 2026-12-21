@@ -1,6 +1,9 @@
 // The bottom layer. These functions know nothing about Daybook or its lists.
 export const now = () => Date.now()
 export const id = () => crypto.randomUUID()
+export function copy(list) {
+  return structuredClone(list)
+}
 export function add(list, value) {
   list.unshift(value)
   return value
@@ -25,4 +28,14 @@ export function makeRecord(text, fields, identifier, created) {
 
 export function record(text, fields = {}) {
   return makeRecord(text,fields,id(),now())
+}
+
+// rm can hand the detached value to another list. del discards it.
+export function move(source,destination,key,value) {
+  if (!Array.isArray(destination) || source===destination || !Object.isExtensible(destination))
+    throw Error('Choose a writable destination list.')
+  return add(destination,remove(source,key,value))
+}
+export function del(list,key,value) {
+  remove(list,key,value)
 }
