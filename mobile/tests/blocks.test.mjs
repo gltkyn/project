@@ -261,3 +261,47 @@ test('Duration references never cross days, ambiguous entries, manual plans or i
     assert.deepEqual(book.tasks,before)
   }
 })
+
+test('A shared intention writes independent siblings in order, all linked to the original words',()=>{
+  const {book,fire,say}=setup()
+  const prior=say('I need to buy milk.').item
+  const text='  i need to go home and bath  '
+  const {items,entry,analysis}=say(text)
+  assert.equal(entry.text,text)
+  assert.deepEqual(items.map(t=>[t.text,t.part,t.entryId]),[['Go home',0,entry.id],['Bath',1,entry.id]])
+  assert.deepEqual(book.tasks,[...items,prior])
+  assert.equal(book.blocks.length,0)
+  assert.ok(analysis.drafts[1].evidence.includes('Action 2 of 2 → bath'))
+  for (const draft of analysis.drafts)
+    assert.throws(()=>fire('diary:approve',{entryId:entry.id,draft}),/Already linked/)
+  const [home,bath]=items
+  const done=fire('todo:complete',{id:home.id})
+  assert.equal(bath.status,'Open')
+  assert.deepEqual(fire('blocks:connections').itemsFor(entry),[done,bath])
+  const block=fire('blocks:save',{block:{taskId:bath.id,...interval(today,'19:00','19:30')}})
+  assert.equal(block.taskId,bath.id)
+  assert.equal(home.minutes,null)
+  assert.deepEqual(validate(JSON.parse(JSON.stringify(book))),book)
+})
+
+test('Independent actions keep their own durations and locations despite placement priority',()=>{
+  const {book,say}=setup()
+  const {items}=say('Tomorrow, I need to go home and bath for 20 minutes and then read from 09:00 to 10:00.')
+  assert.deepEqual(items.map(t=>[t.text,t.location,t.plannedDay,t.minutes]),[
+    ['Go home','home',tomorrow,null],['Bath',null,tomorrow,20],['Read',null,tomorrow,60]
+  ])
+  assert.deepEqual(book.tasks,items)
+  assert.equal(book.blocks.length,2)
+  const bath=book.blocks.find(b=>b.taskId===items[1].id)
+  assert.deepEqual([bath.ghost,clock(bath.start),clock(bath.end)],[true,'10:00','10:20'])
+})
+
+test('Undo on a split keeps one Diary entry and removes the whole new group',()=>{
+  const {book,say,fire}=setup()
+  const prior=structuredClone(book)
+  const {entry,items}=say('I need to go home then take a bath for half an hour.')
+  assert.equal(items.length,2)
+  assert.equal(book.blocks.length,1)
+  fire('library:restore',{data:prior,preserveEntry:entry})
+  assert.deepEqual(book,{...prior,entries:[entry]})
+})

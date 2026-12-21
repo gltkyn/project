@@ -7,6 +7,11 @@ diary:submit(text)
     save the verbatim entry and process it in one transaction
     for a session cue, update the matching session and stop
     interpret language using the entry time
+    guard the whole clause against negation, conditions, quotes and questions
+    split independent action phrases that share a plan cue
+    keep object lists, compound durations and destination references together
+    extract time and place separately for each action
+    preserve writing order even when scheduling gives fixed times priority
     a duration-only follow-up can fill one untouched Todo from the preceding entry today
     link both entries to that bullet and use its existing date and start
     keep uncertain actions for review

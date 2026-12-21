@@ -1,4 +1,4 @@
-import {phrase,pastAction} from './phrases.mjs'
+import {phrase,pastAction,planParts} from './phrases.mjs'
 import {tokenize} from './tokenize.mjs'
 import {tagTokens,lookupVerb} from './english.mjs'
 import {extractWhen,dateLead} from './when.mjs'
@@ -67,7 +67,7 @@ function intent(text) {
 }
 function inspectClause(raw,now) {
   let text=raw.replaceAll('’',"'").trim().replace(/\s+/g,' ')
-  const skip = reason => ({raw,reason})
+  const skip = reason => [{raw,reason}]
   if (text.includes('?') || /^(?:can|could|why|when|do|did|who|how|what|where|should|would|will)\b/i.test(text)) return skip('Question')
   if (/["“”‘]|(?:^|\s)'|'(?:\s|$)/.test(text)) return skip('Quoted text')
   if (negative.test(text)) return skip('Negative or cancelled statement')
@@ -85,15 +85,43 @@ function inspectClause(raw,now) {
   }
   const recognized=intent(text)
   if (!recognized) return skip('No supported personal plan or completed action')
-  const {kind,cue,action,review}=recognized
-  if (!action) return skip('Missing action')
+  if (!recognized.action) return skip('Missing action')
+  const {action,kind}=recognized
+  const parts=kind==='tasks' ? planParts(action) : [action]
+  const proposals=parts.map((piece,i)=>{
+    // A leading day covers the whole plan. A single clock cannot start
+    // every action at once.
+    const dates=i===0 ? leading : leading.filter(s=>!/^at /i.test(s))
+    return inspectAction(raw,now,recognized,piece,dates,corrections)
+  })
+  if (proposals.some(p=>!p)) return skip('Missing action')
+  if (parts.length>1) {
+    const trailingDay=proposals.at(-1).date
+    const shared=trailingDay && !proposals.at(-1).start && proposals.slice(0,-1).every(p=>!p.date)
+    for (const [i,p] of proposals.entries()) {
+      p.evidence.push('Action '+(i+1)+' of '+parts.length+' → '+parts[i])
+      if (shared) {
+        p.date=trailingDay
+        p.warnings.push('Check which actions share the date.')
+      }
+    }
+  }
+  return proposals
+}
+
+function inspectAction(raw,now,{kind,cue,review},action,leading,corrections) {
+  const evidence=[cue+' → '+(kind==='dones'?'Done':'Todo'),...corrections]
+  if (kind==='tasks') action=action.replace(/^go gome\b/i,()=>{
+    evidence.push('go gome → go home')
+    return 'go home'
+  })
   const when=extractWhen([action,...leading].join(' '),now,kind==='dones')
   const {date,start,end,minutes,facts,warnings}=when
   let title=when.text.replace(/[, ]+$/,'')
-  if (!title) return skip('Missing action')
+  if (!title) return
   if (review) warnings.push('Check the intention or tense.')
-  const evidence=[cue+' → '+(kind==='dones'?'Done':'Todo'),...corrections,...facts]
-  let location=null
+  evidence.push(...facts)
+  let location=/^go home$/i.test(title)?'home':null
   // Resolve "there" only against a destination in this very clause.
   const travel=title.match(/^go to (.+?)\s*,?\s+(?:and(?: then)?|then)\s+(.+?)\s+there$/i)
   if (travel && !/\b(?:and|or|then)\b/i.test(travel[1])) {
@@ -137,13 +165,10 @@ export function interpret(text,now) {
   for (const sentence of sentences(tokens,text)) {
     for (const raw of splitClauses(sentence)) {
       if (raw.length>1200) {result.notes.push({reason:'Long sentence kept in Diary.'});continue}
-      const part=inspectClause(raw,now)
-      if (!part.kind) {result.notes.push(part);continue}
-      const pieces=part.text.split(/\s+and (?:then )?/i)
-      if (part.kind==='tasks' && pieces.length===2 && !part.location && !part.start && !part.minutes &&
-          pieces.every(s=>lookupVerb(s.split(' ')[0])?.form==='base') && !/^go to /i.test(pieces[0])) {
-        for (const title of pieces) result.proposals.push({...part,text:upper(title),warnings:['Check the shared action and date.']})
-      } else result.proposals.push(part)
+      for (const part of inspectClause(raw,now)) {
+        if (part.kind) result.proposals.push(part)
+        else result.notes.push(part)
+      }
     }
   }
   return result

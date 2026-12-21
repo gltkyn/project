@@ -46,11 +46,13 @@ const irregular = [
   'hit hit hitting','stand stood standing','hold held holding','sing sang singing','come came coming'
 ]
 const irregularBases = new Set(irregular.map(row=>row.split(' ')[0]))
-for (const base of ('accept add answer apply arrange arrive attend bake book call cancel celebrate change charge check clean clear close collect complete confirm cook copy create dance deliver discuss download edit email exercise file fill finish fix fold follow help install join learn listen look message move need open order organize organise pack paint park pay phone pick plan practice practise prepare print purchase read record register remember renew repair reply research rest return review save schedule send share shop sign start stay stop study submit take talk text tidy train travel try turn update use visit wait walk want wash watch water work design play test deploy code develop meditate stretch shower relax brush post search sort scan export import backup upload reserve polish enjoy remind').split(' ')) {
+for (const base of ('accept add answer apply arrange arrive attend bake bathe book call cancel celebrate change charge check clean clear close collect complete confirm cook copy create dance deliver discuss download edit email exercise file fill finish fix fold follow help install join learn listen look message move need open order organize organise pack paint park pay phone pick plan practice practise prepare print purchase read record register remember renew repair reply research rest return review save schedule send share shop sign start stay stop study submit take talk text tidy train travel try turn update use visit wait walk want wash watch water work design play test deploy code develop meditate stretch shower relax brush post search sort scan export import backup upload reserve polish enjoy remind').split(' ')) {
   if (irregularBases.has(base)) continue
   const stem = base.replace(/e$/,'')
   verb(base,/[^aeiou]y$/.test(base)?base.slice(0,-1)+'ied':stem+'ed',stem+'ing')
 }
+// "Bath" can be a standalone action. "Bathed" and "bathing" belong to bathe.
+verb('bath')
 for (const row of irregular) verb(...row.split(' '))
 export const lookupVerb = word => verbs.get(word.toLowerCase())
 export function tagTokens(tokens) {

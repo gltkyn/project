@@ -30,3 +30,29 @@ export function pastAction(text) {
   if (!subject && (!rest.trim() || /^(?:that|it|out|up)$/i.test(rest.trim()))) return
   return {kind:'dones',cue:(subject||'')+word,action:v.lemma+rest,review:true}
 }
+
+// A shared intention can govern several verb phrases. Keep the original
+// wording of each phrase so its own clock, duration and place travel with it.
+export function planParts(action) {
+  const head=action.match(/^[a-z]+\b/i)?.[0]
+  if (!head || lookupVerb(head)?.form!=='base') return [action]
+  const parts=[]
+  let from=0
+  const join=/,?\s+(?:and(?: then)?|then)\s+(?:to )?(?=([a-z]+)\b)/gi
+  for (const match of action.matchAll(join)) {
+    if (lookupVerb(match[1])?.form!=='base') continue
+    const left=action.slice(from,match.index), right=action.slice(match.index+match[0].length)
+    // "Go to the library and work there" describes one located activity.
+    if (/^go to /i.test(left) && /^[^,]*?\bthere\b/i.test(right)) continue
+    // Protect incomplete predicates and nouns with a second verb reading,
+    // e.g. "try and call", "buy soap and bath towels", "buy bread and water".
+    if (/^(?:try|go|come|stop|pick|take|give|buy|wash|clean|cut|make|bring|put|send|call|write to|go to)$/i.test(left)) continue
+    if (/^(?:bath|shower)\s+(?!for\b|at\b|from\b|in\b|and\b|then\b|today\b|tomorrow\b)/i.test(right)) continue
+    if (!/then/i.test(match[0]) && /^(?:buy|get|order|bring|pack|pick up|purchase)\b/i.test(left) &&
+        /^(?:bath|shower|water|drink|book|dress|brush|watch|paint|milk|cleaning|paper)\b/i.test(right)) continue
+    parts.push(left)
+    from=match.index+match[0].length
+  }
+  parts.push(action.slice(from))
+  return parts
+}

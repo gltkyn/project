@@ -115,7 +115,17 @@ function draftItem(book,entryId,{part,kind,text,matchId,durationFor}) {
     Object.assign(item,{reportId:entryId,part})
     return item
   }
-  return write(book,kind,text,entryId,part)
+  const item=write(book,kind,text,entryId,part)
+  // The shared list operation prepends. A later clause belongs after its
+  // earlier siblings, even when review or time placement runs out of order.
+  if (kind==='tasks' && part>0) {
+    const prior=book.tasks.findLastIndex(t=>t.entryId===entryId && t.part<part)
+    if (prior>0) {
+      book.tasks.shift()
+      book.tasks.splice(prior,0,item)
+    }
+  }
+  return item
 }
 function draftDetails(item,draft) {
   const {bookTime,start,end,location}=draft

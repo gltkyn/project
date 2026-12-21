@@ -1,7 +1,7 @@
 // Scope caches by full deployment path, including GitHub Pages project prefixes.
 const root = self.registration.scope
 const prefix = 'daybook:'+root+':'
-const cacheKey = prefix+'v11'
+const cacheKey = prefix+'v12'
 const shell = ['index.html','style.css','night.js','model.mjs','storage.mjs','app.mjs',
   'blocks.mjs','functions.mjs','lists.mjs','tags.mjs','tag-field.mjs','primitives.mjs','record-types.mjs','protocols.mjs','protocol-engine.mjs','coordinator.mjs','actions.mjs','librarian.mjs','home.mjs','engine.mjs','tokenize.mjs','english.mjs','lexical.mjs','phrases.mjs','vocabulary.mjs','interpreter.mjs','when.mjs',
   'icons.mjs','mark.svg','touch.png','manifest.webmanifest'].map(file => new URL(file,root).href)
@@ -9,6 +9,9 @@ self.addEventListener('install',event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheKey)
     await cache.addAll(shell.map(url => new Request(url,{cache:'reload'})))
+    // This shell is compatible with the existing book. Make it available on
+    // the next reload without forcing an open Diary editor to lose its text.
+    await self.skipWaiting()
   })())
 })
 self.addEventListener('activate',event => {
