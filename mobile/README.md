@@ -1,6 +1,6 @@
 # Daybook 0.3
 
-A small, device-local web app. It starts on Diary, between Timeline and Todo. Done follows Todo. Swipe sideways, use the four dots, or press Left and Right outside an editor. Scroll vertically within a page.
+A small, device-local web app. It starts on Diary, between Timeline and Done. Todo follows Done. Swipe sideways, use the four dots, or press Left and Right outside an editor. Scroll vertically within a page.
 
 ## Use
 
