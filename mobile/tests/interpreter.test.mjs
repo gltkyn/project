@@ -184,3 +184,45 @@ test('Large notes bypass interpretation and malformed optional metadata fails va
   t.minutes=-50
   assert.throws(()=>validate(b))
 })
+
+test('Undated durations preview the next gap and only acquire a day on acceptance',()=>{
+  for (const bookTime of [true,false]) {
+    const book=empty()
+    schedule(book,{text:'Busy',...interval(day(now),'14:00','21:00')})
+    const {entry,automatic,drafts:[d]}=save(book,'I need to read for 30 minutes.')
+    assert.deepEqual([automatic,d.date,d.suggestedDay,d.start,d.end],[false,null,tomorrow,'09:00','09:30'])
+    assert.equal(book.blocks.length,1)
+    const task=applyDraft(book,entry.id,{...d,bookTime})
+    assert.equal(task.plannedDay,bookTime?tomorrow:null)
+    assert.equal(task.minutes,30)
+    assert.equal(task.plannedTime,null)
+    assert.equal(book.blocks.length,bookTime?2:1)
+    validate(book)
+  }
+})
+
+test('Seven local days including today, with no spillover from an explicit date',()=>{
+  const book=empty()
+  for (let i=0;i<7;i++) {
+    const date=i?'2027-01-0'+i:day(now)
+    const d=parse('I need to read for 30 minutes.',book).drafts[0]
+    assert.equal(d.suggestedDay,date)
+    assert.equal(d.start,i?'09:00':'14:15')
+    schedule(book,{text:'Busy',...interval(date,'09:00','21:00')})
+    assert.equal(parse('I need to read today for 30 minutes.',book).drafts[0].bookTime,false)
+  }
+  const d=parse('I need to read for 30 minutes.',book).drafts[0]
+  assert.equal(d.proposed,false)
+  assert.match(d.warnings.join(' '),/No free/)
+})
+
+test('Compound delays stay separate from the activity duration',()=>{
+  for (const phrase of ['an hour and a half','one and a half hours','1 hour 30 minutes','1h30m','an hour and thirty minutes']) {
+    const [d]=parse('I need to read in '+phrase+' for 20 minutes.').drafts
+    assert.deepEqual([d.text,d.start,d.end,d.minutes],['Read','15:40','16:00',20],phrase)
+    const [s]=parse('I need to read for '+phrase+'.').drafts
+    assert.deepEqual([s.text,s.minutes,s.proposed],['Read',90,true],phrase)
+  }
+  const [d]=parse('I finished reading an hour and a quarter ago.').drafts
+  assert.deepEqual([d.start,d.end,d.minutes],['12:55',null,null])
+})

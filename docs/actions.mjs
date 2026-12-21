@@ -1,4 +1,4 @@
-import {links,day,clock,stamp,interval,write,linked,schedule,complete,find,occupied} from './model.mjs'
+import {links,shift,day,clock,stamp,interval,write,linked,schedule,complete,find,occupied} from './model.mjs'
 import {interpret} from './interpreter.mjs'
 
 const key = text => text.trim().toLowerCase().replace(/[.!]+$/,'').replace(/\s+/g,' ')
@@ -17,6 +17,17 @@ export function freeSlot(book,date,minutes,now) {
   }
   return start+size<=limit ? {start,end:start+size} : null
 }
+// An explicit day is a constraint. Otherwise try today and six more local days.
+export function suggestSlot(book,date,minutes,now) {
+  if (date) return freeSlot(book,date,minutes,now)
+  const today=day(now)
+  for (let i=0;i<7;i++) {
+    const slot=freeSlot(book,shift(today,i),minutes,now)
+    if (slot) return slot
+  }
+  return null
+}
+
 export function prepare(book,raw,created,entryId=null,now=created) {
   const {tokens,proposals,notes}=interpret(raw,created)
   // Use only the preceding diary entry, including when reopening an old note.
@@ -42,13 +53,13 @@ export function prepare(book,raw,created,entryId=null,now=created) {
     if (conflict) warnings.push('This time is occupied. Choose another interval or leave Timeline off.')
     if (matches.length && !match) warnings.push('A similar Todo is already open.')
     let suggested=null
-    if (p.minutes && !p.start && p.kind==='tasks' && p.date && !p.warnings.length) {
-      suggested=freeSlot(book,p.date,p.minutes,now)
+    if (p.minutes && !p.start && p.kind==='tasks' && !p.warnings.length) {
+      suggested=suggestSlot(book,p.date,p.minutes,now)
       if (!suggested) warnings.push('No free daytime slot fits. You can choose a time.')
     }
     const start=suggested?clock(suggested.start):p.start
     const end=suggested?clock(suggested.end):p.end
-    return {...p,warnings,part,used,start,end,proposed:!!suggested,matchId:match?.id||null,
+    return {...p,warnings,part,used,start,end,suggestedDay:suggested?day(suggested.start):null,proposed:!!suggested,matchId:match?.id||null,
       bookTime:!!(start && end && !conflict)}
   })
   const only=drafts.length===1 && drafts[0]
@@ -59,7 +70,8 @@ export function prepare(book,raw,created,entryId=null,now=created) {
 
 // Must run inside access() so any validation failure rolls back the whole change.
 export function applyDraft(book,entryId,draft) {
-  const {part,kind,text,matchId,bookTime,date,start,end,location}=draft
+  const {part,kind,text,matchId,bookTime,start,end,location}=draft
+  const date=draft.date ?? (bookTime ? draft.suggestedDay : null)
   find(book,'entries',entryId)
   if (linked(book,entryId,part)) throw Error('Already linked to this action.')
   let item

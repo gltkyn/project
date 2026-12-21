@@ -1,6 +1,6 @@
 import {cue,observe,pending,running,segments,reviewSession} from './librarian.mjs'
 import {atHome,hasHome,rememberHome,forgetHome} from './home.mjs'
-import {prepare,applyDraft,freeSlot} from './actions.mjs'
+import {prepare,applyDraft,suggestSlot} from './actions.mjs'
 import {tokenizerName} from './tokenize.mjs'
 import {links} from './model.mjs'
 import {pad,day,clock,shift,stamp,interval,write,find,complete,reopen,rename,remove,schedule,validate} from './model.mjs'
@@ -270,7 +270,7 @@ function review(entry,analysis,index=0,inspecting=false) {
     title.readOnly=true
     match.onchange=()=>{title.readOnly=match.checked;if (match.checked) title.value=d.text}
   }
-  const dateInput=field('Date','date',d.date||'')
+  const dateInput=field('Date','date',d.date||d.suggestedDay||'')
   dateInput.required=false
   const addBlock=toggle('Add to Timeline'+(d.minutes?' · '+durationText(d.minutes):''),d.bookTime)
   const times=node('div','dual')
@@ -305,11 +305,14 @@ function review(entry,analysis,index=0,inspecting=false) {
       on && first.value && last.value && last.value<first.value?'Ends the following day.':''
     tip.hidden=!tip.textContent
   }
+  let suggestedDate=!d.date && d.suggestedDay
   addBlock.onchange=()=>{
+    if (suggestedDate) dateInput.value=addBlock.checked?suggestedDate:''
     if (addBlock.checked && !dateInput.value) dateInput.value=day()
     update()
   }
-  dateInput.oninput=last.oninput=()=>{proposed=false;update()}
+  dateInput.oninput=()=>{suggestedDate=null;proposed=false;update()}
+  last.oninput=()=>{proposed=false;update()}
   first.oninput=()=>{
     proposed=false
     if (first.value && d.minutes && dateInput.value) {
@@ -626,7 +629,7 @@ function editBlock(record=null,taskId=null,hour=null,draft=null) {
   const task=fromTask && find(live(),'tasks',taskId)
   const planned=task?.plannedDay
   const explicit=planned && task.plannedTime && stamp(planned,task.plannedTime)
-  const slot=planned && !explicit && freeSlot(live(),planned,task.minutes||30,Date.now())
+  const slot=(planned || task?.minutes) && !explicit && suggestSlot(live(),planned,task.minutes||30,Date.now())
   const start = record?.start ?? (explicit || slot?.start) ?? (planned ? stamp(planned,'09:00') : hour !== null
     ? stamp(date,pad(hour)+':00')
     : page === 0 && date!==day() ? stamp(date,'09:00') : Math.ceil(Date.now()/900000)*900000)

@@ -14,6 +14,8 @@ A small, device-local web app. It starts on Diary, between Timeline and Done. To
 
 The feather defaults to **Interpret Diary**. The app runs the rules once on submit. To bypass them for one entry, select **Diary only** before writing. To inspect an entry later, open Diary history, tap the entry and choose **Inspect words and actions**. Save edits before inspecting. Editing a source leaves its linked records alone.
 
+- “I need to read for an hour and a half.” previews the first free 90 minutes between 09:00 and 21:00 over seven local dates starting today. Turn off Timeline to keep just the duration. A date you supply stays fixed. The Todo calendar also checks for a gap when you schedule an undated Todo with a duration. Suggestions check time availability only.
+- “I need to read in 1h30m for 20 minutes.” starts 90 minutes from the entry and lasts 20 minutes.
 - “I need to buy milk tomorrow.” adds a linked Todo with a date.
 - “I’ll read tomorrow from 14:00 to 15:00.” adds the Todo and its block if the time is free. Undo keeps the Diary entry.
 - “I need to go to school tomorrow and read there for three hours.” offers **Read at school** and a suggested free interval. Suggestions use quarter-hour starts between 09:00 and 21:00. Change the time, uncheck Timeline, keep only the Diary entry, or tap **Add both**. A proposal never reserves time before confirmation.

@@ -1,7 +1,7 @@
 // Scope caches by full deployment path, including GitHub Pages project prefixes.
 const root = self.registration.scope
 const prefix = 'daybook:'+root+':'
-const cacheKey = prefix+'v7'
+const cacheKey = prefix+'v8'
 const shell = ['index.html','style.css','night.js','model.mjs','storage.mjs','app.mjs',
   'actions.mjs','librarian.mjs','home.mjs','engine.mjs','tokenize.mjs','english.mjs','lexical.mjs','phrases.mjs','vocabulary.mjs','interpreter.mjs','when.mjs',
   'icons.mjs','mark.svg','touch.png','manifest.webmanifest'].map(file => new URL(file,root).href)

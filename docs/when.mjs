@@ -25,13 +25,16 @@ function dateFor(phrase,now,isPast) {
 }
 const amount = '(?:[0-9]+(?:\\.[0-9]+)?|'+Object.keys(numbers).join('|')+'|an?|half(?: an)?|a quarter of an)'
 const unit = '(?:hours?|hrs?|h|minutes?|mins?)'
-const duration = new RegExp('\\b(?:for\\s+)?('+amount+')\\s*('+unit+')\\b(?:\\s+(?:and\\s+)?('+amount+')\\s*(minutes?|mins?)\\b)?(?!\\s+ago\\b)','gi')
+// Consume compound quantities as a unit before deciding delay vs duration.
+const quantity = new RegExp(
+  '\\b(?:(in|for)\\s+)?('+amount+')\\s*('+unit+')\\b'+
+  '(?:\\s+(?:and\\s+)?('+amount+')\\s*(minutes?|mins?)\\b|\\s+and\\s+a\\s+(half|quarter)\\b)?'+
+  '(\\s+ago)?\\b','gi')
 function minuteCount(value,unit) {
   value=value.toLowerCase()
   const n = /^an?$/.test(value)?1:value.startsWith('half')?.5:value.includes('quarter')?.25:numbers[value]??Number(value)
   return n * (/^h/i.test(unit)?60:1)
 }
-const offset = new RegExp('\\b(in\\s+)?('+amount+')\\s*('+unit+')(\\s+ago)?\\b','gi')
 const mixed = new RegExp('\\b('+amount+')\\s+and\\s+a\\s+half\\s+hours?\\b','gi')
 const time = '(?:noon|midnight|\\d{1,2}(?::\\d{2})?(?:\\s*[ap]m)?)'
 const range = new RegExp('\\b(?:from\\s+|between\\s+|at\\s+)?('+time+')\\s*(to|until|till|through|and|[-–—])\\s*('+time+')\\b','gi')
@@ -63,21 +66,24 @@ export function extractWhen(text,now,isPast) {
     if (/^next |^this /.test(name)) warnings.push('Check the weekday.')
     return ' '
   })
-  text=text.replace(offset,(raw,lead,n,u,ago)=>{
-    if (!lead && !ago) return raw
-    const count=minuteCount(n,u)
-    if (seenDay || seenTime || count<=0 || !Number.isInteger(count) || count>20160 || !!ago!==isPast) {uncertain(raw);return raw}
-    const moment=now+(ago?-1:1)*count*60000
-    date=day(moment)
-    start=clock(moment)
-    seenTime=seenDay=true
-    facts.push(raw+' → '+date+' '+start)
-    return ' '
-  })
   text=text.replace(mixed,(_,n)=>String(minuteCount(n,'hours')/60+.5)+' hours')
-  text=text.replace(duration,(raw,n,u,extra,unit)=>{
-    const total=minuteCount(n,u)+(extra?minuteCount(extra,unit):0)
-    if (minutes || !Number.isInteger(total) || total<=0 || total>=1440) { uncertain(raw); return raw }
+    .replace(/\b(\d+)h\s*(\d{1,2})m(?:in(?:ute)?s?)?\b/gi,'$1 hours $2 minutes')
+  text=text.replace(quantity,(raw,lead,n,u,extra,extraUnit,fraction,ago)=>{
+    const delay=lead?.toLowerCase()==='in'
+    if ((extra || fraction) && !/^h/i.test(u) || (ago && lead)) { uncertain(raw);return raw }
+    const tail=extra?minuteCount(extra,extraUnit):fraction?(/^half$/i.test(fraction)?30:15):0
+    const total=minuteCount(n,u)+tail
+    if (!Number.isInteger(total) || total<=0) { uncertain(raw);return raw }
+    if (delay || ago) {
+      if (seenDay || seenTime || total>20160 || !!ago!==isPast) {uncertain(raw);return raw}
+      const moment=now+(ago?-1:1)*total*60000
+      date=day(moment)
+      start=clock(moment)
+      seenTime=seenDay=true
+      facts.push(raw+' → '+date+' '+start)
+      return ' '
+    }
+    if (minutes || total>=1440) { uncertain(raw); return raw }
     minutes=total
     facts.push(raw+' → '+minutes+' min')
     return ' '
