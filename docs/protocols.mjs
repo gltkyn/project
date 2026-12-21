@@ -37,12 +37,12 @@ export const workflows = {
     step('clock.now',[],'created'),
     step('session.cue',[p('text')],'cue'),
     step('diary.analyze',[book,p('text'),ref('created')],'analysis',{unless:'cue'}),
-    step('diary.automatic',[ref('analysis')],'automatic'),
+    step('diary.automatic',[ref('analysis'),ref('created')],'automatic'),
     call('record.insert',[book,'entries',p('text'),null,null],'entry'),
     step('record.timestamp',[ref('entry'),ref('created')]),
     step('session.observe',[book,ref('entry')],'observed',{when:'cue'}),
-    call('draft.apply',[book,ref('entry.id'),ref('automatic')],'item',{when:'automatic'}),
-    step('diary.result',[ref('entry'),ref('cue'),ref('analysis'),ref('automatic'),ref('observed'),ref('item')],'result')
+    step('draft.capture',[book,ref('entry.id'),ref('automatic')],'items',{when:'automatic'}),
+    step('diary.result',[ref('entry'),ref('cue'),ref('analysis'),ref('automatic'),ref('observed'),ref('items')],'result')
   ],'result'),
   'diary.explicit':event([
     call('record.insert',[book,'entries',p('text'),null,null],'entry'),
@@ -60,9 +60,11 @@ export const workflows = {
     step('tags.set',[book,p('kind'),ref('record.id'),p('tags')])
   ],'record'),
   'record.edit':event([
+    step('clock.now',[],'now'),
+    step('diary.revise',[book,p('kind'),p('id'),p('text'),ref('now')],'revision'),
     step('record.rename',[book,p('kind'),p('id'),p('text')]),
     step('tags.set',[book,p('kind'),p('id'),p('tags')])
-  ]),
+  ],'revision'),
   'tags.set':event([step('tags.set',[book,p('kind'),p('id'),p('tags')],'item')],'item'),
   'tags.list':event([step('tags.list',[book],'tags')],'tags'),
   'list.read':event([
@@ -70,7 +72,8 @@ export const workflows = {
     step('list.copy',[ref('list')],'items')
   ],'items'),
   'record.delete':event([
-    step('record.remove',[book,p('kind'),p('id')])
+    step('clock.now',[],'now'),
+    step('record.remove',[book,p('kind'),p('id'),ref('now')])
   ]),
   'diary.link':event([
     step('record.rename',[book,'entries',p('id'),p('text')]),
@@ -79,15 +82,19 @@ export const workflows = {
   ],'item'),
   'todo.complete':event([step('todo.complete',[book,p('id')],'done')],'done'),
   'todo.reopen':event([step('todo.reopen',[book,p('id')])]),
-  'timeline.save':event([
+  'blocks.connections':event([step('blocks.connections',[book],'index')],'index'),
+  'blocks.save':event([
+    step('clock.now',[],'now'),
     step('record.rename',[book,'tasks',p('taskId'),p('text')],null,{when:'payload.fromTask'}),
     call('record.insert',[book,'entries',p('diaryText'),null,null],'entry',{when:'payload.fromDiary'}),
     step('tags.set',[book,'tasks',p('taskId'),p('taskTags')],null,{when:'payload.fromTask'}),
-    step('timeline.schedule',[book,p('block')],'block'),
+    step('blocks.needsTodo',[p('block')],'create'),
+    call('record.insert',[book,'tasks',p('block.text'),ref('entry.id'),null],'task',{when:'create'}),
+    step('blocks.save',[book,p('block'),ref('task'),ref('now')],'block'),
     step('tags.set',[book,'blocks',ref('block.id'),p('tags')])
   ],'block'),
-  'timeline.freeSlot':event([
-    step('timeline.freeSlot',[book,p('date'),p('minutes'),p('now')],'slot')
+  'blocks.freeSlot':event([
+    step('blocks.freeSlot',[book,p('date'),p('minutes'),p('now')],'slot')
   ],'slot'),
   'session.review':event([
     step('clock.now',[],'now'),
@@ -114,8 +121,11 @@ export const events = {
   'diary:link':'diary.link',
   'todo:complete':'todo.complete',
   'todo:reopen':'todo.reopen',
-  'timeline:save':'timeline.save',
-  'timeline:free-slot':'timeline.freeSlot',
+  'blocks:connections':'blocks.connections',
+  'blocks:save':'blocks.save',
+  'blocks:free-slot':'blocks.freeSlot',
+  'timeline:save':'blocks.save',
+  'timeline:free-slot':'blocks.freeSlot',
   'session:review':'session.review',
   'session:location':'session.location',
   'library:restore':'library.restore'

@@ -1,4 +1,4 @@
-# Daybook 0.3
+# Daybook 0.4
 
 See the [mobile catalogue](CATALOGUE.md) for functions, lists, tags, events and protocols.
 
@@ -6,30 +6,47 @@ Open a Diary entry, Todo, Done or Timeline block and enter comma-separated tags 
 
 A small, device-local web app. It starts on Diary, between Timeline and Done. Todo follows Done. Swipe sideways, use the four dots, or press Left and Right outside an editor. Scroll vertically within a page.
 
-## Use
+## Diary → Todo → Block → Timeline
 
-- Submit plain text to save a timestamped entry. Shift + Enter inserts a new line on a hardware keyboard. Swipe up for history. Tap an entry to edit it or make a linked Todo or Done.
-- Tap the feather before submitting to also create a Todo, Done or time block. Diary keeps the original text. A manually created block is independent unless linked to a Todo.
-- Tap a Todo's calendar to schedule it. Tap its circle to finish. The Done record gets the completion timestamp and keeps the link to the Todo. Reopen with the check in Done. Scheduled intervals are kept as planned, even when completion was early or late.
-- Tap a free hour or + on Timeline to create a block. Tap the block to edit. An earlier end time means the next day. Times use device local time. Blocks cannot overlap. Now jumps to the current day and time.
-- Removing a Diary entry or an open Todo keeps its dependent records and clears their links. Undo is available immediately after edits and removals. Keep backups for long term recovery.
+Write **I need to go to library tomorrow and work there for 4 hours.** Press Enter or tap Send. Diary keeps your words. The Librarian adds **Work at the library** to Todo and looks for four free hours tomorrow. With an empty day, Timeline shows a dashed **Ghost** from 09:00 to 13:00.
+
+- Tap **Timeline** above the input or swipe to Timeline. The view is already on the new block. Tap the block to open the Todo or its original Diary entry.
+- Tap **Confirm time** to keep the slot, adjust the time before confirming, or choose **Remove time** to keep just the Todo. Starting a session also accepts the time.
+- **Undo** after an automatic change keeps the Diary entry and restores earlier plans, including any displaced ghosts.
+- Swipe up for Diary history. The calendar beside an entry, Todo or Done opens its time. Open the record for all linked blocks.
+
+| Write in Diary | Result |
+| --- | --- |
+| I need to buy milk tomorrow. | A Todo with a date. |
+| I will work tomorrow at 14:00. | A Todo with a start. The end stays open. |
+| It will take 30 minutes. | After the work entry above, the same Todo gets a 14:00–14:30 block if free. Both Diary entries link to it. |
+| I need to make a pie at home for 30 minutes. | A Todo and a ghost in the first free half hour. |
+| I’ll read tomorrow from 14:00 to 15:00. | A Todo and a firm interval if available. |
+| I need to read in 1h30m for 20 minutes. | Start 90 minutes from now and reserve 20 minutes. |
+| I must call Ada. I will walk tomorrow for an hour. | Two Todos linked to separate parts of one entry. Walk gets a ghost if time fits. |
+| I bought milk. | Log Done. An exact match to an open Todo asks for confirmation. |
+| I might call tomorrow. | Review the proposal. |
+| I didn’t call. | Diary only. |
+
+A duration follow-up such as “It will take 30 minutes” or “That takes one hour” applies only to the immediately preceding entry on the same local day. It needs a single open automatic Todo without a duration, a block or manual corrections. It respects a stated start and date. Otherwise it can suggest a ghost. Unresolved references stay in Diary.
+
+### Scheduling
+
+Ghosts use quarter-hour starts between 09:00 and 21:00. A stated date stays fixed. Without a date the search covers today and the next six local dates. The app checks time availability. It keeps place information on the Todo and does not infer travel or location availability.
+
+Firm plans and recorded sessions are protected. A new firm plan can move overlapping ghosts to other gaps. If no slot fits, the Todo retains its duration without a block. When two firm times conflict, the new Todo keeps its requested start. Open its calendar to choose another time. A later free interval appears when available.
+
+### Editing and manual input
+
+- Shift + Enter inserts a new line on a hardware keyboard. The feather defaults to **Interpret Diary**. Choose **Diary only** to bypass interpretation or explicitly add a Todo, Done or time block with the original words. The time block option creates the linked Todo too.
+- A clear edit to the source of a single untouched automatic Todo updates the same bullet and its time. Relative dates stay anchored to the original entry. Manual corrections, confirmed times, elapsed plans, sessions, completed work, multiple actions and plans with a separate duration entry stay intact. An ambiguous edit saves the words and keeps the prior plan.
+- Tap a Todo's circle to finish it. Completion clears an unaccepted ghost. Firm blocks remain. Reopen with the check in Done.
+- Tap a free hour or + on Timeline to make a timed Todo or select an existing Todo. Tap a block to edit its time. An earlier end time means the next day. Old standalone blocks and past Done intervals still open.
+- Removing a Diary entry detaches its links and keeps the work. Removing a Todo releases its unrecorded active and future blocks and any ghost. Elapsed firm blocks and sessions survive. Removing a block keeps the Todo.
 
 ## Offline interpreter
 
-The feather defaults to **Interpret Diary**. The app runs the rules once on submit. To bypass them for one entry, select **Diary only** before writing. To inspect an entry later, open Diary history, tap the entry and choose **Inspect words and actions**. Save edits before inspecting. Editing a source leaves its linked records alone.
-
-- “I need to read for an hour and a half.” previews the first free 90 minutes between 09:00 and 21:00 over seven local dates starting today. Turn off Timeline to keep just the duration. A date you supply stays fixed. The Todo calendar also checks for a gap when you schedule an undated Todo with a duration. Suggestions check time availability only.
-- “I need to read in 1h30m for 20 minutes.” starts 90 minutes from the entry and lasts 20 minutes.
-- “I need to buy milk tomorrow.” adds a linked Todo with a date.
-- “I’ll read tomorrow from 14:00 to 15:00.” adds the Todo and its block if the time is free. Undo keeps the Diary entry.
-- “I need to go to school tomorrow and read there for three hours.” offers **Read at school** and a suggested free interval. Suggestions use quarter-hour starts between 09:00 and 21:00. Change the time, uncheck Timeline, keep only the Diary entry, or tap **Add both**. A proposal never reserves time before confirmation.
-- “I bought milk.” logs Done. An exact match to an open Todo needs confirmation before completing it. Completed work with a clear past interval can also get a block.
-- “I might call tomorrow.” opens review. “I didn’t call.” stays in Diary. Most unrecognised sentences also stay in Diary.
-- “In two weeks, I need to read.” and “I finished reading three days ago.” use calendar dates relative to the entry. A deadline like “by tomorrow” goes to review.
-- If your requested interval is occupied, review offers a later free daytime interval on the same date when one fits. Tap the suggested time to preview it, then **Add both** to book. Leaving Timeline off keeps the requested time on the Todo.
-- “I will read tomorrow from 10:30 to 11:30 pm.” previews 22:30–23:30 for review. Write both AM/PM markers or use two 24-hour times to be explicit. “At 9 in the morning” also asks for confirmation. A period such as “in the evening” alone supplies no hour.
-- Durations accept numbers such as “forty-five minutes” and “an hour and twenty five minutes”.
-- Multiple supported actions can be approved independently. A new overlapping block is always rejected. A missing end or ambiguous time needs review. A bare “at 5” has no AM/PM. With a colon the clock uses 24-hour time unless AM or PM is present.
+Open an entry and choose **Inspect words and actions** to review the interpretation. Tentative language, duplicate titles, ambiguous dates, mixed actions and unclear shared clauses stay available for review. Explicitly approved times are firm. A bare “at 5” needs AM or PM. “From 10:30 to 11:30 pm” asks you to verify the inferred start. A deadline such as “by tomorrow” supplies no start. Durations can use words such as “forty-five minutes” or “an hour and twenty five minutes”.
 
 **How it was read** shows the source, matched cues, corrections, timing and individual words. The core rules cover common activities, contractions, places and time expressions. The offline English module also includes 61,934 lowercase dictionary entries. Spelling flags help identify possible past, ongoing, plural and third-person forms. A word can have several meanings, so these are hints. New readings such as “I ought to get some groceries”, “It slipped my mind to call him”, “Spent the entire afternoon wandering around” and “I should probably get around to fixing that” require review. No clock times are inferred from “entire afternoon”.
 
