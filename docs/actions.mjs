@@ -1,4 +1,4 @@
-import {day,clock,stamp,interval,write,linked,schedule,complete,find,occupied} from './model.mjs'
+import {links,day,clock,stamp,interval,write,linked,schedule,complete,find,occupied} from './model.mjs'
 import {interpret} from './interpreter.mjs'
 
 const key = text => text.trim().toLowerCase().replace(/[.!]+$/,'').replace(/\s+/g,' ')
@@ -19,6 +19,20 @@ export function freeSlot(book,date,minutes,now) {
 }
 export function prepare(book,raw,created,entryId=null,now=created) {
   const {tokens,proposals,notes}=interpret(raw,created)
+  // Use only the preceding diary entry, including when reopening an old note.
+  const index=entryId ? book.entries.findIndex(e=>e.id===entryId) : -1
+  const previous=book.entries[index+1]
+  if ((!entryId || index>=0) && previous && previous.created<=created &&
+      day(previous.created)===day(created) && proposals.length===1 &&
+      /^i(?: have|'ve)?(?: just)? (?:finished|completed) (?:it|that)[.!]*$/i.test(raw.trim().replaceAll('’',"'"))) {
+    const items=links(book,previous.id)
+    const p=proposals[0]
+    if (p.kind==='dones' && items.length===1 && items[0].status==='Open') {
+      p.text=items[0].text
+      p.evidence.push('Previous diary Todo → '+p.text)
+      p.warnings.push('Confirm the Todo from the previous entry.')
+    }
+  }
   const drafts=proposals.map((p,part)=>{
     const matches=book.tasks.filter(t=>t.status==='Open' && key(t.text)===key(p.text))
     const match=matches.length===1 && p.kind==='dones' ? matches[0] : null

@@ -21,7 +21,13 @@ The feather defaults to **Interpret Diary**. The app runs the rules once on subm
 - “I might call tomorrow.” opens review. “I didn’t call.” stays in Diary. Most unrecognised sentences also stay in Diary.
 - Multiple supported actions can be approved independently. A new overlapping block is always rejected. A missing end or ambiguous time needs review. A bare “at 5” has no AM/PM. With a colon the clock uses 24-hour time unless AM or PM is present.
 
-**How it was read** shows the source, matched cues, corrections, timing and individual words. The small bundled English dictionary covers common activities, inflections, contractions, places and time expressions. Rules support relative days, weekdays, ISO dates, simple ranges, numbers and durations. Relative dates use the original entry timestamp in the current device time zone. Explicitly quoted entries are left alone. There is no general understanding of English, cross-entry pronoun resolution, recurring scheduling or learned behaviour. Rules can miss intent or suggest incorrect actions. Notes over 16,000 UTF-16 units and clauses over 1,200 are saved without interpretation.
+**How it was read** shows the source, matched cues, corrections, timing and individual words. The core rules cover common activities, contractions, places and time expressions. The offline English module also includes 61,934 lowercase dictionary entries. Spelling flags help identify possible past, ongoing, plural and third-person forms. A word can have several meanings, so these are hints. New readings such as “I ought to get some groceries”, “It slipped my mind to call him”, “Spent the entire afternoon wandering around” and “I should probably get around to fixing that” require review. No clock times are inferred from “entire afternoon”.
+
+“I finished it” and “I completed that” can suggest the single open Todo linked to the immediately preceding diary entry on the same local day. Check the title before accepting. Other references remain literal.
+
+The modified SCOWL vocabulary and attribution notices are bundled in [vocabulary.mjs](../docs/vocabulary.mjs). Regenerate with `python3 mobile/build-english.py` on a Debian system with hunspell-en-us installed. Dictionary versions can change the count. Edit phrases in [phrases.mjs](../docs/phrases.mjs) and word forms in [lexical.mjs](../docs/lexical.mjs).
+
+Rules support relative days, weekdays, ISO dates, simple ranges, numbers and durations. Relative dates use the original entry timestamp in the current device time zone. Explicitly quoted entries are left alone. There is no general understanding of English, general pronoun resolution, recurring scheduling or learned behaviour. Rules can miss intent or suggest incorrect actions. Notes over 16,000 UTF-16 units and clauses over 1,200 are saved without interpretation.
 
 ## Diary sessions
 
