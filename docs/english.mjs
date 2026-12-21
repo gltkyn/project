@@ -1,3 +1,4 @@
+import {reading} from './lexical.mjs'
 // Small, inspectable English vocabulary. Unknown words stay literal.
 const lexicon = new Map()
 function add(tag,words) {
@@ -64,7 +65,8 @@ export function tagTokens(tokens) {
     else if (word==='am' && prev==='i') entry={tag:'auxiliary',lemma:'be'}
     else if (v && (!entry || (!['article','possessive','preposition'].includes(lexicon.get(prev)?.tag) &&
       !['have','do','did','was','had'].includes(word)) || prev==='to' && !['go','went','going'].includes(tokens[i-2]?.raw.toLowerCase()))) entry=v
-    else if (t.kind==='word' && !entry && /(?:ly)$/.test(word)) entry={tag:'possible adverb',lemma:word}
+    else if (t.kind==='word' && !entry) entry=reading(word)
+    if (t.kind==='word' && !entry && /(?:ly)$/.test(word)) entry={tag:'possible adverb',lemma:word}
     return {...t,word,...(entry || {tag:t.kind==='word'?'unknown':t.kind,lemma:word})}
   })
 }

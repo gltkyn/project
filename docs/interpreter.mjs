@@ -1,3 +1,4 @@
+import {phrase,pastAction} from './phrases.mjs'
 import {tokenize} from './tokenize.mjs'
 import {tagTokens,lookupVerb} from './english.mjs'
 import {extractWhen} from './when.mjs'
@@ -41,6 +42,8 @@ function splitClauses(sentence) {
 function intent(text) {
   const label=text.match(/^(to-?do|done)\s*[:\-]\s*/i)
   if (label) return {kind:label[1].toLowerCase()==='done'?'dones':'tasks',cue:label[1],action:text.slice(label[0].length),review:false}
+  const extended=phrase(text)
+  if (extended) return extended
   for (const [pattern,kind,review] of [[first,'tasks',false],[tentative,'tasks',true],[done,'dones',false]]) {
     const cue=text.match(pattern)?.[0]
     if (!cue) continue
@@ -61,6 +64,7 @@ function intent(text) {
   const ongoing=text.match(/^(i am|i'm) ([a-z]+)\b(.*)$/i)
   if (ongoing && lookupVerb(ongoing[2])?.form==='ongoing' && /\b(?:tomorrow|next|tonight|at \d|from \d)/i.test(text))
     return {kind:'tasks',cue:ongoing[1],action:lookupVerb(ongoing[2]).lemma+ongoing[3],review:true}
+  return pastAction(text)
 }
 function inspectClause(raw,now) {
   let text=raw.replaceAll('’',"'").trim().replace(/\s+/g,' ')
