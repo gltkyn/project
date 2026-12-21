@@ -50,14 +50,16 @@ test('Explicit entry and standalone Todo share the insertion recipe',()=>{
   fire('record:remove',{kind:'tasks',id:task.id})
   validate(book)
 })
-test('Diary draft composes a Todo and Timeline',()=>{
+test('Diary automatically creates a Todo and ghost for a clear duration',()=>{
   const {book,fire}=setup()
   const result=fire('diary:submit',{text:'I need to work at the library tomorrow for 4 hours.'})
-  assert.equal(result.auto,undefined)
-  assert.equal(book.tasks.length,0)
-  const draft=result.analysis.drafts[0]
-  assert.equal(draft.minutes,240)
-  const task=fire('diary:approve',{entryId:result.entry.id,draft})
+  assert.equal(result.auto.ghost,true)
+  assert.equal(book.tasks.length,1)
+  const task=result.item
+  assert.equal(task.minutes,240)
+  assert.equal(task.entryId,result.entry.id)
+  assert.equal(book.blocks[0].ghost,true)
+  assert.throws(()=>fire('diary:approve',{entryId:result.entry.id,draft:result.analysis.drafts[0]}),/Already linked/)
   assert.equal(book.blocks[0].taskId,task.id)
   assert.equal(book.blocks[0].end-book.blocks[0].start,240*60000)
   validate(book)
@@ -66,6 +68,9 @@ test('Explicit timeline and diary write compose in one event',()=>{
   const {book,fire}=setup()
   const block=fire('timeline:save',{fromDiary:true,diaryText:'Reading',block:{text:'Reading',start:now,end:now+30*60000}})
   assert.equal(book.entries[0].text,'Reading')
+  assert.equal(book.tasks[0].entryId,book.entries[0].id)
+  assert.equal(book.tasks[0].id,block.taskId)
+  assert.equal(book.tasks[0].minutes,30)
   assert.equal(book.blocks[0],block)
   validate(book)
 })

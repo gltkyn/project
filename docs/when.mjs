@@ -173,10 +173,20 @@ export function extractWhen(text,now,isPast) {
         const stop=begin+minutes*60000
         end=clock(stop)
         if (day(stop)!==date) warnings.push('Ends the next day.')
-      } else warnings.push('Choose an end time.')
+      } else if (isPast) warnings.push('Choose an end time.')
       if (isPast ? begin+(minutes||0)*60000>now : begin<now) warnings.push('Check this time against the entry time.')
     } catch { warnings.push('Choose a valid local time.');start=end=null }
   }
   if (minutes && minutes>=1440) {warnings.push('Check this long interval.');minutes=null;end=null}
   return {text:text.trim().replace(/\s+/g,' ').replace(/^,\s*|,\s*$/g,''),date,start,end,minutes,deadline,facts,warnings}
+}
+
+// A duration-only continuation must account for the entire line. Leave
+// any extra context, condition, uncertainty or second quantity untouched.
+export function followUpMinutes(raw,now) {
+  if (raw.length>160) return null
+  const match=raw.trim().match(/^(?:it|that) (?:will take|takes) (.+?)[.!]?$/i)
+  if (!match) return null
+  const when=extractWhen(match[1],now,false)
+  return !when.text && !when.warnings.length && !when.date && !when.start ? when.minutes : null
 }

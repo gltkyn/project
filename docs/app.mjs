@@ -3,7 +3,6 @@ import {pending,running,segments} from './librarian.mjs'
 import {atHome,hasHome,rememberHome,forgetHome} from './home.mjs'
 import {openBook,refresh,coordinator,submit as submitEvent} from './coordinator.mjs'
 import {tokenizerName} from './tokenize.mjs'
-import {links} from './model.mjs'
 import {pad,day,clock,shift,stamp,interval,find,validate} from './model.mjs'
 import {icon} from './icons.mjs'
 
@@ -14,7 +13,7 @@ const sheet = $('#sheet'), form = $('#details'), notice = $('#notice')
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const countLabel = (n, label, plural=label+'s') => n+' '+(n===1?label:plural)
 const names = {literal:'Diary only',entries:'Diary entry',tasks:'Todo',dones:'Done',blocks:'Time block'}
-let current, busy = false, page = 1, mode = 'entries', date = day(), toastTimer, historyOpen = false
+let current, index, busy = false, page = 1, mode = 'entries', date = day(), toastTimer, historyOpen = false
 let lastDay = date, storageError = false
 const live = () => current.book
 const node = (tag,cls,text) => {
@@ -46,7 +45,8 @@ function toast(text,label,fn,ms=5000) {
   clearTimeout(toastTimer)
   notice.hidden = false
   $('#notice span').textContent = text
-  const btn = $('#notice button')
+  $('#noticeLink').hidden=true
+  const btn = $('#noticeAction')
   btn.hidden = !fn
   btn.textContent = label || ''
   btn.onclick = () => { notice.hidden = true; fn?.() }
@@ -98,6 +98,8 @@ function sections() {
   historyOpen = page === 1 && journal.scrollTop > journal.clientHeight * .55
   document.body.classList.toggle('inside',page !== 1 || historyOpen)
   $('#footNav').hidden = page === 1 && !historyOpen
+  const area=page===1 && !historyOpen ? $('.writeArea') : document.body
+  if (notice.parentElement!==area) area.append(notice)
   for (const nav of document.querySelectorAll('nav')) {
     Array.from(nav.children).forEach((btn,i) => {
       if (i === page) btn.setAttribute('aria-current','page')
@@ -174,10 +176,40 @@ pages.addEventListener('wheel',e => {
 go(1,true)
 
 // Diary is always persisted verbatim. Undoing an automatic action keeps its source.
+function blockLabel(block) {
+  const span=block.session || block
+  return (block.ghost?'Ghost · ':'')+relative(day(span.start))+' '+sessionLabel(span)
+}
+function revealBlock(block) {
+  const span=block.session || block
+  setDate(day(span.start))
+  const duration=(span.end-span.start)/3600000*pixels
+  hours.scrollTop=heightAt(clock(span.start))-Math.max(24,(hours.clientHeight-duration)/2)
+}
+function jumpBlock(block) {
+  if (sheet.open) sheet.close()
+  go(0)
+  $('#noticeLink').hidden=true
+  revealBlock(block)
+  document.getElementById('block-'+block.id)?.focus({preventScroll:true})
+}
+function captureMessage({auto,items}) {
+  if (!auto) return ''
+  if (items.length>1) {
+    const count=items.filter(item=>index.blocksFor(item).length).length
+    return countLabel(items.length,'Todo')+' · '+countLabel(count,'block')
+  }
+  const kind=auto.durationFor?'Todo updated':auto.kind==='tasks'?'Todo':'Done'
+  const block=index.blocksFor(items[0])[0]
+  if (block) return kind+' · '+blockLabel(block)
+  if (auto.conflict) return 'Todo saved · Time occupied'
+  if (auto.start) return 'Todo saved · End time needed'
+  if (auto.minutes) return 'Todo saved · No free time'
+  return kind+' · '+auto.text
+}
 function saveDiary(raw) {
-  change('diary:submit',{text:raw},({auto})=>
-    auto ? (auto.kind==='tasks'?'Todo':'Done')+(auto.bookTime?' + Timeline':'')+' · '+auto.text : '',
-    ({entry,event,analysis,auto,observed})=>{
+  change('diary:submit',{text:raw},captureMessage,
+    ({entry,event,analysis,auto,observed,items})=>{
       if (writing.value===raw) clearWriting()
       if (event) {
         if (!observed) return toast('Saved to Diary · Timeline unchanged')
@@ -186,7 +218,20 @@ function saveDiary(raw) {
         refreshSessions()
         return
       }
-      if (auto) return
+      if (auto) {
+        const block=items.flatMap(index.blocksFor)[0]
+        // A swipe to Timeline should land on the new time even after Undo fades.
+        if (block) revealBlock(block)
+        const link=$('#noticeLink')
+        link.hidden=false
+        link.textContent=block?'Timeline':names[auto.kind]
+        link.onclick=()=>{
+          writing.blur()
+          if (block) jumpBlock(block)
+          else edit(auto.kind,items[0])
+        }
+        return
+      }
       if (analysis?.drafts.length) {
         writing.blur()
         return review(entry,analysis)
@@ -404,6 +449,7 @@ function sessionSheet(b) {
     form.append(row)
   }
   form.append(node('p','', 'Active time · '+(work?elapsed(work):'0m')))
+  blockSources(b)
   if (due) {
     if (b.taskId && find(live(),'tasks',b.taskId).status==='Open')
       form.append(node('p','slot','Confirming will complete the linked Todo.'))
@@ -552,7 +598,7 @@ $('#mode').onclick = () => {
   item('Diary only','entries',() => setMode('literal'),'Skip interpretation for this entry',mode==='literal')
   item('Also add to Todo','tasks',() => setMode('tasks'),null,mode==='tasks')
   item('Also log in Done','dones',() => setMode('dones'),null,mode==='dones')
-  item('Also add to Timeline','blocks',() => setMode('blocks'),null,mode==='blocks')
+  item('Also add to Timeline','blocks',() => setMode('blocks'),'Create a Todo with a time block',mode==='blocks')
   item()
   item('Diary history','entries',() => {
     sheet.close()
@@ -588,6 +634,28 @@ function submit(label,fn,del,removeLabel='Remove') {
     try { fn() } catch(err) { report(err) }
   }
 }
+function actionLinks(item,showItem=true) {
+  const dest=menu()
+  if (showItem) {
+    const kind=item.status==='Open'?'tasks':'dones'
+    dest('Open '+names[kind],kind,()=>edit(kind,item),item.text)
+  }
+  for (const b of index.blocksFor(item))
+    dest('Show on Timeline','calendar',()=>jumpBlock(b),blockLabel(b))
+}
+function sourceLink(item) {
+  const entry=index.sourceFor(item)
+  if (entry) menu()('From Diary','feather',()=>edit('entries',entry),entry.text)
+  const duration=index.durationSourceFor(item)
+  if (duration) menu()('Duration from Diary','feather',()=>edit('entries',duration),duration.text)
+}
+function blockSources(block) {
+  const item=index.itemFor(block)
+  if (!item) return
+  const kind=item.status==='Open'?'tasks':'dones'
+  menu()('Open '+names[kind],kind,()=>edit(kind,item),item.text)
+  sourceLink(item)
+}
 function edit(kind,record) {
   const id = record?.id
   show((id?'Edit ':'New ')+names[kind].toLowerCase())
@@ -595,8 +663,10 @@ function edit(kind,record) {
   const tags=tagField(field,record)
   const linkedDone = kind==='dones' && record?.taskId
   if (id && kind==='entries') {
-    const linkedItems=links(live(),id)
-    for (const linked of linkedItems) form.append(node('p','', 'Linked to '+(linked.status==='Open'?'Todo':'Done')+' · '+linked.text))
+    const linkedItems=index.itemsFor(record)
+    if (linkedItems.length===1 && linkedItems[0].diaryManaged)
+      form.append(node('p','slot','A clear change to this plan updates the linked Todo and its time.'))
+    for (const linked of linkedItems) actionLinks(linked)
     const item=menu()
     item('Inspect words and actions','feather',()=>{
       if (input.value!==record.text) return report(Error('Save your changes before inspecting this entry.'))
@@ -605,17 +675,30 @@ function edit(kind,record) {
     if (!linkedItems.length) {
       for (const dest of ['tasks','dones']) item('Add to '+ names[dest],dest,() => change('diary:link',{kind:dest,id,text:input.value,tags:tags()},'Added to '+names[dest]))
     }
-  } else if (id && kind==='tasks') {
-    form.append(action('Schedule on Timeline','calendar',() => editBlock(null,id,null,input.value,tags()),'ghost'))
-    if (live().blocks.some(b => b.taskId===id)) form.append(node('p','','Removing this Todo keeps its blocks on the Timeline.'))
+  } else if (id) {
+    const blocks=index.blocksFor(record)
+    if (blocks.length) actionLinks(record,false)
+    if (kind==='tasks') {
+      if (!blocks.some(b=>b.ghost))
+        menu()(blocks.length?'Add another time':'Schedule on Timeline','calendar',() => editBlock(null,id,null,input.value,tags()))
+      if (blocks.some(b=>!b.session && (b.ghost || b.end>Date.now())))
+        form.append(node('p','','Removing this Todo also removes its upcoming blocks.'))
+    }
+    if (linkedDone) form.append(node('p','','Editing updates the linked Todo and its blocks. Reopening returns it to Todo.'))
+    if (record.reportId) {
+      const report=find(live(),'entries',record.reportId)
+      menu()('Finished in Diary','feather',()=>edit('entries',report),report.text)
+    }
+    sourceLink(record)
   }
-  if (linkedDone) form.append(node('p','','Editing updates the linked Todo and its blocks. Reopening returns it to Todo.'))
-  if (record?.reportId) form.append(node('p','','Finished · '+find(live(),'entries',record.reportId).text))
-  if (record?.entryId) {
-    const source = find(live(),'entries',record.entryId)
-    form.append(node('p','','From Diary · '+source.text))
-  }
-  submit(id?'Save':'Add',() => change(id?'record:edit':'record:add',{kind,id,text:input.value,tags:tags()},id?'Changes saved':'Added to '+names[kind]),id && (() => change('record:remove',{kind,id},linkedDone?'Reopened in Todo':'Removed')),linkedDone?'Reopen':'Remove')
+  const saved=result=>({kept:'Diary saved · Linked records unchanged',updated:'Diary + Todo updated',
+    scheduled:'Diary + Todo + Timeline updated'}[result] || 'Changes saved')
+  const save=()=>change(id?'record:edit':'record:add',{kind,id,text:input.value,tags:tags()},
+    id?saved:'Added to '+names[kind],result=>{
+      if (result==='scheduled') revealBlock(index.blocksFor(index.itemsFor(record)[0])[0])
+    })
+  const remove=()=>change('record:remove',{kind,id},linkedDone?'Reopened in Todo':'Removed')
+  submit(id?'Save':'Add',save,id && remove,linkedDone?'Reopen':'Remove')
   if (!id) input.focus()
 }
 $('#newTodo').onclick = () => edit('tasks')
@@ -627,11 +710,12 @@ function editBlock(record=null,taskId=null,hour=null,draft=null,taskTags) {
   const task=fromTask && find(live(),'tasks',taskId)
   const planned=task?.plannedDay
   const explicit=planned && task.plannedTime && stamp(planned,task.plannedTime)
-  const slot=(planned || task?.minutes) && !explicit && coordinator.dispatch('timeline:free-slot',live(),{date:planned,minutes:task.minutes||30,now:Date.now()})
+  const slot=(planned || task?.minutes) && !explicit && coordinator.dispatch('blocks:free-slot',live(),{date:planned,minutes:task.minutes||30,now:Date.now()})
   const start = record?.start ?? (explicit || slot?.start) ?? (planned ? stamp(planned,'09:00') : hour !== null
     ? stamp(date,pad(hour)+':00')
     : page === 0 && date!==day() ? stamp(date,'09:00') : Math.ceil(Date.now()/900000)*900000)
-  show(id?'Edit time block':'New time block')
+  show(record?.ghost?'Ghost block':id?'Edit time block':'New time block')
+  if (record?.ghost) form.append(node('p','slot','Suggested free time. Confirm it, change it or remove just the time.'))
   const title = field('Activity','text',record?.text ?? draft ?? '')
   if (record?.doneId) {
     title.readOnly=true
@@ -640,12 +724,13 @@ function editBlock(record=null,taskId=null,hour=null,draft=null,taskTags) {
   title.rows=2
   const tags=tagField(field,record)
   const link = field('Linked Todo','select')
-  link.append(new Option('No linked Todo',''))
+  link.append(new Option(id?'No linked Todo':'Create a new Todo',''))
   for (const t of live().tasks) {
     if (t.status==='Open' || record?.taskId===t.id) link.append(new Option(t.text,t.id))
   }
   link.value = taskId || record?.taskId || ''
-  link.disabled = fromTask || fromDiary || !!record?.doneId
+  link.disabled = fromTask || fromDiary || !!record?.doneId || !!record?.taskId
+  if (id && link.disabled) link.parentElement.hidden=true
   const initialTitle = title.value
   function syncTitle() {
     title.readOnly = !!record?.doneId || !!link.value && !fromTask
@@ -668,15 +753,26 @@ function editBlock(record=null,taskId=null,hour=null,draft=null,taskTags) {
   }
   last.oninput = first.oninput = overnight
   overnight()
-  submit(id?'Save':'Add block',() => {
+  if (id) blockSources(record)
+  if (explicit && task.minutes && !id) {
+    const later=coordinator.dispatch('blocks:free-slot',live(),{
+      date:planned,minutes:task.minutes,now:Math.max(explicit,Date.now())})
+    if (later && later.start>explicit) form.append(action('Use free time · '+sessionLabel(later),null,()=>{
+      when.value=planned
+      first.value=clock(later.start)
+      last.value=clock(later.end)
+      overnight()
+    },'ghost'))
+  }
+  submit(record?.ghost?'Confirm time':id?'Save':'Add block',() => {
     const range = interval(when.value,first.value,last.value)
-    change('timeline:save',{fromTask,fromDiary,taskId,taskTags,tags:tags(),text:title.value,diaryText:draft,
-      block:{id,taskId:link.value,text:title.value,...range}},id?'Block updated':'Block added',() => {
+    change('blocks:save',{fromTask,fromDiary,taskId,taskTags,tags:tags(),text:title.value,diaryText:draft,
+      block:{id,taskId:link.value,text:title.value,...range}},record?.ghost?'Time confirmed':id?'Block updated':link.value?'Block added':'Todo + block added',() => {
       if (fromDiary) { clearWriting(); writing.blur() }
       go(0)
       setDate(when.value,first.value)
     })
-  },id && (() => change('record:remove',{kind:'blocks',id},'Block removed')))
+  },id && (() => change('record:remove',{kind:'blocks',id},record.taskId?'Block removed · Todo kept':'Block removed')),record?.ghost?'Remove time':'Remove')
   if (!title.value) title.focus()
 }
 function list(kind, records) {
@@ -704,10 +800,10 @@ function list(kind, records) {
     item.replaceChildren(node('span','',r.text))
     const meta = node('span','meta')
     if (!tasks) meta.textContent = dones && r.plannedDay ? 'Logged '+relative(day(r.created))+' '+clock(r.created) : clock(r.created)
+    const linked=tasks || dones ? [r] : index.itemsFor(r)
+    const blocks=linked.flatMap(index.blocksFor)
+    const b=blocks.find(b=>(b.session || b).end>Date.now()) || blocks.at(-1)
     if (tasks || dones) {
-      const blocks = live().blocks.filter(b => b.taskId && b.taskId===(tasks?r.id:r.taskId) || dones && b.doneId===r.id)
-      blocks.sort((a,b)=>a.start-b.start)
-      const b = blocks.find(b => b.end>Date.now()) || blocks.at(-1)
       if (dones && blocks.some(b=>b.session?.confirmed)) {
         for (const {session:s} of blocks.filter(b=>b.session?.confirmed)) {
           const ms=segments(s).reduce((sum,p)=>sum+(p.rest?0:p.end-p.start),0)
@@ -715,20 +811,22 @@ function list(kind, records) {
         }
       } else if (b) {
         if (dones) meta.append(' · ')
-        meta.append(relative(day(b.start))+' '+clock(b.start)+'–'+clock(b.end))
+        meta.append(blockLabel(b))
         if (blocks.length>1) meta.append(' +'+(blocks.length-1))
       } else {
         const parts=[tasks && r.plannedDay && relative(r.plannedDay),r.plannedTime,r.minutes && durationText(r.minutes)].filter(Boolean)
         if (parts.length) meta.append((dones?' · ':'')+parts.join(' · '))
       }
     } else {
-      const dest = [...new Set(links(live(),r.id).map(x=>x.status==='Open'?'Todo':'Done'))].join(' · ')
+      const dest = [...new Set(linked.map(x=>x.status==='Open'?'Todo':'Done'))].join(' · ')
       if (dest) meta.append(' · '+dest)
+      if (b) meta.append(' · '+blockLabel(b)+(blocks.length>1?' +'+(blocks.length-1):''))
     }
     if (r.tags?.length) meta.append((meta.textContent?' · ':'')+r.tags.map(tag=>'#'+tag).join(' '))
     if (meta.textContent) item.append(meta)
     row.append(item)
-    if (tasks) row.append(action('Schedule '+r.text,'calendar',() => editBlock(null,r.id,null,r.text)))
+    if (b) row.append(action('Show '+b.text+' on Timeline','calendar',()=>jumpBlock(b),'jump'))
+    else if (tasks) row.append(action('Schedule '+r.text,'calendar',() => editBlock(null,r.id,null,r.text)))
     frag.append(row)
   }
   el.replaceChildren(frag)
@@ -761,16 +859,15 @@ function timeline() {
   const zero = new Date(date+'T00:00').getTime()
   const tomorrow = new Date(shift(date,1)+'T00:00').getTime()
   const now=Date.now()
-  const ordered=[...live().blocks].sort((a,b)=>(a.session||a).start-(b.session||b).start)
-  for (const b of ordered) {
+  for (const b of index.ordered) {
     const span=b.session || b
     if (span.start>=tomorrow || span.end<=zero) continue
     const first = span.start < zero ? '00:00' : clock(span.start)
     const last = span.end >= tomorrow ? '24:00' : clock(span.end)
-    const done = b.doneId || b.taskId && find(live(),'tasks',b.taskId).status==='Completed'
+    const done = b.doneId || b.taskId && index.itemFor(b)?.status!=='Open'
     const label = first+'–'+last
     const s=b.session
-    let state=done?'✓ ':''
+    let state=done?'✓ ':b.ghost?'Ghost · ':''
     if (s) {
       if (s.confirmed) state='✓ '
       else if (now>=s.end) state='Review · '
@@ -778,7 +875,13 @@ function timeline() {
     }
     const text=state+b.text+(s?.location?' · '+s.location:'')
     const btn = action((s?'':'Edit ')+text+' '+label,null,() => s?sessionSheet(b):editBlock(b),'block'+(done?' finished':''))
-    btn.replaceChildren(node('span','',text),node('small','',label))
+    btn.id='block-'+b.id
+    if (b.ghost) btn.classList.add('suggestion')
+    const roomy=heightAt(last)-heightAt(first)>=80
+    if (roomy) btn.classList.add('roomy')
+    const title=roomy && b.ghost ? b.text : text
+    const detail=roomy && b.ghost ? 'Ghost · '+label : label
+    btn.replaceChildren(node('span','',title),node('small','',detail))
     if (s) {
       btn.classList.add('recording')
       paintSession(btn,s,Math.max(zero,s.start),Math.min(tomorrow,s.end),now,true)
@@ -808,6 +911,7 @@ $('#next').onclick = () => setDate(shift(date,1))
 $('#now').onclick = () => setDate(day(),clock(Date.now()))
 function render() {
   const book = live()
+  index=coordinator.dispatch('blocks:connections',book)
   $('#history').hidden = !book.entries.length
   list('entries',book.entries)
   list('tasks',book.tasks.filter(t => t.status==='Open'))
@@ -851,7 +955,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.3 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.4 · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return

@@ -42,10 +42,10 @@ test('Destination, typo repair, part of speech, number and calendar boundary',()
   assert.equal(p.start,null)
   assert.ok(p.evidence.includes('ther e → there'))
 })
-test('No action or block until accepting a proposed slot, then no duplicates',()=>{
+test('Preview is read-only for an automatic ghost and a clause cannot be applied twice',()=>{
   const book=empty()
   const {entry,drafts:[d],automatic}=save(book,sample)
-  assert.equal(automatic,false)
+  assert.equal(automatic,true)
   assert.equal(book.tasks.length+book.blocks.length,0)
   assert.deepEqual([d.proposed,d.start,d.end],[true,'09:00','12:00'])
   const task=applyDraft(book,entry.id,d)
@@ -65,7 +65,7 @@ test('Proposed windows consider occupied blocks, adjacent slots, the present and
   assert.deepEqual([draft.start,draft.end],['12:15','15:15'])
   schedule(book,{text:'Class',...interval(tomorrow,'12:07','21:00')})
   const blocked=parse(sample,book)
-  assert.equal(blocked.automatic,false)
+  assert.equal(blocked.automatic,true)
   assert.equal(blocked.drafts[0].bookTime,false)
   const e=write(book,'entries',sample)
   const task=applyDraft(book,e.id,blocked.drafts[0])
@@ -116,7 +116,7 @@ test('Tentative plans, invalid dates, ambiguous hours and unknown verbs demand r
     'I need to run at 5.', 'I will go to the gym at 22:90.', 'I will call tomorrow from 9 to 11.',
     'I will call on 2027-02-30 at noon for an hour.', 'I will run tomorrow for 0 hours.',
     'I will work tomorrow by 3 pm.', 'I will study from 23:30 to 01:00 tomorrow.',
-    'I will study tomorrow at 10 pm.', 'I need to work there for four hours tomorrow.']) {
+    'I need to work there for four hours tomorrow.']) {
     const result=parse(s)
     assert.equal(result.automatic,false,s)
     assert.ok(result.drafts[0]?.warnings.length,s)
@@ -126,7 +126,7 @@ test('Overlaps never auto-book, and an edited interval is rechecked',()=>{
   const b=empty()
   schedule(b,{...interval(tomorrow,'14:00','15:00'),text:'Busy'})
   const {entry,drafts:[d],automatic}=save(b,'I will read tomorrow from 14:30 to 16:00.')
-  assert.equal(automatic,false)
+  assert.equal(automatic,true) // Automatic Todo, occupied interval stays unbooked.
   assert.equal(d.bookTime,false)
   assert.throws(()=>applyDraft(structuredClone(b),entry.id,{...d,bookTime:true}),/occupies/)
   applyDraft(b,entry.id,{...d,bookTime:true,start:'15:00'})
@@ -163,11 +163,11 @@ test('Standalone past events are linked to historical blocks and survive rename,
   assert.equal(b.blocks[0].doneId,null)
   validate(b)
 })
-test('Independent actions are reviewed per clause and linked once',()=>{
+test('Only independent clear intentions qualify for automatic capture, each clause links once',()=>{
   for (const s of ['I need to call Ada and buy milk tomorrow.', 'I need to call Ada. I will buy milk.', 'I must call Ada and I need to buy milk.']) {
     const b=empty()
     const {entry,drafts,automatic}=save(b,s)
-    assert.equal(automatic,false)
+    assert.equal(automatic,!s.includes('and buy'))
     assert.deepEqual(drafts.map(x=>x.text),['Call Ada','Buy milk'])
     for (const d of drafts) applyDraft(b,entry.id,d)
     assert.equal(links(b,entry.id).length,2)
@@ -185,12 +185,12 @@ test('Large notes bypass interpretation and malformed optional metadata fails va
   assert.throws(()=>validate(b))
 })
 
-test('Undated durations preview the next gap and only acquire a day on acceptance',()=>{
+test('Undated durations qualify for ghosts and manual approval can still omit the block',()=>{
   for (const bookTime of [true,false]) {
     const book=empty()
     schedule(book,{text:'Busy',...interval(day(now),'14:00','21:00')})
     const {entry,automatic,drafts:[d]}=save(book,'I need to read for 30 minutes.')
-    assert.deepEqual([automatic,d.date,d.suggestedDay,d.start,d.end],[false,null,tomorrow,'09:00','09:30'])
+    assert.deepEqual([automatic,d.date,d.suggestedDay,d.start,d.end],[true,null,tomorrow,'09:00','09:30'])
     assert.equal(book.blocks.length,1)
     const task=applyDraft(book,entry.id,{...d,bookTime})
     assert.equal(task.plannedDay,bookTime?tomorrow:null)
@@ -258,7 +258,7 @@ test('A conflict offers a later gap on the same day without moving the original 
   schedule(book,{text:'Busy',...interval(tomorrow,'13:00','14:07')})
   const text='I will read tomorrow from 13:30 to 14:00.'
   const {entry,automatic,drafts:[d]}=save(book,text)
-  assert.deepEqual([automatic,d.bookTime,d.start,d.end],[false,false,'13:30','14:00'])
+  assert.deepEqual([automatic,d.bookTime,d.start,d.end],[true,false,'13:30','14:00'])
   assert.deepEqual(d.alternative,{start:'14:15',end:'14:45'})
   assert.equal(book.blocks.length,1)
   const task=applyDraft(book,entry.id,{...d,...d.alternative,bookTime:true})

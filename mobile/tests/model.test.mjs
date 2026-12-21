@@ -36,7 +36,7 @@ test('Standalone records can exist and be removed independently', () => {
   assert.equal(book.dones.length,0)
   validate(book)
 })
-test('Removing source records detaches links, preserving work', () => {
+test('Removing source records detaches links, preserving elapsed work', () => {
   const b = empty()
   const entry = write(b,'entries','Read')
   const task = write(b,'tasks',entry.text,entry.id)
@@ -44,7 +44,7 @@ test('Removing source records detaches links, preserving work', () => {
   const block = schedule(b,{taskId:task.id,...night})
   remove(b,'entries',entry.id)
   assert.equal(task.entryId,null)
-  remove(b,'tasks',task.id)
+  remove(b,'tasks',task.id,night.end)
   assert.equal(block.taskId,null)
   assert.equal(block.text,'Read')
   validate(b)

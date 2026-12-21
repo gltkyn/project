@@ -10,7 +10,7 @@ The app is a collection of functions and protocols. A utility is a sequence of f
 | List directory | `docs/lists.mjs` | Stored lists, shared fields, links and insertion rules. |
 | Tags | `docs/tags.mjs` | Validate tags and derive a reverse index from current records. |
 | Record descriptions | `docs/record-types.mjs` | Record-specific defaults and whether text is preserved verbatim or linked to a diary entry. |
-| Domain functions | `docs/model.mjs`, `docs/actions.mjs`, `docs/librarian.mjs`, interpreter modules | Relationship checks, time intervals, language interpretation, scheduling, session state and validation. |
+| Domain functions | `docs/model.mjs`, `docs/blocks.mjs`, `docs/actions.mjs`, `docs/librarian.mjs`, interpreter modules | Relationship checks, time intervals, language interpretation, scheduling, session state and validation. |
 | Protocols | `docs/protocols.mjs` | Named ordered sequences, argument bindings, optional conditions, nested sequences and event routes. |
 | Coordination | `docs/protocol-engine.mjs`, `docs/coordinator.mjs` | Register operations with their input counts, validate protocols and connect their functions once. Dispatch later using those established connections. |
 | Persistence | `docs/storage.mjs` | Read and write the existing Library in one IndexedDB transaction per mutation. Validate the entire book and reject conflicting revisions. |
@@ -34,9 +34,16 @@ The existing `write()` compatibility interface runs the same insertion protocol.
 
 ## Diary input
 
-Submitting a line fires `diary:submit`. The route selects `diary.capture`, which reads the clock, recognises session cues, analyses the text, inserts the verbatim diary record and conditionally runs either session observation or `draft.apply`. The latter is another protocol with four steps, checking the source, creating or completing a record, applying metadata and optionally scheduling a block. The same draft protocol is reused when the user accepts an interpretation later.
+Rules in the interpreter and time parser extract actions and time facts. The `diary.capture` protocol reads the clock, handles session cues, saves the verbatim entry and selects automatic actions. `draft.capture` runs the shared `draft.apply` workflow for each clear clause. Stated intervals go first so suggestions can fit around them. Review uses the same draft workflow. The complete event commits in one revision-checked transaction. Undo restores the previous snapshot and retains the new Diary entry.
 
-The UI receives the outcome and displays the short-lived notice. An explicit unambiguous Todo is saved immediately with its diary source. Ambiguous interpretations continue to request review. Undo is a separate event that restores the previous state while retaining the original diary entry.
+## Blocks and Timeline
+
+- The Todo bullet owns its identity, title, status and link to the source entry and clause. A separate duration entry can supply missing timing to the same bullet through `durationEntryId`.
+- A block adds an interval to the Todo through `taskId`. The stored title mirrors the bullet for compatibility with existing backups. Validation checks this relationship. A block can also hold an observed session. Historical Done intervals and older standalone blocks remain readable.
+- `blocks.mjs` searches for time, places blocks and resolves links in both directions. `ghost: true` marks a movable suggestion for one open Todo. The date constraint stays on that Todo. Accepting the suggestion, saving a manual time or starting work fixes the interval. Conflicting firm times leave the new Todo unscheduled.
+- `blocks:save` uses the shared insertion workflow for a new Todo when no existing bullet was selected. The explicit Diary time option inserts the entry and the Todo before placing the block. The former Timeline event names remain aliases.
+- `blocks:connections` builds an in-memory index for the current snapshot. Timeline renders the ordered blocks and sessions for a local day. Diary, Todo and Done use the same index for navigation. View changes cannot create records or move suggestions.
+- `diaryManaged` lets a clear source edit update one untouched plan in place. A manual rename or time decision, separate duration source, session or completion ends this behavior. Tags stay independent. Older backups without these optional fields load unchanged.
 
 ## Event routes
 
@@ -50,6 +57,6 @@ The current list format is unchanged. Deploying the new files doesn't require co
 
 ## Boundaries of this phase
 
-This establishes reusable functions and protocol-driven coordination for the working mobile utilities. It does not yet implement a general life simulation, regularity learning, automatically compressible ghost blocks, a durable event queue or encrypted storage. The UI is still assembled with its existing JavaScript presentation functions. Some domain operations intentionally retain internal logic for maintaining invariants. These are candidates for further decomposition where it creates useful reusable operations.
+This establishes reusable functions and protocol-driven coordination for the working mobile utilities. It does not yet implement a general life simulation, regularity learning, automatic splitting or compression of ghost blocks, a durable event queue or encrypted storage. The UI is still assembled with its existing JavaScript presentation functions. Some domain operations intentionally retain internal logic for maintaining invariants. These are candidates for further decomposition where it creates useful reusable operations.
 
 Run `node --test mobile/tests/*.mjs`. The protocol tests exercise the same dispatcher used by the UI, including new routes built only from configuration, ordered and conditional calls, automatic Diary-to-Todo conversion, review, scheduling, session completion and undo.

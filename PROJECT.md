@@ -2,7 +2,9 @@
 
 ## Mobile implementation
 
-The [mobile directory](mobile/CATALOGUE.md) maps Diary, Todo, Done and Timeline to their stored lists, named functions and event routes. [Protocols](docs/protocols.mjs) connect the operations. Each record can carry independent tags. The Librarian builds the tag list from live records. Tag-based automatic routing remains open.
+The [mobile directory](mobile/CATALOGUE.md) maps Diary, Todo, Done and Blocks to their stored lists, named functions and event routes. [Protocols](docs/protocols.mjs) connect the operations. Each record can carry independent tags. The Librarian builds the tag list from live records. Tag-based automatic routing remains open.
+
+**Mobile flow** · Diary → Todo → Block → Timeline. Each clear commitment creates a Todo bullet linked to its entry and clause. A block gives that bullet a start and end. The Timeline is a view of the blocks. A stated interval gets a plan. A duration can yield a movable ghost in a free interval. Without enough time information or room, the Todo remains visible. The Diary and Todo both link to the displayed time, and the block leads back to the original words.
 
 The complete map of the system. This is the commander's room: use it to see the whole project, its organs, responsibilities, data paths and relationships. The detailed branches below preserve the full specification, examples, requirements, implementation notes, postponed ideas and unresolved decisions.
 
@@ -43,15 +45,9 @@ SUBMIT("terminal", event, input)
 
 **Connects to:** LIBRARIAN (brain) — submits commands.
 
-### Mobile app (iOS) (idea)
+### Mobile app (iOS web app, partial)
 
-**Functions:** fast adder.
-
-```text
-later. same Librarian path.
-```
-
-**Connects to:** LIBRARIAN (brain) — submits input. The final mobile interface and authentication/session design remain open.
+The offline [Daybook app](mobile/README.md) has its own local Librarian and IndexedDB book. Its [protocols](docs/protocols.mjs) coordinate the four views. See the [mobile architecture](mobile/ARCHITECTURE.md) for the implemented boundaries. The Linux prototype and wider design follow below.
 
 ### LIBRARIAN (brain) (partial) <mark>🟢 CODED CORE</mark>
 

@@ -39,7 +39,7 @@ function add(book, kind, text, fields = {}) {
 // A manually linked entry owns the whole text. Interpreted actions own a clause.
 export function links(book,id) {
   return [
-    ...book.tasks.filter(t=>t.entryId===id),
+    ...book.tasks.filter(t=>t.entryId===id || t.durationEntryId===id),
     ...book.dones.filter(d=>d.reportId===id || (!d.taskId && d.entryId===id))
   ]
 }
@@ -54,7 +54,7 @@ function describeWrite(book, kind, text, entryId, part) {
   }
   if (!Object.hasOwn(recordTypes,kind)) throw Error('Unknown entry type.')
   const type=recordTypes[kind]
-  const fields=type.linked ? {entryId,part,...type.defaults} : {...type.defaults}
+  const fields=type.linked ? {entryId:entryId ?? null,part,...type.defaults} : {...type.defaults}
   return {list:shelf(book,kind),text:type.verbatim ? text : text.trim(),fields}
 }
 export const recordOperations = {
@@ -72,6 +72,8 @@ export function complete(book, id) {
   const task = find(book,'tasks',id)
   if (task.status !== 'Open') throw Error('Already completed.')
   task.status = 'Completed'
+  delete task.diaryManaged
+  book.blocks=book.blocks.filter(b=>b.taskId!==id || !b.ghost)
   return add(book,'dones',task.text,{ taskId:id, entryId:task.entryId })
 }
 export function reopen(book, id) {
@@ -83,6 +85,7 @@ export function reopen(book, id) {
 export function rename(book, kind, id, text) {
   if (!text.trim()) throw Error('Please write something first.')
   const record = find(book,kind,id)
+  if (kind==='tasks' && text.trim()!==record.text) delete record.diaryManaged
   record.text = kind === 'entries' ? text : text.trim()
   if (kind==='dones') for (const block of book.blocks) {
     if (block.doneId===id) block.text=record.text
@@ -93,15 +96,26 @@ export function rename(book, kind, id, text) {
     for (const x of [...book.blocks,...book.dones]) if (x.taskId === taskId) x.text = record.text
   }
 }
-export function remove(book,kind,id) {
+export function remove(book,kind,id,now=Date.now()) {
   const item = find(book,kind,id)
   if (kind === 'dones' && item.taskId) return reopen(book,id)
   if (kind === 'tasks') {
     if (item.status !== 'Open') throw Error('Reopen this Todo first.')
-    for (const b of book.blocks) if (b.taskId === id) b.taskId = null
+    // Preserve existing history and sessions, release future plans.
+    book.blocks=book.blocks.filter(b=>b.taskId!==id || b.session || (!b.ghost && b.end<=now))
+    for (const b of book.blocks) if (b.taskId===id) b.taskId=null
+  }
+  if (kind==='blocks' && item.taskId) {
+    const task=find(book,'tasks',item.taskId)
+    delete task.diaryManaged
+    if (!item.session && task.status==='Open') task.plannedTime=null
   }
   if (kind === 'dones') for (const b of book.blocks) if (b.doneId===id) b.doneId=null
   if (kind === 'entries') {
+    for (const t of book.tasks) {
+      if (t.entryId===id) delete t.diaryManaged
+      if (t.durationEntryId===id) delete t.durationEntryId
+    }
     for (const d of book.dones) if (d.reportId===id) d.reportId=null
     for (const x of [...book.tasks,...book.dones]) if (x.entryId === id) x.entryId = null
   }
@@ -160,8 +174,20 @@ export function validate(book) {
     check(task && !completed.has(task.id) && d.text === task.text && d.entryId === task.entryId)
     completed.add(task.id)
   }
-  for (const task of book.tasks) check(task.status === (completed.has(task.id) ? 'Completed' : 'Open'))
+  for (const task of book.tasks) {
+    check(task.status === (completed.has(task.id) ? 'Completed' : 'Open'))
+    if (task.durationEntryId!==undefined)
+      check(entries.has(task.durationEntryId) && task.entryId!==task.durationEntryId && task.minutes && !task.diaryManaged)
+    if (task.diaryManaged!==undefined) check(task.diaryManaged===true && task.entryId && task.status==='Open')
+  }
+  const suggestions=new Set()
   for (const b of book.blocks) {
+    if (b.ghost!==undefined) {
+      const task=tasks.get(b.taskId)
+      check(b.ghost===true && task?.status==='Open' && !b.session && !b.doneId &&
+        task.minutes*60000===b.end-b.start && !suggestions.has(b.taskId))
+      suggestions.add(b.taskId)
+    }
     if (b.session!==undefined) {
       check(validSession(b.session))
       if (!b.session.confirmed) check(!b.doneId && b.session.start<b.end && b.session.end<=b.end)

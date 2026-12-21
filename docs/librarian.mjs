@@ -36,6 +36,9 @@ export function observe(book,entry) {
     if (candidates.length!==1) return
     const block=candidates[0]
     if (book.blocks.some(b=>b!==block && occupied(b).start<block.end && occupied(b).end>at)) return
+    // Starting work accepts this interval. A running session cannot wander.
+    delete block.ghost
+    if (block.taskId) delete find(book,'tasks',block.taskId).diaryManaged
     block.session={start:at,end:block.end,breaks:[],location:'',confirmed:false}
     return block
   }

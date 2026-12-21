@@ -1,5 +1,34 @@
 ## Whole-system pseudocode
 
+### Mobile Diary to Timeline
+
+```text
+diary:submit(text)
+    save the verbatim entry and process it in one transaction
+    for a session cue, update the matching session and stop
+    interpret language using the entry time
+    a duration-only follow-up can fill one untouched Todo from the preceding entry today
+    link both entries to that bullet and use its existing date and start
+    keep uncertain actions for review
+    for each clear commitment, insert a Todo linked to (entry, part)
+        keep the date, duration, place and any unbooked start
+        explicit free interval → planned block linked by taskId
+        duration alone → ghost in the first fitting gap if available
+        otherwise → keep the Todo without inventing a block
+    show the result above the Diary input with Undo
+
+blocks.save
+    use the selected Todo or create one for a new activity
+    protect occupied plans and recorded sessions
+    move displaced ghosts to free time within their original constraints
+    retain a Todo without a block when no such time exists
+
+render
+    resolve entry → action → blocks and the reverse links by ID
+    show the blocks for the selected local day on Timeline
+    never run scheduling while rendering
+```
+
 ### Mobile list and tag operations
 
 ```text

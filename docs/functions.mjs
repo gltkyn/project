@@ -3,7 +3,8 @@ import * as primitives from './primitives.mjs'
 import * as model from './model.mjs'
 import * as session from './librarian.mjs'
 import {recordTypes} from './record-types.mjs'
-import {prepare,suggestSlot,draftOperations} from './actions.mjs'
+import {connections,needsTodo,saveBlock,suggestSlot} from './blocks.mjs'
+import {prepare,draftOperations,automaticDrafts,captureDrafts,revise} from './actions.mjs'
 import {shelf} from './lists.mjs'
 import {setTags,listTags} from './tags.mjs'
 const op=(arity,run)=>({arity,run})
@@ -34,7 +35,7 @@ export function functions(now=primitives.now) {
     'record.update':op(2,primitives.update),
     'record.timestamp':op(2,(record,created)=>primitives.update(record,{created})),
     'record.rename':op(4,model.rename),
-    'record.remove':op(3,model.remove),
+    'record.remove':op(4,model.remove),
     'record.isLinkedType':op(1,kind=>{
       if (kind==='literal') return false
       if (!Object.hasOwn(recordTypes,kind) || !recordTypes[kind].linked) throw Error('Unknown linked entry type.')
@@ -42,13 +43,19 @@ export function functions(now=primitives.now) {
     }),
     'diary.analyze':op(3,analyze),
     'diary.prepare':op(5,prepare),
-    'diary.automatic':op(1,analysis=>analysis?.automatic ? analysis.drafts[0] : undefined),
-    'diary.result':op(6,(entry,cue,analysis,automatic,observed,item)=>({entry,event:cue,analysis,auto:automatic,observed,item})),
+    'diary.automatic':op(2,automaticDrafts),
+    'diary.revise':op(5,revise),
+    'draft.capture':op(3,captureDrafts),
+    'diary.result':op(6,(entry,cue,analysis,drafts,observed,items)=>({
+      entry,event:cue,analysis,auto:drafts?.[0],observed,item:items?.[0],items
+    })),
     ...draftOperations,
     'todo.complete':op(2,model.complete),
     'todo.reopen':op(2,model.reopen),
-    'timeline.schedule':op(2,model.schedule),
-    'timeline.freeSlot':op(4,suggestSlot),
+    'blocks.connections':op(1,connections),
+    'blocks.needsTodo':op(1,needsTodo),
+    'blocks.save':op(4,saveBlock),
+    'blocks.freeSlot':op(4,suggestSlot),
     'session.cue':op(1,session.cue),
     'session.observe':op(2,session.observe),
     'session.review':op(4,session.reviewSession),

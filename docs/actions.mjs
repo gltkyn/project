@@ -1,33 +1,33 @@
-import {links,shift,day,clock,stamp,interval,write,linked,schedule,complete,find,occupied} from './model.mjs'
+import {freeSlot,suggestSlot,conflicts,placeBlock} from './blocks.mjs'
+export {freeSlot,suggestSlot} from './blocks.mjs'
+import {links,day,clock,stamp,interval,write,linked,complete,find,rename} from './model.mjs'
+import {del} from './primitives.mjs'
+import {followUpMinutes} from './when.mjs'
 import {interpret} from './interpreter.mjs'
 import {compileProtocols} from './protocol-engine.mjs'
 import {draftWorkflow} from './protocols.mjs'
 
 const key = text => text.trim().toLowerCase().replace(/[.!]+$/,'').replace(/\s+/g,' ')
-const overlaps = (book,{start,end}) => book.blocks.some(b=>occupied(b).start<end && occupied(b).end>start)
-
-// Suggest only within daytime and never before now. This is a preview, not a booking.
-export function freeSlot(book,date,minutes,now) {
-  if (!date || !minutes || date<day(now)) return null
-  const size=minutes*60000, quarter=15*60000
-  let start=Math.max(stamp(date,'09:00'),Math.ceil(now/quarter)*quarter)
-  const limit=stamp(date,'21:00')
-  for (const block of book.blocks.map(occupied).sort((a,b)=>a.start-b.start)) {
-    if (block.end<=start) continue
-    if (block.start>=start+size) break
-    start=Math.ceil(block.end/quarter)*quarter
+// Resolve "it" only for a single, untouched Todo in the previous entry.
+// The second Diary entry supplies time to the existing bullet.
+function durationAction(book,previous,raw,created,entryId) {
+  const minutes=followUpMinutes(raw,created)
+  if (!minutes || !previous || previous.created>created || day(previous.created)!==day(created)) return
+  const items=links(book,previous.id), task=items[0]
+  if (items.length!==1 || task.status!=='Open') return
+  const used=entryId && task.durationEntryId===entryId
+  if (!used && (!task.diaryManaged || task.minutes || task.durationEntryId ||
+      book.blocks.some(b=>b.taskId===task.id))) return
+  const {plannedDay:date,plannedTime:start,location,text}=task
+  if (date && date<day(created)) return
+  let end=null
+  if (start) {
+    const begin=stamp(date,start), stop=begin+minutes*60000
+    if (begin<created || day(stop)!==date) return
+    end=clock(stop)
   }
-  return start+size<=limit ? {start,end:start+size} : null
-}
-// An explicit day is a constraint. Otherwise try today and six more local days.
-export function suggestSlot(book,date,minutes,now) {
-  if (date) return freeSlot(book,date,minutes,now)
-  const today=day(now)
-  for (let i=0;i<7;i++) {
-    const slot=freeSlot(book,shift(today,i),minutes,now)
-    if (slot) return slot
-  }
-  return null
+  return {raw,kind:'tasks',durationFor:task.id,text,location,date,start,end,minutes,warnings:[],
+    evidence:['Previous diary Todo → '+text,raw+' → '+minutes+' min']}
 }
 
 export function prepare(book,raw,created,entryId=null,now=created) {
@@ -35,6 +35,13 @@ export function prepare(book,raw,created,entryId=null,now=created) {
   // Use only the preceding diary entry, including when reopening an old note.
   const index=entryId ? book.entries.findIndex(e=>e.id===entryId) : -1
   const previous=book.entries[index+1]
+  if (!proposals.length && (!entryId || index>=0)) {
+    const duration=durationAction(book,previous,raw,created,entryId)
+    if (duration) {
+      proposals.push(duration)
+      notes.length=0
+    }
+  }
   if ((!entryId || index>=0) && previous && previous.created<=created &&
       day(previous.created)===day(created) && proposals.length===1 &&
       /^i(?: have|'ve)?(?: just)? (?:finished|completed) (?:it|that)[.!]*$/i.test(raw.trim().replaceAll('’',"'"))) {
@@ -47,11 +54,15 @@ export function prepare(book,raw,created,entryId=null,now=created) {
     }
   }
   const drafts=proposals.map((p,part)=>{
-    const matches=book.tasks.filter(t=>t.status==='Open' && key(t.text)===key(p.text))
+    const matches=book.tasks.filter(t=>t.id!==p.durationFor && t.status==='Open' && key(t.text)===key(p.text))
     const match=matches.length===1 && p.kind==='dones' ? matches[0] : null
     const warnings=[...p.warnings]
     const used=!!entryId && linked(book,entryId,part)
-    const conflict=p.date && p.start && p.end && overlaps(book,interval(p.date,p.start,p.end))
+    // Intent and availability are independent. A busy day does not make
+    // an otherwise unambiguous Todo uncertain.
+    const clear=!p.warnings.length && !matches.length && !used
+    const conflict=!!(p.date && p.start && p.end && conflicts(book,interval(p.date,p.start,p.end)))
+    if (p.kind==='tasks' && p.start && !p.end) warnings.push('Choose an end time to add a block.')
     let alternative=null
     if (conflict) {
       warnings.push('The original time is occupied. Choose another interval or leave Timeline off.')
@@ -68,13 +79,19 @@ export function prepare(book,raw,created,entryId=null,now=created) {
     }
     const start=suggested?clock(suggested.start):p.start
     const end=suggested?clock(suggested.end):p.end
-    return {...p,warnings,part,used,start,end,alternative,suggestedDay:suggested?day(suggested.start):null,proposed:!!suggested,matchId:match?.id||null,
+    return {...p,warnings,clear,conflict,part,used,start,end,alternative,suggestedDay:suggested?day(suggested.start):null,proposed:!!suggested,matchId:match?.id||null,
       bookTime:!!(start && end && !conflict)}
   })
   const only=drafts.length===1 && drafts[0]
-  const automatic=!!(only && !entryId && !only.warnings.length && !only.proposed && !only.matchId &&
-    (!only.minutes || only.bookTime) && !only.used)
-  return {tokens,drafts,notes,automatic}
+  const distinct=new Set(drafts.map(d=>key(d.text))).size===drafts.length
+  const tasks=distinct && drafts.length>0 && drafts.every(d=>d.kind==='tasks' && d.clear)
+  const done=only && only.kind==='dones' && only.clear && !only.warnings.length &&
+    (!only.minutes || only.bookTime)
+  return {tokens,drafts,notes,automatic:!!(!entryId && (tasks || done))}
+}
+
+export function automaticDrafts(analysis,now) {
+  if (analysis?.automatic) return analysis.drafts.map(d=>({...d,now,ghost:d.proposed}))
 }
 
 // Domain operations for the reusable diary-to-record protocol.
@@ -82,7 +99,15 @@ function checkDraft(book,entryId,draft) {
   find(book,'entries',entryId)
   if (linked(book,entryId,draft.part)) throw Error('Already linked to this action.')
 }
-function draftItem(book,entryId,{part,kind,text,matchId}) {
+function draftItem(book,entryId,{part,kind,text,matchId,durationFor}) {
+  if (durationFor) {
+    const task=find(book,'tasks',durationFor)
+    if (kind!=='tasks' || !task.diaryManaged || task.text!==text || task.minutes || task.durationEntryId)
+      throw Error('This Todo has changed. Reopen it to schedule.')
+    task.durationEntryId=entryId
+    delete task.diaryManaged
+    return task
+  }
   if (matchId && kind==='dones') {
     const task=find(book,'tasks',matchId)
     if (key(task.text)!==key(text)) throw Error('The matching Todo changed. Check its title.')
@@ -98,12 +123,12 @@ function draftDetails(item,draft) {
   const range=bookTime ? interval(date,start,end) : null
   const minutes=range ? (range.end-range.start)/60000 : draft.minutes
   if (minutes && minutes>=1440) throw Error('Choose an interval shorter than a day.')
-  Object.assign(item,{plannedDay:date||null,plannedTime:!bookTime && !draft.proposed && start || null,minutes,location})
+  Object.assign(item,{plannedDay:draft.ghost ? draft.date : date||null,plannedTime:!bookTime && !draft.proposed && start || null,minutes,location})
   return range
 }
-function draftSchedule(book,item,{kind},range) {
+function draftSchedule(book,item,{kind,ghost,now},range,id) {
   const taskId=kind==='tasks'?item.id:item.taskId
-  const block=schedule(book,{taskId,text:item.text,...range})
+  const block=placeBlock(book,{id,taskId,text:item.text,...range},now ?? Date.now(),ghost)
   if (!taskId) block.doneId=item.id
   return block
 }
@@ -117,4 +142,49 @@ export const draftOperations = {
 const draftEngine=compileProtocols({workflows:{'draft.apply':draftWorkflow},events:{}},draftOperations)
 export function applyDraft(book,entryId,draft) {
   return draftEngine.run('draft.apply',book,entryId,draft)
+}
+
+// Use the same draft workflow for each clause. Place stated intervals first.
+// Check again against earlier clauses, including any ghosts they displaced.
+export function captureDrafts(book,entryId,drafts) {
+  const items=[]
+  for (const draft of [...drafts].sort((a,b)=>Number(a.ghost)-Number(b.ghost))) {
+    if (draft.ghost) {
+      const span=suggestSlot(book,draft.date,draft.minutes,draft.now)
+      if (span) Object.assign(draft,{start:clock(span.start),end:clock(span.end),suggestedDay:day(span.start)})
+      else draft.bookTime=false
+    } else if (draft.bookTime && conflicts(book,interval(draft.date,draft.start,draft.end))) {
+      draft.bookTime=false
+      draft.conflict=true
+    }
+    const item=applyDraft(book,entryId,draft)
+    if (!draft.durationFor) item.created=draft.now
+    if (draft.kind==='tasks' && !draft.durationFor && drafts.length===1) item.diaryManaged=true
+    items[draft.part]=item
+  }
+  return items
+}
+
+// Only an untouched, single automatic plan can follow a wording change.
+// Never replay a session, overwrite a manual correction or guess a new match.
+export function revise(book,kind,id,text,now) {
+  if (kind!=='entries') return
+  const entry=find(book,'entries',id)
+  if (text===entry.text) return
+  const items=links(book,id)
+  if (!items.length) return
+  const task=items[0], blocks=book.blocks.filter(b=>b.taskId===task.id)
+  if (items.length!==1 || !task.diaryManaged || task.status!=='Open' ||
+      blocks.length>1 || blocks[0]?.session || blocks[0]?.end<=now) return 'kept'
+  const rest={...book,tasks:book.tasks.filter(t=>t!==task),blocks:book.blocks.filter(b=>b.taskId!==task.id)}
+  let analysis
+  try { analysis=prepare(rest,text,entry.created,null,now) } catch { return 'kept' }
+  if (!analysis.automatic || analysis.drafts.length!==1 || analysis.drafts[0].kind!=='tasks' || analysis.drafts[0].durationFor) return 'kept'
+  const [draft]=automaticDrafts(analysis,now)
+  rename(book,'tasks',task.id,draft.text)
+  task.diaryManaged=true
+  const range=draftDetails(task,draft)
+  if (range) draftSchedule(book,task,draft,range,blocks[0]?.id)
+  else if (blocks.length) del(book.blocks,'id',blocks[0].id)
+  return range ? 'scheduled' : 'updated'
 }
