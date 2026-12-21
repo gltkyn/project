@@ -30,8 +30,8 @@ body.inside #night {opacity:.21}
 .scroll {overflow-y:auto; overscroll-behavior-y:contain; scrollbar-width:none; min-height:0}
 .scroll::-webkit-scrollbar {display:none}
 #journal {height:100%}
-#greeting {position:relative; height:100%; display:grid; place-items:center; padding: var(--top) 0 var(--bottom)}
-.writeArea {width:min(628px, calc(100% - 40px)); position:relative; transform:translateY(-3vh)}
+#greeting {position:relative; height:100%; display:grid; place-items:end center; padding:var(--top) 0 calc(var(--bottom) + 6px)}
+.writeArea {width:min(628px, calc(100% - 40px)); position:relative}
 #compose {
   display:flex; width:100%; align-items:center; gap:5px;
   padding:10px 11px 10px 14px; min-height:74px;
@@ -49,7 +49,7 @@ body.inside #night {opacity:.21}
 #send {width:50px; min-width:50px; height:50px; background:linear-gradient(145deg,#d0c6ff,#ab98ff); box-shadow:0 2px 14px #ae9fff28,inset 0 1px 0 #ffffff47}
 #send svg {margin-right:2px; width:23px; height:23px}
 nav {display:flex; align-items:center; justify-content:center; z-index:2}
-#homeNav {position:absolute; left:50%; transform:translateX(-50%); top:calc(100% + 11px)}
+#homeNav {margin-top:11px}
 #footNav {position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--bottom) + 6px)}
 nav button {width:26px; min-width:26px; position:relative}
 nav i {display:block; width:7px; height:7px; border-radius:100px; background:#535268;transition:width .19s,background .19s}
@@ -124,8 +124,7 @@ hr {width:100%; border:0; border-top:1px solid var(--line); margin:8px 0}
  button.primary:hover {color:#111020;filter:brightness(1.07)}
  nav button:hover {background:none}
  nav button:hover i {background:#ebe5ff}
- nav button:hover::after {content:attr(aria-label); position:absolute; top:38px; color:#c7bfdc;font-size:.875rem}
- #footNav button:hover::after {top:-13px}
+ nav button:hover::after {content:attr(aria-label); position:absolute; top:-13px; color:#c7bfdc;font-size:.875rem}
  .hour:hover::after {background:#bcb1ff0a}
 }
 @media(max-width:600px) {
@@ -136,7 +135,7 @@ hr {width:100%; border:0; border-top:1px solid var(--line); margin:8px 0}
  #writing {font-size:1.0625rem}
  .frame {padding-left:19px;padding-right:19px}
  nav button {width:32px}
- #homeNav {top:calc(100% + 6px)}
+ #homeNav {margin-top:6px}
 }
 @media(prefers-reduced-motion:reduce) { * {transition:none!important} }
 dialog {max-height:calc(var(--view,100dvh) - 28px)}
