@@ -40,12 +40,13 @@ test('Library example links verbatim words, one bullet and one four-hour suggest
   assert.deepEqual(validate(JSON.parse(JSON.stringify(book))),book)
 })
 
-test('A day or start without a duration stays on the Todo until time is added',()=>{
+test('A stated start stays open while a day alone gets a tentative time',()=>{
   const {book,say,fire}=setup()
   const {item}=say('I will study tomorrow at 10 pm.')
   assert.deepEqual([item.plannedDay,item.plannedTime,item.minutes],[tomorrow,'22:00',null])
   assert.equal(say('I must call Ada tomorrow.').item.plannedDay,tomorrow)
-  assert.equal(book.blocks.length,0)
+  assert.equal(book.blocks.length,1)
+  assert.deepEqual([book.blocks[0].ghost,book.blocks[0].taskId,day(book.blocks[0].start)],[true,book.tasks[0].id,tomorrow])
   const block=fire('blocks:save',{block:{taskId:item.id,...interval(tomorrow,'22:00','23:00')}})
   assert.deepEqual([block.taskId,item.minutes],[item.id,60])
   assert.equal(book.tasks.length,2)
@@ -129,8 +130,9 @@ test('Changing one automatic Diary plan updates IDs in place, removes obsolete t
   assert.equal(book.tasks[0],item)
   assert.equal(book.blocks[0],block)
   assert.deepEqual([block.ghost,block.text,clock(block.start),item.minutes,item.tags],[undefined,'Read','17:00',60,['study']])
-  assert.equal(change('entries',entry,'I need to buy milk.'),'updated')
-  assert.equal(book.blocks.length,0)
+  assert.equal(change('entries',entry,'I need to buy milk.'),'scheduled')
+  assert.equal(book.blocks[0],block)
+  assert.deepEqual([block.ghost,day(block.start),item.minutes],[true,tomorrow,null])
   assert.equal(item.text,'Buy milk')
   change('entries',entry,'I need to buy milk tomorrow for 15 minutes.')
   assert.equal(book.blocks.length,1)
@@ -231,7 +233,7 @@ test('A duration in the next Diary entry gives the original bullet time and keep
   fire('library:restore',{data:before,preserveEntry:update.entry})
   assert.equal(book.entries.length,2)
   assert.equal(book.tasks[0].minutes,null)
-  assert.equal(book.blocks.length,0)
+  assert.deepEqual(book.blocks,before.blocks)
 })
 
 test('A time followed by a duration produces a firm block or keeps the Todo if busy',()=>{
@@ -270,7 +272,8 @@ test('A shared intention writes independent siblings in order, all linked to the
   assert.equal(entry.text,text)
   assert.deepEqual(items.map(t=>[t.text,t.part,t.entryId]),[['Go home',0,entry.id],['Bath',1,entry.id]])
   assert.deepEqual(book.tasks,[...items,prior])
-  assert.equal(book.blocks.length,0)
+  assert.equal(book.blocks.length,3)
+  assert.ok(book.blocks.every(b=>b.ghost && day(b.start)===tomorrow))
   assert.ok(analysis.drafts[1].evidence.includes('Action 2 of 2 → bath'))
   for (const draft of analysis.drafts)
     assert.throws(()=>fire('diary:approve',{entryId:entry.id,draft}),/Already linked/)
@@ -291,7 +294,7 @@ test('Independent actions keep their own durations and locations despite placeme
     ['Go home','home',tomorrow,null],['Bath',null,tomorrow,20],['Read',null,tomorrow,60]
   ])
   assert.deepEqual(book.tasks,items)
-  assert.equal(book.blocks.length,2)
+  assert.equal(book.blocks.length,3)
   const bath=book.blocks.find(b=>b.taskId===items[1].id)
   assert.deepEqual([bath.ghost,clock(bath.start),clock(bath.end)],[true,'10:00','10:20'])
 })
@@ -301,7 +304,42 @@ test('Undo on a split keeps one Diary entry and removes the whole new group',()=
   const prior=structuredClone(book)
   const {entry,items}=say('I need to go home then take a bath for half an hour.')
   assert.equal(items.length,2)
-  assert.equal(book.blocks.length,1)
+  assert.equal(book.blocks.length,2)
   fire('library:restore',{data:prior,preserveEntry:entry})
   assert.deepEqual(book,{...prior,entries:[entry]})
+})
+
+test('An untimed Todo gets an editable placeholder and keeps its Diary link through Done',()=>{
+  const {book,fire,say}=setup()
+  const {item,entry}=say('I need to make a pie.')
+  const [ghost]=book.blocks
+  assert.deepEqual([ghost.ghost,day(ghost.start),ghost.end-ghost.start],[true,tomorrow,30*60000])
+  assert.deepEqual([item.minutes,item.plannedDay,item.plannedTime],[null,null,null])
+  const saved=fire('blocks:save',{block:{id:ghost.id,taskId:item.id,...interval(tomorrow,'16:00','17:00')}})
+  assert.deepEqual([saved.id,saved.ghost,item.minutes,item.plannedTime],[ghost.id,undefined,60,'16:00'])
+  const done=fire('todo:complete',{id:item.id})
+  const index=fire('blocks:connections')
+  assert.equal(index.itemFor(saved),done)
+  assert.equal(index.sourceFor(done),entry)
+})
+
+test('A placeholder yields to a firm plan and completion clears only the suggestion',()=>{
+  const {book,fire,say}=setup()
+  const {item}=say('I must call Ada.')
+  const [ghost]=book.blocks
+  say('I will read tomorrow from 09:00 to 10:00.')
+  assert.deepEqual([clock(ghost.start),day(ghost.start),item.minutes],['10:00',tomorrow,null])
+  fire('todo:complete',{id:item.id})
+  assert.equal(book.blocks.length,1)
+  assert.equal(book.blocks[0].text,'Read')
+})
+
+test('A duration follow-up can reuse the only available gap',()=>{
+  const {book,say}=setup()
+  say('I will read tomorrow from 10:00 to 21:00.')
+  const {item}=say('I need to make a pie tomorrow.')
+  assert.equal(say('It will take an hour.').item,item)
+  const slots=book.blocks.filter(b=>b.taskId===item.id)
+  assert.equal(slots.length,1)
+  assert.deepEqual([clock(slots[0].start),clock(slots[0].end),item.minutes],['09:00','10:00',60])
 })

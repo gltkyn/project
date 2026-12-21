@@ -1,4 +1,4 @@
-# Daybook 0.4.1
+# Daybook 0.4.2
 
 See the [mobile catalogue](CATALOGUE.md) for functions, lists, tags, events and protocols.
 
@@ -10,7 +10,7 @@ A small, device-local web app. It starts on Diary, between Timeline and Done. To
 
 Write **I need to go to library tomorrow and work there for 4 hours.** Press Enter or tap Send. Diary keeps your words. The Librarian adds **Work at the library** to Todo and looks for four free hours tomorrow. With an empty day, Timeline shows a dashed **Ghost** from 09:00 to 13:00.
 
-- Tap **Timeline** above the input or swipe to Timeline. The view is already on the new block. Tap the block to open the Todo or its original Diary entry.
+- Tap **Manage todos** in the brief notice to see the list. Tap the calendar beside a Todo to edit its ghost, or swipe from Diary to Timeline. The view is already on the new block. Tap the block to open the Todo or its original Diary entry.
 - Tap **Confirm time** to keep the slot, adjust the time before confirming, or choose **Remove time** to keep just the Todo. Starting a session also accepts the time.
 - **Undo** after an automatic change keeps the Diary entry and restores earlier plans, including any displaced ghosts.
 - Swipe up for Diary history. The calendar beside an entry, Todo or Done opens its time. Open the record for all linked blocks.
@@ -19,7 +19,7 @@ Write **I need to go to library tomorrow and work there for 4 hours.** Press Ent
 | --- | --- |
 | I need to go home and bath. | Two independent Todos, **Go home** and **Bath**, in writing order. Both link to one Diary entry. |
 | I need to go home and then take a bath for 20 minutes. | Only the bath gets a duration. |
-| I need to buy milk tomorrow. | A Todo with a date. |
+| I need to buy milk tomorrow. | A Todo with a tentative half hour tomorrow if available. |
 | I will work tomorrow at 14:00. | A Todo with a start. The end stays open. |
 | It will take 30 minutes. | After the work entry above, the same Todo gets a 14:00–14:30 block if free. Both Diary entries link to it. |
 | I need to make a pie at home for 30 minutes. | A Todo and a ghost in the first free half hour. |
@@ -30,11 +30,15 @@ Write **I need to go to library tomorrow and work there for 4 hours.** Press Ent
 | I might call tomorrow. | Review the proposal. |
 | I didn’t call. | Diary only. |
 
-A duration follow-up such as “It will take 30 minutes” or “That takes one hour” applies only to the immediately preceding entry on the same local day. It needs a single open automatic Todo without a duration, a block or manual corrections. It respects a stated start and date. Otherwise it can suggest a ghost. Unresolved references stay in Diary.
+A duration follow-up such as “It will take 30 minutes” or “That takes one hour” applies only to the immediately preceding entry on the same local day. It needs a single open automatic Todo without a stated duration, firm block or manual corrections. A placeholder ghost can be replaced. It respects a stated start and date. Otherwise it can suggest a ghost. Unresolved references stay in Diary.
 
 ### Scheduling
 
-Ghosts use quarter-hour starts between 09:00 and 21:00. A stated date stays fixed. Without a date the search covers today and the next six local dates. The app checks time availability. It keeps place information on the Todo and does not infer travel or location availability.
+Saving keeps the writing field ready. Uncertain actions stay in Diary with a brief **Review** option. Open **Inspect words and actions** later to revisit them.
+
+When a clear plan lacks both a start and a duration, a ghost suggests 30 minutes on the stated day or searches from tomorrow through the sixth day ahead. Only the ghost uses this estimate. Confirming a time saves it on the Todo.
+
+Ghosts use quarter-hour starts between 09:00 and 21:00. A stated date stays fixed. With a duration and no date the search covers today and the next six local dates. The app checks time availability. It keeps place information on the Todo and does not infer travel or location availability.
 
 Firm plans and recorded sessions are protected. A new firm plan can move overlapping ghosts to other gaps. If no slot fits, the Todo retains its duration without a block. When two firm times conflict, the new Todo keeps its requested start. Open its calendar to choose another time. A later free interval appears when available.
 

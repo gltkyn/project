@@ -43,6 +43,7 @@ function relative(key) {
 }
 function toast(text,label,fn,ms=5000) {
   clearTimeout(toastTimer)
+  notice.classList.remove('quiet')
   notice.hidden = false
   $('#notice span').textContent = text
   $('#noticeLink').hidden=true
@@ -195,18 +196,17 @@ function jumpBlock(block) {
 }
 function captureMessage({auto,items}) {
   if (!auto) return ''
-  if (items.length>1) {
-    const count=items.filter(item=>index.blocksFor(item).length).length
-    const summary=count ? countLabel(count,'block') : items.map(item=>item.text).join(' · ')
-    return countLabel(items.length,'Todo')+' · '+summary
+  if (auto.kind==='tasks') {
+    if (auto.durationFor) return 'Todo updated'
+    return items.length===1?'Todo added':countLabel(items.length,'Todo')+' added'
   }
-  const kind=auto.durationFor?'Todo updated':auto.kind==='tasks'?'Todo':'Done'
   const block=index.blocksFor(items[0])[0]
-  if (block) return kind+' · '+blockLabel(block)
-  if (auto.conflict) return 'Todo saved · Time occupied'
-  if (auto.start) return 'Todo saved · End time needed'
-  if (auto.minutes) return 'Todo saved · No free time'
-  return kind+' · '+auto.text
+  return 'Done · '+(block?blockLabel(block):auto.text)
+}
+function quietNotice() {
+  notice.classList.add('quiet')
+  clearTimeout(toastTimer)
+  toastTimer=setTimeout(()=>notice.hidden=true,3500)
 }
 function saveDiary(raw) {
   change('diary:submit',{text:raw},captureMessage,
@@ -225,21 +225,23 @@ function saveDiary(raw) {
         if (block) revealBlock(block)
         const link=$('#noticeLink')
         link.hidden=false
-        link.textContent=block?'Timeline':items.length>1?'View':names[auto.kind]
-        link.onclick=()=>{
-          writing.blur()
-          if (block) jumpBlock(block)
-          else if (items.length>1) {
+        if (auto.kind==='tasks') {
+          quietNotice()
+          link.textContent='Manage todos'
+          link.onclick=()=>{
+            notice.hidden=true
             go(pageNames.indexOf('Todo'))
             $('#tasks').scrollTop=0
-            link.hidden=true
-          } else edit(auto.kind,items[0])
+          }
+        } else {
+          link.textContent=block?'Timeline':'Done'
+          link.onclick=()=>block?jumpBlock(block):edit(auto.kind,items[0])
         }
         return
       }
       if (analysis?.drafts.length) {
-        writing.blur()
-        return review(entry,analysis)
+        toast('Saved to Diary','Review',()=>inspect(entry))
+        return quietNotice()
       }
       toast(analysis?'Saved to Diary':'Saved without interpretation','View',()=>{writing.blur();diaryScroll(true)})
     },true)
@@ -646,7 +648,8 @@ function actionLinks(item,showItem=true) {
     dest('Open '+names[kind],kind,()=>edit(kind,item),item.text)
   }
   for (const b of index.blocksFor(item))
-    dest('Show on Timeline','calendar',()=>jumpBlock(b),blockLabel(b))
+    if (b.ghost && !showItem) dest('Edit suggested time','calendar',()=>editBlock(b),blockLabel(b))
+    else dest('Show on Timeline','calendar',()=>jumpBlock(b),blockLabel(b))
 }
 function sourceLink(item) {
   const entry=index.sourceFor(item)
@@ -830,7 +833,8 @@ function list(kind, records) {
     if (r.tags?.length) meta.append((meta.textContent?' · ':'')+r.tags.map(tag=>'#'+tag).join(' '))
     if (meta.textContent) item.append(meta)
     row.append(item)
-    if (b) row.append(action('Show '+b.text+' on Timeline','calendar',()=>jumpBlock(b),'jump'))
+    if (tasks && b?.ghost) row.append(action('Edit suggested time for '+r.text,'calendar',()=>editBlock(b),'jump'))
+    else if (b) row.append(action('Show '+b.text+' on Timeline','calendar',()=>jumpBlock(b),'jump'))
     else if (tasks) row.append(action('Schedule '+r.text,'calendar',() => editBlock(null,r.id,null,r.text)))
     frag.append(row)
   }
@@ -960,7 +964,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.4.1 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.4.2 · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return

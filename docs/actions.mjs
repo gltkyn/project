@@ -1,4 +1,4 @@
-import {freeSlot,suggestSlot,conflicts,placeBlock} from './blocks.mjs'
+import {freeSlot,suggestSlot,ghostSlot,conflicts,placeBlock} from './blocks.mjs'
 export {freeSlot,suggestSlot} from './blocks.mjs'
 import {links,day,clock,stamp,interval,write,linked,complete,find,rename} from './model.mjs'
 import {del} from './primitives.mjs'
@@ -17,7 +17,7 @@ function durationAction(book,previous,raw,created,entryId) {
   if (items.length!==1 || task.status!=='Open') return
   const used=entryId && task.durationEntryId===entryId
   if (!used && (!task.diaryManaged || task.minutes || task.durationEntryId ||
-      book.blocks.some(b=>b.taskId===task.id))) return
+      book.blocks.some(b=>b.taskId===task.id && !b.ghost))) return
   const {plannedDay:date,plannedTime:start,location,text}=task
   if (date && date<day(created)) return
   let end=null
@@ -28,6 +28,12 @@ function durationAction(book,previous,raw,created,entryId) {
   }
   return {raw,kind:'tasks',durationFor:task.id,text,location,date,start,end,minutes,warnings:[],
     evidence:['Previous diary Todo → '+text,raw+' → '+minutes+' min']}
+}
+
+// A duration follow-up replaces the placeholder, so its own slot is free.
+function withoutPlaceholder(book,taskId) {
+  if (!taskId) return book
+  return {blocks:book.blocks.filter(b=>b.taskId!==taskId || !b.ghost)}
 }
 
 export function prepare(book,raw,created,entryId=null,now=created) {
@@ -74,7 +80,8 @@ export function prepare(book,raw,created,entryId=null,now=created) {
     if (matches.length && !match) warnings.push('A similar Todo is already open.')
     let suggested=null
     if (p.minutes && !p.start && p.kind==='tasks' && !p.warnings.length) {
-      suggested=suggestSlot(book,p.date,p.minutes,now)
+      const available=withoutPlaceholder(book,p.durationFor)
+      suggested=suggestSlot(available,p.date,p.minutes,now)
       if (!suggested) warnings.push('No free daytime slot fits. You can choose a time.')
     }
     const start=suggested?clock(suggested.start):p.start
@@ -91,7 +98,7 @@ export function prepare(book,raw,created,entryId=null,now=created) {
 }
 
 export function automaticDrafts(analysis,now) {
-  if (analysis?.automatic) return analysis.drafts.map(d=>({...d,now,ghost:d.proposed}))
+  if (analysis?.automatic) return analysis.drafts.map(d=>({...d,now,ghost:d.proposed || (d.kind==='tasks' && !d.start && !d.minutes)}))
 }
 
 // Domain operations for the reusable diary-to-record protocol.
@@ -104,6 +111,7 @@ function draftItem(book,entryId,{part,kind,text,matchId,durationFor}) {
     const task=find(book,'tasks',durationFor)
     if (kind!=='tasks' || !task.diaryManaged || task.text!==text || task.minutes || task.durationEntryId)
       throw Error('This Todo has changed. Reopen it to schedule.')
+    book.blocks=withoutPlaceholder(book,task.id).blocks
     task.durationEntryId=entryId
     delete task.diaryManaged
     return task
@@ -131,7 +139,7 @@ function draftDetails(item,draft) {
   const {bookTime,start,end,location}=draft
   const date=draft.date ?? (bookTime ? draft.suggestedDay : null)
   const range=bookTime ? interval(date,start,end) : null
-  const minutes=range ? (range.end-range.start)/60000 : draft.minutes
+  const minutes=range && !draft.ghost ? (range.end-range.start)/60000 : draft.minutes
   if (minutes && minutes>=1440) throw Error('Choose an interval shorter than a day.')
   Object.assign(item,{plannedDay:draft.ghost ? draft.date : date||null,plannedTime:!bookTime && !draft.proposed && start || null,minutes,location})
   return range
@@ -154,15 +162,21 @@ export function applyDraft(book,entryId,draft) {
   return draftEngine.run('draft.apply',book,entryId,draft)
 }
 
+function positionGhost(book,draft) {
+  const span=ghostSlot(book,draft.date,draft.minutes,draft.now)
+  draft.bookTime=!!span
+  if (span) Object.assign(draft,{proposed:true,start:clock(span.start),end:clock(span.end),suggestedDay:day(span.start)})
+}
+
 // Use the same draft workflow for each clause. Place stated intervals first.
 // Check again against earlier clauses, including any ghosts they displaced.
 export function captureDrafts(book,entryId,drafts) {
   const items=[]
-  for (const draft of [...drafts].sort((a,b)=>Number(a.ghost)-Number(b.ghost))) {
+  // Place known durations before placeholders, preserving order within each group.
+  const priority=d=>!d.ghost ? 0 : d.minutes ? 1 : 2
+  for (const draft of [...drafts].sort((a,b)=>priority(a)-priority(b))) {
     if (draft.ghost) {
-      const span=suggestSlot(book,draft.date,draft.minutes,draft.now)
-      if (span) Object.assign(draft,{start:clock(span.start),end:clock(span.end),suggestedDay:day(span.start)})
-      else draft.bookTime=false
+      positionGhost(withoutPlaceholder(book,draft.durationFor),draft)
     } else if (draft.bookTime && conflicts(book,interval(draft.date,draft.start,draft.end))) {
       draft.bookTime=false
       draft.conflict=true
@@ -191,6 +205,7 @@ export function revise(book,kind,id,text,now) {
   try { analysis=prepare(rest,text,entry.created,null,now) } catch { return 'kept' }
   if (!analysis.automatic || analysis.drafts.length!==1 || analysis.drafts[0].kind!=='tasks' || analysis.drafts[0].durationFor) return 'kept'
   const [draft]=automaticDrafts(analysis,now)
+  if (draft.ghost) positionGhost(rest,draft)
   rename(book,'tasks',task.id,draft.text)
   task.diaryManaged=true
   const range=draftDetails(task,draft)
