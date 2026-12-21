@@ -1,4 +1,4 @@
-# Daybook 0.4
+# Daybook 0.4.1
 
 See the [mobile catalogue](CATALOGUE.md) for functions, lists, tags, events and protocols.
 
@@ -17,6 +17,8 @@ Write **I need to go to library tomorrow and work there for 4 hours.** Press Ent
 
 | Write in Diary | Result |
 | --- | --- |
+| I need to go home and bath. | Two independent Todos, **Go home** and **Bath**, in writing order. Both link to one Diary entry. |
+| I need to go home and then take a bath for 20 minutes. | Only the bath gets a duration. |
 | I need to buy milk tomorrow. | A Todo with a date. |
 | I will work tomorrow at 14:00. | A Todo with a start. The end stays open. |
 | It will take 30 minutes. | After the work entry above, the same Todo gets a 14:00–14:30 block if free. Both Diary entries link to it. |
@@ -46,7 +48,7 @@ Firm plans and recorded sessions are protected. A new firm plan can move overlap
 
 ## Offline interpreter
 
-Open an entry and choose **Inspect words and actions** to review the interpretation. Tentative language, duplicate titles, ambiguous dates, mixed actions and unclear shared clauses stay available for review. Explicitly approved times are firm. A bare “at 5” needs AM or PM. “From 10:30 to 11:30 pm” asks you to verify the inferred start. A deadline such as “by tomorrow” supplies no start. Durations can use words such as “forty-five minutes” or “an hour and twenty five minutes”.
+Open an entry and choose **Inspect words and actions** to review the interpretation. The interpreter checks for separate verb phrases joined by “and”, “then” or “and then” under the same intention. “Buy bread and milk” remains one action. Each independent action has its own time and place. A leading day can apply to all of them. A trailing date that might apply to more than one action needs review. Tentative language, duplicate titles, ambiguous dates, mixed actions and unclear shared clauses stay available for review. Explicitly approved times are firm. A bare “at 5” needs AM or PM. “From 10:30 to 11:30 pm” asks you to verify the inferred start. A deadline such as “by tomorrow” supplies no start. Durations can use words such as “forty-five minutes” or “an hour and twenty five minutes”.
 
 **How it was read** shows the source, matched cues, corrections, timing and individual words. The core rules cover common activities, contractions, places and time expressions. The offline English module also includes 61,934 lowercase dictionary entries. Spelling flags help identify possible past, ongoing, plural and third-person forms. A word can have several meanings, so these are hints. New readings such as “I ought to get some groceries”, “It slipped my mind to call him”, “Spent the entire afternoon wandering around” and “I should probably get around to fixing that” require review. No clock times are inferred from “entire afternoon”.
 

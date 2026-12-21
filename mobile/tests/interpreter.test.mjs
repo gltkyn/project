@@ -313,3 +313,43 @@ test('Spaced and hyphenated numbers retain the whole duration',()=>{
   const [d]=parse('I need to read in forty-five minutes for an hour and twenty five minutes.').drafts
   assert.deepEqual([d.text,d.start,d.end,d.minutes],['Read','14:55','16:20',85])
 })
+
+test('Recognise coordinated verbs with a shared plan cue and keep the written action order',()=>{
+  for (const [text,titles] of [
+    ['i need to go home and bath',['Go home','Bath']],
+    ['I need to go gome and bath.',['Go home','Bath']],
+    ['I must go home and bathe.',['Go home','Bathe']],
+    ['I will go home, then take a bath.',['Go home','Take a bath']],
+    ['I have to go home and then shower and sleep.',['Go home','Shower','Sleep']],
+    ['I need to call Ada and buy milk.',['Call Ada','Buy milk']],
+    ['I must go to the gym and then call Ada.',['Go to the gym','Call Ada']],
+    ['I need to walk and to read.',['Walk','Read']]
+  ]) {
+    const result=parse(text)
+    assert.equal(result.automatic,true,text)
+    assert.deepEqual(result.drafts.map(d=>d.text),titles,text)
+  }
+})
+
+test('Protect object lists, compound quantities and the library reference from over-splitting',()=>{
+  for (const text of ['I need to buy bread and milk.','I must buy soap and bath towels.',
+      'I have to buy soap and water.','I need to pack a towel and shower gel.',
+      'I must try and call Ada.','I need to wash and clean the car.']) {
+    assert.equal(parse(text).drafts.length,1,text)
+  }
+  const {drafts}=parse('I need to go to the library tomorrow and work there for one hour and a half.')
+  assert.deepEqual(drafts.map(d=>[d.text,d.minutes]),[['Work at the library',90]])
+  const parts=parse('I must read for one hour and 15 minutes and then bathe for 20 minutes.').drafts
+  assert.deepEqual(parts.map(d=>[d.text,d.minutes]),[['Read',75],['Bathe',20]])
+})
+
+test('Conjunctions do not detach actions from uncertainty, negation or conditions',()=>{
+  for (const text of ['I need to go home and bath if I have time.','I need to go home and not shower.',
+    'I need to go home and bath?', '“I need to go home and bath.”']) {
+    assert.deepEqual(parse(text).drafts,[],text)
+  }
+  const tentative=parse('I might go home and bathe.')
+  assert.equal(tentative.automatic,false)
+  assert.equal(tentative.drafts.length,2)
+  assert.ok(tentative.drafts.every(d=>d.warnings.includes('Check the intention or tense.')))
+})

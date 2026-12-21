@@ -197,7 +197,8 @@ function captureMessage({auto,items}) {
   if (!auto) return ''
   if (items.length>1) {
     const count=items.filter(item=>index.blocksFor(item).length).length
-    return countLabel(items.length,'Todo')+' · '+countLabel(count,'block')
+    const summary=count ? countLabel(count,'block') : items.map(item=>item.text).join(' · ')
+    return countLabel(items.length,'Todo')+' · '+summary
   }
   const kind=auto.durationFor?'Todo updated':auto.kind==='tasks'?'Todo':'Done'
   const block=index.blocksFor(items[0])[0]
@@ -224,11 +225,15 @@ function saveDiary(raw) {
         if (block) revealBlock(block)
         const link=$('#noticeLink')
         link.hidden=false
-        link.textContent=block?'Timeline':names[auto.kind]
+        link.textContent=block?'Timeline':items.length>1?'View':names[auto.kind]
         link.onclick=()=>{
           writing.blur()
           if (block) jumpBlock(block)
-          else edit(auto.kind,items[0])
+          else if (items.length>1) {
+            go(pageNames.indexOf('Todo'))
+            $('#tasks').scrollTop=0
+            link.hidden=true
+          } else edit(auto.kind,items[0])
         }
         return
       }
@@ -955,7 +960,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.4 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.4.1 · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return

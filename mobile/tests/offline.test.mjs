@@ -21,9 +21,9 @@ test('Service worker can serve all shipped assets from cache with network disabl
     },
     async match(url){return content.get(url)}
   }
-  let claimed=false
+  let claimed=false, ready=false
   vm.runInNewContext(read('sw.js').toString(), {
-    self:{registration:{scope},clients:{claim(){claimed=true}},addEventListener:(k,fn)=>{handlers[k]=fn}},
+    self:{registration:{scope},skipWaiting(){assert.equal(content.size,files.length);ready=true},clients:{claim(){claimed=true}},addEventListener:(k,fn)=>{handlers[k]=fn}},
     caches:{open:async()=>cache,keys:async()=>[]},URL,Request,
     fetch:()=>{throw Error('Unexpected network fallback')}
   })
@@ -32,6 +32,7 @@ test('Service worker can serve all shipped assets from cache with network disabl
     handlers[k]({waitUntil(p){job=p}})
     await job
   }
+  assert.equal(ready,true)
   assert.equal(claimed,true)
   for (const name of ['',...files]) {
     let response
