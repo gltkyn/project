@@ -2,7 +2,12 @@ import {day,clock,shift,stamp,interval,pad} from './model.mjs'
 import {numbers} from './english.mjs'
 
 const weekdays = 'sunday monday tuesday wednesday thursday friday saturday'.split(' ')
-const countWord = '(?:\\d+|a|'+Object.keys(numbers).join('|')+')'
+const tens={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90}
+const tensWord='(?:'+Object.keys(tens).join('|')+')'
+const unitsWord='(?:one|two|three|four|five|six|seven|eight|nine)'
+const numberPhrase=tensWord+'(?:[- ]'+unitsWord+')?'
+const compoundNumber=new RegExp('\\b'+numberPhrase+'(?=\\s+(?:hours?|hrs?|minutes?|mins?|days?|weeks?)\\b)','gi')
+const countWord = '(?:\\d+|a|'+numberPhrase+'|'+Object.keys(numbers).join('|')+')'
 const span = countWord+' (?:days?|weeks?)'
 const dayPhrase = [
   'the day after tomorrow','the day before yesterday','today','tomorrow','tonight','yesterday',
@@ -59,11 +64,36 @@ function parseClock(raw) {
   return pad(hour)+':'+(m||'00')
 }
 
+// Only one endpoint supplied AM/PM. Preview the closest ordered pair
+// and require review even when the other endpoint contains a colon.
+function rangeClocks(a,b,warnings) {
+  const clocks=[parseClock(a),parseClock(b)]
+  const marked=[a,b].map(t=>/[ap]m$/i.test(t))
+  if (marked[0]===marked[1]) return clocks
+  const missing=marked[0]?1:0
+  const value=missing?b:a
+  const fixed=clocks[1-missing]
+  if (!fixed || !/^(?:0?[1-9]|1[0-2])(?::[0-5]\d)?$/.test(value)) return clocks
+  const am=parseClock(value+'am'), pm=parseClock(value+'pm')
+  if (fixed===am || fixed===pm) { warnings.push('Check the repeated hour.'); return clocks }
+  // ISO clock strings sort chronologically. Wrap at midnight.
+  const between=am<fixed && fixed<pm
+  clocks[missing]=missing ? (between?pm:am) : (between?am:pm)
+  warnings.push('Confirm the inferred AM or PM.')
+  return clocks
+}
+
 // Return the unconsumed action text too. Keep missing facts null.
 export function extractWhen(text,now,isPast) {
   const facts=[], warnings=[]
   let date=null, start=null, end=null, minutes=null, deadline=false, seenTime=false, seenDay=false
   const uncertain = value => { warnings.push('Check “'+value+'”.') }
+  text=text.replace(compoundNumber,raw=>{
+    const [ten,unit]=raw.toLowerCase().split(/[- ]/)
+    const value=tens[ten]+(unit?numbers[unit]:0)
+    facts.push(raw+' → '+value)
+    return String(value)
+  })
   text=text.replace(/\b([ap])\.m\.?/gi,'$1m').replace(dayPattern,(raw,phrase)=>{
     const name=phrase.toLowerCase()
     const resolved=dateFor(name,now,isPast)
@@ -102,12 +132,19 @@ export function extractWhen(text,now,isPast) {
     if (separator.toLowerCase()==='and' && !/^between /i.test(raw)) return raw
     if (seenTime || (!/^(?:from|between|at) /i.test(raw) && !/[:ap]|noon|midnight/i.test(raw))) { uncertain(raw);return raw }
     seenTime=true
-    const first=parseClock(a), last=parseClock(b)
+    const [first,last]=rangeClocks(a,b,warnings)
     if (!first || !last || first===last) { uncertain(raw);return raw }
     start=first
     end=last
     facts.push(raw+' → '+start+'–'+end)
     return ' '
+  })
+  text=text.replace(/\b(at|by|around|from)\s+(\d{1,2})(:\d\d)?\s+in the (morning|afternoon|evening)\b/gi,(raw,prep,h,m,period)=>{
+    if (+h<1 || +h>12 || +h===12 && period.toLowerCase()==='morning') return raw
+    const resolved=h+(m||'')+(period.toLowerCase()==='morning'?'am':'pm')
+    facts.push(raw+' → '+resolved)
+    warnings.push('Check the time of day.')
+    return prep+' '+resolved
   })
   text=text.replace(single,(raw,prep,t)=>{
     if (seenTime) { uncertain(raw);return raw }

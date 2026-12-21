@@ -229,6 +229,7 @@ test('Compound delays stay separate from the activity duration',()=>{
 
 test('Day and week offsets work before and after the action',()=>{
   for (const [text,date] of [
+    ['In twenty-one days, I need to read.','2027-01-21'],
     ['In two weeks, I need to read.','2027-01-14'],
     ['I need to read in a week.','2027-01-07'],
     ['I need to read in ten days.','2027-01-10'],
@@ -268,4 +269,47 @@ test('A conflict offers a later gap on the same day without moving the original 
   validate(book)
   schedule(book,{text:'Busy again',...interval(tomorrow,'14:45','21:00')})
   assert.equal(parse(text,book).drafts[0].alternative,null)
+})
+
+test('A single AM/PM marker previews the nearest interval and always asks',()=>{
+  for (const [phrase,start,end] of [
+    ['from 10:30 to 11:30 pm','22:30','23:30'],
+    ['from 9 to 10 am','09:00','10:00'],
+    ['from 11 to 1 pm','11:00','13:00'],
+    ['between 2 pm and 4','14:00','16:00'],
+    ['from 11 pm to 1','23:00','01:00'],
+    ['from 12 to 1 am','00:00','01:00']
+  ]) {
+    const {automatic,drafts:[d]}=parse('I will read tomorrow '+phrase+'.')
+    assert.deepEqual([automatic,d.text,d.start,d.end],[false,'Read',start,end],phrase)
+    assert.match(d.warnings.join(' '),/AM or PM/)
+  }
+  assert.equal(parse('I will read tomorrow from 10:30 to 11:30.').automatic,true)
+  assert.equal(parse('I will read tomorrow from 10:30 am to 11:30 pm.').automatic,true)
+})
+
+test('A stated hour with a day period previews a clock without inventing an hour',()=>{
+  for (const [phrase,start] of [['9 in the morning','09:00'],['2:15 in the afternoon','14:15'],['6 in the evening','18:00']]) {
+    const result=parse('I will read tomorrow at '+phrase+' for 30 minutes.')
+    assert.equal(result.automatic,false)
+    assert.equal(result.drafts[0].start,start)
+    assert.equal(result.drafts[0].text,'Read')
+  }
+  for (const phrase of ['in the morning','at 12 in the morning','in the evening']) {
+    const result=parse('I will read tomorrow '+phrase+' for 30 minutes.')
+    assert.equal(result.automatic,false)
+    assert.equal(result.drafts[0].start,null)
+  }
+})
+
+test('Spaced and hyphenated numbers retain the whole duration',()=>{
+  const ones='zero one two three four five six seven eight nine'.split(' ')
+  const tens=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety']
+  for (let n=21;n<100;n++) for (const join of ['-',' ']) {
+    const words=tens[Math.floor(n/10)]+(n%10?join+ones[n%10]:'')
+    const [d]=parse('I need to read for '+words+' minutes.').drafts
+    assert.deepEqual([d.text,d.minutes],['Read',n],words)
+  }
+  const [d]=parse('I need to read in forty-five minutes for an hour and twenty five minutes.').drafts
+  assert.deepEqual([d.text,d.start,d.end,d.minutes],['Read','14:55','16:20',85])
 })
