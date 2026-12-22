@@ -1,4 +1,5 @@
-import {freeSlot,suggestSlot,ghostSlot,conflicts,placeBlock} from './blocks.mjs'
+import {suggest,clarification} from './answers.mjs'
+import {freeSlot,suggestSlot,propose,conflicts,placeBlock} from './blocks.mjs'
 export {freeSlot,suggestSlot} from './blocks.mjs'
 import {links,day,clock,stamp,interval,write,linked,complete,find,rename} from './model.mjs'
 import {del} from './primitives.mjs'
@@ -33,7 +34,7 @@ function durationAction(book,previous,raw,created,entryId) {
 // A duration follow-up replaces the placeholder, so its own slot is free.
 function withoutPlaceholder(book,taskId) {
   if (!taskId) return book
-  return {blocks:book.blocks.filter(b=>b.taskId!==taskId || !b.ghost)}
+  return {...book,blocks:book.blocks.filter(b=>b.taskId!==taskId || !b.ghost)}
 }
 
 export function prepare(book,raw,created,entryId=null,now=created) {
@@ -58,6 +59,10 @@ export function prepare(book,raw,created,entryId=null,now=created) {
       p.evidence.push('Previous diary Todo → '+p.text)
       p.warnings.push('Confirm the Todo from the previous entry.')
     }
+  }
+  for (const p of [...proposals]) {
+    if (p.journey) proposals.push({...p,journey:null,trip:true,text:'Go to '+p.journey,
+      minutes:null,start:null,end:null,location:null})
   }
   const drafts=proposals.map((p,part)=>{
     const matches=book.tasks.filter(t=>t.id!==p.durationFor && t.status==='Open' && key(t.text)===key(p.text))
@@ -94,11 +99,11 @@ export function prepare(book,raw,created,entryId=null,now=created) {
   const tasks=distinct && drafts.length>0 && drafts.every(d=>d.kind==='tasks' && d.clear)
   const done=only && only.kind==='dones' && only.clear && !only.warnings.length &&
     (!only.minutes || only.bookTime)
-  return {tokens,drafts,notes,automatic:!!(!entryId && (tasks || done))}
+  return {tokens,drafts,notes,question:!drafts.length && clarification(raw,created),automatic:!!(!entryId && (tasks || done))}
 }
 
 export function automaticDrafts(analysis,now) {
-  if (analysis?.automatic) return analysis.drafts.map(d=>({...d,now,ghost:d.proposed || (d.kind==='tasks' && !d.start && !d.minutes)}))
+  if (analysis?.automatic) return analysis.drafts.map(d=>({...d,now,ghost:d.proposed || (d.kind==='tasks' && !d.trip && !d.start)}))
 }
 
 // Domain operations for the reusable diary-to-record protocol.
@@ -137,6 +142,10 @@ function draftItem(book,entryId,{part,kind,text,matchId,durationFor}) {
 }
 function draftDetails(item,draft) {
   const {bookTime,start,end,location}=draft
+  delete item.waitingSlot
+  if (draft.trip) item.trip=true
+  if (draft.kind==='tasks' && draft.conflict && !bookTime && draft.start && draft.date && draft.minutes) item.conflict=true
+  else delete item.conflict
   const date=draft.date ?? (bookTime ? draft.suggestedDay : null)
   const range=bookTime ? interval(date,start,end) : null
   const minutes=range && !draft.ghost ? (range.end-range.start)/60000 : draft.minutes
@@ -144,9 +153,10 @@ function draftDetails(item,draft) {
   Object.assign(item,{plannedDay:draft.ghost ? draft.date : date||null,plannedTime:!bookTime && !draft.proposed && start || null,minutes,location})
   return range
 }
-function draftSchedule(book,item,{kind,ghost,now},range,id) {
+function draftSchedule(book,item,{kind,ghost,now,locationGhost},range,id) {
   const taskId=kind==='tasks'?item.id:item.taskId
   const block=placeBlock(book,{id,taskId,text:item.text,...range},now ?? Date.now(),ghost)
+  if (ghost && locationGhost) block.locationGhost=locationGhost
   if (!taskId) block.doneId=item.id
   return block
 }
@@ -163,7 +173,8 @@ export function applyDraft(book,entryId,draft) {
 }
 
 function positionGhost(book,draft) {
-  const span=ghostSlot(book,draft.date,draft.minutes,draft.now)
+  const span=propose(book,{...draft,plannedDay:draft.date},draft.now)
+  draft.locationGhost=span?.locationGhost
   draft.bookTime=!!span
   if (span) Object.assign(draft,{proposed:true,start:clock(span.start),end:clock(span.end),suggestedDay:day(span.start)})
 }
@@ -182,6 +193,10 @@ export function captureDrafts(book,entryId,drafts) {
       draft.conflict=true
     }
     const item=applyDraft(book,entryId,draft)
+    if (draft.conflict && draft.kind==='tasks' && draft.minutes) {
+      suggest(book,item,draft.now)
+    }
+    if (draft.ghost && !draft.bookTime) item.waitingSlot=true
     if (!draft.durationFor) item.created=draft.now
     if (draft.kind==='tasks' && !draft.durationFor && drafts.length===1) item.diaryManaged=true
     items[draft.part]=item
@@ -210,6 +225,10 @@ export function revise(book,kind,id,text,now) {
   task.diaryManaged=true
   const range=draftDetails(task,draft)
   if (range) draftSchedule(book,task,draft,range,blocks[0]?.id)
-  else if (blocks.length) del(book.blocks,'id',blocks[0].id)
+  else {
+    if (blocks.length) del(book.blocks,'id',blocks[0].id)
+    if (draft.ghost || task.conflict) task.waitingSlot=true
+  }
   return range ? 'scheduled' : 'updated'
 }
+

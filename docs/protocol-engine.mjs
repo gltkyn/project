@@ -16,7 +16,7 @@ function valueReader(spec, known) {
   // Literal and reference are the only argument types; copy structured literals on each call.
   return () => spec && typeof spec === 'object' ? structuredClone(spec) : spec
 }
-export function compileProtocols({workflows,events}, operations) {
+export function compileProtocols({workflows,events}, operations, trace) {
   const compiled = new Map(), compiling = new Set()
   function compile(name) {
     if (compiled.has(name)) return compiled.get(name)
@@ -48,7 +48,9 @@ export function compileProtocols({workflows,events}, operations) {
         known.add(outputName)
       }
       return scope => {
-        const output=when(scope) && !unless(scope) ? fn(...args.map(read=>read(scope))) : undefined
+        const enabled=when(scope) && !unless(scope)
+        if (enabled) trace?.push(step.op || step.call)
+        const output=enabled ? fn(...args.map(read=>read(scope))) : undefined
         if (output && typeof output.then==='function') throw Error('Protocol operations must be synchronous.')
         if (outputName!==undefined) scope[outputName]=output
       }
@@ -84,3 +86,4 @@ export function compileProtocols({workflows,events}, operations) {
     }
   })
 }
+

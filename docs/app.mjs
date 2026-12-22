@@ -1,3 +1,5 @@
+import {matches,waiting} from './answers.mjs'
+import {history as readHistory,clearLog} from './coordinator.mjs'
 import {observations,assess,summary} from './activity.mjs'
 import {tagField} from './tag-field.mjs'
 import {pending,running,segments} from './librarian.mjs'
@@ -92,6 +94,10 @@ async function change(event,payload,message,after,keepDiary=false) {
     })
   }
   after?.(result)
+  if (event!=='diary:submit') {
+    const clash=live().tasks.find(t=>t.conflict && t.status==='Open' && !before.book.tasks.some(x=>x.id===t.id && x.conflict))
+    if (clash) toast('Time conflict · '+clash.text,'Timeline',()=>{go(0);setDate(clash.plannedDay,clash.plannedTime)})
+  }
 }
 
 // Navigation. Lock the gesture axis after the first intentional movement.
@@ -196,6 +202,7 @@ function jumpBlock(block) {
   document.getElementById('block-'+block.id)?.focus({preventScroll:true})
 }
 function captureMessage({auto,items}) {
+  if (items?.some(t=>t.conflict)) return 'Time conflict · Review on Timeline'
   if (!auto) return ''
   if (auto.kind==='tasks') {
     if (auto.durationFor) return 'Todo updated'
@@ -218,6 +225,22 @@ function saveDiary(raw) {
         notice.hidden=true
         if (event==='start') locateSession(observed)
         refreshSessions()
+        return
+      }
+      if (entry.question) {
+        toast('Which Todo? · '+entry.question.minutes+' min','Choose',()=>questions(entry))
+        return
+      }
+      const conflict=items?.find(t=>t.conflict)
+      if (conflict) {
+        const link=$('#noticeLink')
+        link.hidden=false
+        link.textContent='Timeline'
+        link.onclick=()=>{
+          notice.hidden=true
+          go(0)
+          setDate(conflict.plannedDay,conflict.plannedTime)
+        }
         return
       }
       if (auto) {
@@ -433,9 +456,11 @@ function refreshSessions(prompt=true) {
   clearTimeout(sessionTimer)
   if (active) sessionTimer=setTimeout(tick,Math.min(2147483647,active.session.end-now))
   const area=$('#sessions')
-  area.hidden=!active && !waiting.length
+  const due=!active && live().blocks.find(b=>b.ghost && b.start<=now && now<b.end)
+  area.hidden=!active && !waiting.length && !due
   area.replaceChildren()
   if (active) area.append(sessionButton(active,now))
+  if (due) area.append(action('Suggested now · '+due.text,null,()=>edit('tasks',index.itemFor(due)),'ghost'))
   if (waiting.length) area.append(sessionButton(waiting[0],now))
   // Leave other editors and unfinished diary text alone. Closing defers review.
   if (!prompt || busy || document.hidden || sheet.open || writing.value.trim()) return
@@ -546,10 +571,38 @@ function resizeWriting() {
 }
 function clearWriting() {
   writing.value = ''
+  strands.replaceChildren()
   resizeWriting()
   setMode('entries')
 }
-writing.oninput = resizeWriting
+const strands=node('div','strands')
+$('#compose').before(strands)
+let showLinks=true
+try {showLinks=localStorage.getItem('daybook.links')!=='off'} catch {}
+function strandsFor(container,text,tasks) {
+  container.replaceChildren()
+  if (!showLinks) return
+  for (const task of tasks) {
+    const b=index.blocksFor(task)[0]
+    const words=text.split(/\s+/)
+    const hits=words.map((w,i)=>matches(w,task)?i:-1).filter(i=>i>=0)
+    const first=hits[0]
+    const phrase=hits.length ? words.slice(/^(the|a|an)$/i.test(words[first-1])?first-1:first,hits.at(-1)+1).join(' ') : task.text
+    const row=node('div','strand')
+    row.onpointerdown=()=>row.classList.add('lit')
+    const highlight=()=>row.classList.add('lit')
+    row.append(action(phrase,null,highlight),node('i'),action(task.text,null,()=>edit(task.status==='Open'?'tasks':'dones',task)))
+    if (b) row.append(node('i'),action(blockLabel(b),null,()=>jumpBlock(b)))
+    container.append(row)
+  }
+}
+function previewLinks() {
+  if (!current) return
+  const text=writing.value
+  const tasks=live().tasks.filter(t=>t.status==='Open' && matches(text,t)).slice(0,4)
+  strandsFor(strands,text,tasks)
+}
+writing.oninput = ()=>{resizeWriting();previewLinks()}
 writing.onkeydown = e => {
   if (e.key==='Enter' && !e.shiftKey && !e.isComposing) {
     e.preventDefault()
@@ -613,6 +666,14 @@ $('#mode').onclick = () => {
     if (live().entries.length) diaryScroll(true)
     else toast('No entries yet.')
   })
+  item('Pending questions','tasks',()=>questions(),waiting(live()).length+' Todos without duration')
+  item('Connection lines','entries',()=>{
+    showLinks=!showLinks
+    try {localStorage.setItem('daybook.links',showLinks?'on':'off')} catch {}
+    sheet.close()
+    render()
+  },showLinks?'On · Tap to hide':'Off · Tap to show',showLinks)
+  item('Machine history','blocks',()=>machineHistory(),'Changes and execution log · local only')
   item('Review activity','blocks',reviewActivity,'Compare browser and app history with confirmed sessions')
   item('Home location','blocks',homeSettings,hasHome()?'Enabled on this device':'Optional · off')
   item('Backup and restore','backup',backups)
@@ -673,6 +734,7 @@ function edit(kind,record) {
   const tags=tagField(field,record)
   const linkedDone = kind==='dones' && record?.taskId
   if (id && kind==='entries') {
+    if (record.question) menu()('Choose Todo','tasks',()=>questions(record))
     const linkedItems=index.itemsFor(record)
     if (linkedItems.length===1 && linkedItems[0].diaryManaged)
       form.append(node('p','slot','A clear change to this plan updates the linked Todo and its time.'))
@@ -689,6 +751,8 @@ function edit(kind,record) {
     const blocks=index.blocksFor(record)
     if (blocks.length) actionLinks(record,false)
     if (kind==='tasks') {
+      if (blocks.some(b=>b.ghost && b.start<=Date.now())) menu()('Mark done','dones',()=>change('todo:complete',{id},'Moved to Done'))
+      if (waiting(live()).includes(record)) menu()('Set duration','calendar',()=>durationSheet(record))
       if (!blocks.some(b=>b.ghost))
         menu()(blocks.length?'Add another time':'Schedule on Timeline','calendar',() => editBlock(null,id,null,input.value,tags()))
       if (blocks.some(b=>!b.session && (b.ghost || b.end>Date.now())))
@@ -725,6 +789,7 @@ function editBlock(record=null,taskId=null,hour=null,draft=null,taskTags) {
     ? stamp(date,pad(hour)+':00')
     : page === 0 && date!==day() ? stamp(date,'09:00') : Math.ceil(Date.now()/900000)*900000)
   show(record?.ghost?'Ghost block':id?'Edit time block':'New time block')
+  if (record?.locationGhost) form.append(node('p','slot',placeLabel(record)))
   if (record?.ghost) form.append(node('p','slot','Suggested free time. Confirm it, change it or remove just the time.'))
   const title = field('Activity','text',record?.text ?? draft ?? '')
   if (record?.doneId) {
@@ -832,6 +897,9 @@ function list(kind, records) {
       if (dest) meta.append(' · '+dest)
       if (b) meta.append(' · '+blockLabel(b)+(blocks.length>1?' +'+(blocks.length-1):''))
     }
+    if (r.question) meta.append(' · Choose Todo')
+    if (tasks && r.conflict) meta.append(' · Conflict at '+r.plannedTime)
+    if (tasks && b?.locationGhost) meta.append(' · '+placeLabel(b))
     if (r.tags?.length) meta.append((meta.textContent?' · ':'')+r.tags.map(tag=>'#'+tag).join(' '))
     if (meta.textContent) item.append(meta)
     row.append(item)
@@ -839,6 +907,11 @@ function list(kind, records) {
     else if (b) row.append(action('Show '+b.text+' on Timeline','calendar',()=>jumpBlock(b),'jump'))
     else if (tasks) row.append(action('Schedule '+r.text,'calendar',() => editBlock(null,r.id,null,r.text)))
     frag.append(row)
+    if (kind==='entries' && linked.length && showLinks) {
+      const web=node('div','strands')
+      strandsFor(web,r.text,linked)
+      frag.append(web)
+    }
   }
   el.replaceChildren(frag)
 }
@@ -899,7 +972,19 @@ function timeline() {
     }
     btn.style.top = heightAt(first)+'px'
     btn.style.height = Math.max(23,heightAt(last)-heightAt(first)-2)+'px'
+    if (b.ghost) {
+      enableDrag(btn,b)
+      if (b.locationGhost) btn.append(node('small','place',placeLabel(b)))
+    }
     grid.append(btn)
+  }
+  for (const t of live().tasks.filter(t=>t.status==='Open' && t.conflict && t.plannedDay===date)) {
+    const conflict=action('Overlap · '+t.plannedTime+' '+t.text,null,()=>{
+      const alt=index.blocksFor(t).find(b=>b.ghost)
+      editBlock(alt || null,t.id,null,t.text,t.tags)
+    },'block collision')
+    conflict.style.top=heightAt(t.plannedTime)+'px'
+    grid.append(conflict)
   }
   const marker = node('div')
   marker.id = 'present'
@@ -923,6 +1008,7 @@ $('#now').onclick = () => setDate(day(),clock(Date.now()))
 function render() {
   const book = live()
   index=coordinator.dispatch('blocks:connections',book)
+  previewLinks()
   $('#history').hidden = !book.entries.length
   list('entries',book.entries)
   list('tasks',book.tasks.filter(t => t.status==='Open'))
@@ -966,7 +1052,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.4.3 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.5.0 · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return
@@ -979,7 +1065,7 @@ function tick() {
     if (!hours.contains(document.activeElement)) timeline()
     else positionNow()
     refreshSessions()
-  } else positionNow()
+  } else {positionNow();refreshSessions(false)}
 }
 setInterval(tick,15000)
 document.addEventListener('visibilitychange',async () => {
@@ -1015,6 +1101,7 @@ try {
   render()
   setDate(date,clock(Date.now()))
   refreshSessions()
+  if (current.failure) toast(current.failure)
   if (storageError) toast('Offline loading unavailable. Keep a backup.')
 } catch {
   toast('Unable to open local storage. Nothing will be saved.','Reload',() => location.reload(),0)
@@ -1080,5 +1167,79 @@ function reviewActivity() {
     } catch {
       if (request===version) report.textContent='Check the JSON format, device names and timestamps.'
     }
+  }
+}
+
+
+function placeLabel(b) {
+  const {place,provisional}=b.locationGhost
+  return (provisional?'Possible · ':'Usual · ')+place
+}
+function durationSheet(task) {
+  show(task.text)
+  const minutes=field('Duration in minutes','number')
+  minutes.min=1
+  minutes.max=1439
+  submit('Save duration',()=>change('question:answer',{id:task.id,minutes:Number(minutes.value)},'Duration saved'))
+}
+function questions(entry) {
+  show(entry?'Choose Todo · '+entry.question.minutes+' min':'Pending questions')
+  const item=menu()
+  if (!entry) for (const e of live().entries.filter(e=>e.question))
+    item(e.text,'entries',()=>questions(e),'Choose a Todo')
+  const tasks=waiting(live())
+  if (entry) tasks.sort((a,b)=>Number(matches(entry.question.subject,b))-Number(matches(entry.question.subject,a)))
+  if (!tasks.length) form.append(node('p','','No open Todos need a duration.'))
+  for (const task of tasks) {
+    const source=index.sourceFor(task)
+    item(task.text,'tasks',()=>entry?
+      change('question:answer',{id:task.id,entryId:entry.id},'Todo updated'):durationSheet(task),
+      [task.plannedDay,task.plannedTime,source?.text || clock(task.created)].filter(Boolean).join(' · '))
+  }
+}
+async function machineHistory(log=false) {
+  show(log?'Execution log':'Machine history')
+  const container=node('div','machine')
+  form.append(action(log?'Data changes':'Execution log',null,()=>machineHistory(!log),'ghost'))
+  if (log) form.append(action('Clear execution log',null,async()=>{
+    await clearLog()
+    machineHistory(true)
+  },'ghost'))
+  else form.append(node('p','','Includes earlier values of edited and removed records. Stored on this device separately from backups.'))
+  form.append(container)
+  const rows=await readHistory(log?'log':'history')
+  if (!rows.length) container.append(node('p','','No events yet.'))
+  for (const row of rows) {
+    const details=node('details')
+    details.append(node('summary','',new Date(row.at).toLocaleString()+' · '+row.event+' · '+(row.status || '#'+row.revision)))
+    details.ontoggle=()=>{
+      if (details.open && !details.querySelector('pre')) details.append(node('pre','',JSON.stringify(row,null,2)))
+    }
+    container.append(details)
+  }
+}
+function enableDrag(btn,b) {
+  let origin,delta
+  btn.onpointerdown=e=>{
+    if (!e.isPrimary) return
+    e.stopPropagation()
+    btn.setPointerCapture(e.pointerId)
+    origin=e.clientY
+    delta=0
+  }
+  btn.onpointermove=e=>{
+    if (origin==null) return
+    delta=Math.round((e.clientY-origin)*4/pixels)*15
+    btn.style.transform='translateY('+delta*pixels/60+'px)'
+  }
+  btn.onpointercancel=()=>{origin=null;btn.style.transform=''}
+  btn.onpointerup=e=>{
+    if (origin==null) return
+    btn.onpointercancel()
+    if (!delta) return
+    btn.addEventListener('click',event=>event.stopImmediatePropagation(),{capture:true,once:true})
+    const start=b.start+delta*60000,end=b.end+delta*60000
+    if (day(start)!==day(b.start) || day(end)!==day(b.end)) return toast('Use Edit to change the day.')
+    change('blocks:save',{block:{...b,start,end},tags:b.tags},'Time confirmed')
   }
 }

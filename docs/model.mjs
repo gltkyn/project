@@ -87,6 +87,7 @@ export function rename(book, kind, id, text) {
   if (!text.trim()) throw Error('Please write something first.')
   const record = find(book,kind,id)
   if (kind==='tasks' && text.trim()!==record.text) delete record.diaryManaged
+  if (kind==='entries' && text!==record.text) delete record.question
   record.text = kind === 'entries' ? text : text.trim()
   if (kind==='dones') for (const block of book.blocks) {
     if (block.doneId===id) block.text=record.text
@@ -109,7 +110,7 @@ export function remove(book,kind,id,now=Date.now()) {
   if (kind==='blocks' && item.taskId) {
     const task=find(book,'tasks',item.taskId)
     delete task.diaryManaged
-    if (!item.session && task.status==='Open') task.plannedTime=null
+    if (!item.session && task.status==='Open' && !task.conflict) task.plannedTime=null
   }
   if (kind === 'dones') for (const b of book.blocks) if (b.doneId===id) b.doneId=null
   if (kind === 'entries') {
@@ -126,7 +127,7 @@ export function remove(book,kind,id,now=Date.now()) {
 export function occupied(block) {
   const s=block.session
   if (!s) return block
-  return s.confirmed ? s : {start:Math.min(block.start,s.start),end:Math.max(block.end,s.end)}
+  return s.confirmed ? s : {start:Math.min(block.start,s.start),end:s.reservedUntil ?? Math.max(block.end,s.end)}
 }
 export function schedule(book,{ id, text, taskId, start, end }) {
   if (!(end > start)) throw Error('Check the block times.')
@@ -157,6 +158,8 @@ export function validate(book) {
       seen.add(x.id)
     }
   }
+  for (const e of book.entries) if (e.question!==undefined)
+    check(Number.isInteger(e.question?.minutes) && e.question.minutes>0 && e.question.minutes<1440 && typeof e.question.subject==='string')
   const tasks = new Map(book.tasks.map(t => [t.id,t]))
   const entries = new Set(book.entries.map(e => e.id))
   const completed = new Set()
@@ -177,12 +180,15 @@ export function validate(book) {
   }
   for (const task of book.tasks) {
     check(task.status === (completed.has(task.id) ? 'Completed' : 'Open'))
+    for (const key of ['trip','waitingSlot','conflict']) check(task[key]===undefined || typeof task[key]==='boolean')
+    if (task.conflict) check(task.plannedDay && task.plannedTime && task.minutes)
     if (task.durationEntryId!==undefined)
       check(entries.has(task.durationEntryId) && task.entryId!==task.durationEntryId && task.minutes && !task.diaryManaged)
     if (task.diaryManaged!==undefined) check(task.diaryManaged===true && task.entryId && task.status==='Open')
   }
   const suggestions=new Set()
   for (const b of book.blocks) {
+    if (b.locationGhost!==undefined) check(b.ghost && typeof b.locationGhost?.place==='string' && typeof b.locationGhost.provisional==='boolean')
     if (b.ghost!==undefined) {
       const task=tasks.get(b.taskId)
       check(b.ghost===true && task?.status==='Open' && !b.session && !b.doneId &&
@@ -191,6 +197,8 @@ export function validate(book) {
     }
     if (b.session!==undefined) {
       check(validSession(b.session))
+      if (b.session.reservedUntil!==undefined)
+        check(validTime(b.session.reservedUntil) && b.session.reservedUntil>=b.session.end && b.session.reservedUntil<=b.end)
       if (!b.session.confirmed) check(!b.doneId && b.session.start<b.end && b.session.end<=b.end)
     }
   }
@@ -215,3 +223,4 @@ export function validSession(s) {
   }
   return true
 }
+

@@ -216,3 +216,14 @@ html, body {overflow:clip}
   background:#191a29; border-color:#343448; color:#ceccdb; box-shadow:none
 }
 #notice.quiet button {font-weight:500}
+
+.strands {max-height:19vh; overflow:auto}
+.strand {display:flex;align-items:center;gap:5px;color:var(--accent);opacity:.42;font-size:.78rem;padding:0 8px}
+.strand:is(:focus-within,:active,.lit) {opacity:1}
+.strand i {flex:1;min-width:12px;border-top:1px solid currentColor}
+.strand button {display:block;min-width:0;max-width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.block.collision {right:2px;left:auto;width:47%;min-height:36px;background:#572e39;color:#ffe3dc;border-color:#f9ad91;z-index:2;font-size:.8rem}
+.block.suggestion {touch-action:none}
+#hours .block .place {font-size:.73rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.machine details {padding:10px 0;border-bottom:1px solid var(--line)}
+.machine pre {white-space:pre-wrap;overflow-wrap:anywhere;font-size:.78rem}

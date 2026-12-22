@@ -4,7 +4,7 @@ import {createCoordinator} from '../../docs/coordinator.mjs'
 import {empty,validate,stamp,interval,clock,day,links} from '../../docs/model.mjs'
 
 const today='2026-12-31', tomorrow='2027-01-01'
-const library='  I need to go to library tomorrow and work there for 4 hours.  '
+const library='  I need to work at the library tomorrow for 4 hours.  '
 function setup() {
   let now=stamp(today,'08:05')
   const engine=createCoordinator({now:()=>now})
@@ -20,7 +20,7 @@ function setup() {
   const at=(date,time)=>{now=stamp(date,time)}
   return {book,fire,say,change,remove,at}
 }
-test('Library example links verbatim words, one bullet and one four-hour suggestion in both directions',()=>{
+test('Timed work links verbatim words, one bullet and one four-hour suggestion in both directions',()=>{
   const {book,say,fire}=setup()
   const {entry,item}=say(library)
   assert.equal(entry.text,library)
@@ -64,7 +64,8 @@ test('Firm times move ghosts without changing IDs and never move each other',()=
   const {item:busy,auto}=say('I will walk tomorrow from 09:30 to 10:00.')
   assert.equal(auto.conflict,true)
   assert.deepEqual([busy.plannedDay,busy.plannedTime,busy.minutes],[tomorrow,'09:30',30])
-  assert.equal(book.blocks.length,2)
+  assert.equal(book.blocks.length,3)
+  assert.equal(book.blocks.find(b=>b.taskId===busy.id).ghost,true)
   assert.equal(book.blocks.find(b=>b.taskId===call.id).start,stamp(tomorrow,'09:00'))
 })
 
@@ -90,7 +91,7 @@ test('An undated ghost can move across midnight and confirmation pins the same b
   assert.equal(b.ghost,undefined)
   assert.deepEqual([item.plannedDay,item.plannedTime,item.minutes],[tomorrow,'20:00',30])
   assert.equal(say('I will read tomorrow from 20:00 to 21:00.').auto.conflict,true)
-  assert.equal(book.blocks.length,2)
+  assert.equal(book.blocks.length,3)
   assert.equal(clock(b.start),'20:00')
 })
 
@@ -102,7 +103,7 @@ test('An automatic batch fits around stated times, links in clause order and nev
   assert.deepEqual(items.map(t=>clock(book.blocks.find(b=>b.taskId===t.id).start)),['10:00','09:00','10:30'])
   const overlap=say('I will study tomorrow from 14:00 to 16:00. I will write tomorrow from 15:00 to 17:00.')
   assert.equal(overlap.items.length,2)
-  assert.equal(book.blocks.length,4)
+  assert.equal(book.blocks.length,5)
   assert.equal(overlap.items[1].plannedTime,'15:00')
 })
 
@@ -244,7 +245,7 @@ test('A time followed by a duration produces a firm block or keeps the Todo if b
     assert.equal(say('That takes one hour and thirty minutes.').item,item)
     assert.equal(item.minutes,90)
     const b=book.blocks.find(b=>b.taskId===item.id)
-    if (busy) assert.equal(b,undefined)
+    if (busy) assert.equal(b.ghost,true)
     else assert.deepEqual([b.ghost,clock(b.start),clock(b.end)],[undefined,'14:00','15:30'])
   }
 })
@@ -343,3 +344,4 @@ test('A duration follow-up can reuse the only available gap',()=>{
   assert.equal(slots.length,1)
   assert.deepEqual([clock(slots[0].start),clock(slots[0].end),item.minutes],['09:00','10:00',60])
 })
+

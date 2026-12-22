@@ -1,4 +1,5 @@
 // Second layer: bind registered functions to protocol steps once at startup.
+import {answer} from './answers.mjs'
 import * as primitives from './primitives.mjs'
 import * as model from './model.mjs'
 import * as session from './librarian.mjs'
@@ -23,6 +24,8 @@ function location(book,id,start,place) {
 export function functions(now=primitives.now) {
   return {
     ...model.recordOperations,
+    'question.answer':op(3,answer),
+    'question.ask':op(2,(entry,analysis)=>{if (analysis?.question) entry.question=analysis.question}),
     'clock.now':op(0,now),
     'list.move':op(4,primitives.move),
     'list.delete':op(3,primitives.del),
@@ -63,3 +66,4 @@ export function functions(now=primitives.now) {
     'library.restore':op(3,restore)
   }
 }
+

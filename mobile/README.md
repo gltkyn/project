@@ -1,4 +1,13 @@
-# Daybook 0.4.3
+# Daybook 0.5.0
+
+## Core review
+
+- The feather menu includes **Pending questions**, **Connection lines** and **Machine history**. Unanswered duration questions survive closing the app. **Set duration** is also available on an open Todo. While writing, shared words show possible links. On saved entries the lines follow stored IDs. Tap to highlight or open a linked record.
+- Drag a ghost vertically in 15-minute steps to confirm a time. When a ghost is due, the Diary offers a shortcut to the Todo. Only the user can confirm that it happened.
+- Location suggestions use the editable [activity dictionary](activities.toml). Run `python3 mobile/activities.py` after editing it. Explicit places override defaults. A majority across at least two confirmed days at the same weekday and local hour counts as usual. Unknown periods are provisional. Confirmed sessions trigger reconsideration of future location ghosts.
+- History includes prior text even after edits, deletion, undo and backup restore. It remains in this browser until site data is erased. Backups contain the current book only. Clear the separate execution log in **Machine history**.
+- Pinned for later discussion — promises and dates as fixed Timeline points, a separate arrival Todo 15 minutes early, and protection against automatic movement. No appointment inference or arrival buffer is active. Map-based travel estimates remain postponed.
+
 
 See the [mobile catalogue](CATALOGUE.md) for functions, lists, tags, events and protocols.
 
@@ -8,7 +17,7 @@ A small, device-local web app. It starts on Diary, between Timeline and Done. To
 
 ## Diary → Todo → Block → Timeline
 
-Write **I need to go to library tomorrow and work there for 4 hours.** Press Enter or tap Send. Diary keeps your words. The Librarian adds **Work at the library** to Todo and looks for four free hours tomorrow. With an empty day, Timeline shows a dashed **Ghost** from 09:00 to 13:00.
+Write **I need to go to library tomorrow and work there for 4 hours.** Press Enter or tap Send. Diary keeps your words. The Librarian adds **Go to the library** and **Work at the library** to Todo and looks for four free hours tomorrow. With an empty day, Timeline shows a dashed **Ghost** from 09:00 to 13:00. Supply the travel duration separately to suggest a trip immediately before work.
 
 - Tap **Manage todos** in the brief notice to see the list. Tap the calendar beside a Todo to edit its ghost, or swipe from Diary to Timeline. The view is already on the new block. Tap the block to open the Todo or its original Diary entry.
 - Tap **Confirm time** to keep the slot, adjust the time before confirming, or choose **Remove time** to keep just the Todo. Starting a session also accepts the time.
@@ -30,7 +39,7 @@ Write **I need to go to library tomorrow and work there for 4 hours.** Press Ent
 | I might call tomorrow. | Review the proposal. |
 | I didn’t call. | Diary only. |
 
-A duration follow-up such as “It will take 30 minutes” or “That takes one hour” applies only to the immediately preceding entry on the same local day. It needs a single open automatic Todo without a stated duration, firm block or manual corrections. A placeholder ghost can be replaced. It respects a stated start and date. Otherwise it can suggest a ghost. Unresolved references stay in Diary.
+A duration follow-up such as “It will take 30 minutes” or “That takes one hour” applies only to the immediately preceding entry on the same local day. It needs a single open automatic Todo without a stated duration, firm block or manual corrections. A placeholder ghost can be replaced. It respects a stated start and date. Otherwise it can suggest a ghost. For an unresolved duration, choose an open Todo in Pending questions.
 
 ### Scheduling
 
@@ -40,7 +49,7 @@ When a clear plan lacks both a start and a duration, a ghost suggests 30 minutes
 
 Ghosts use quarter-hour starts between 09:00 and 21:00. A stated date stays fixed. With a duration and no date the search covers today and the next six local dates. The app checks time availability. It keeps place information on the Todo and does not infer travel or location availability.
 
-Firm plans and recorded sessions are protected. A new firm plan can move overlapping ghosts to other gaps. If no slot fits, the Todo retains its duration without a block. When two firm times conflict, the new Todo keeps its requested start. Open its calendar to choose another time. A later free interval appears when available.
+Firm plans and recorded sessions are protected. A new firm plan can move overlapping ghosts to other gaps. If no slot fits, the Todo retains its duration without a block. When two firm times conflict, the new Todo keeps its requested start. The notice opens its original time on Timeline. An alternative ghost appears when a gap is available.
 
 ### Editing and manual input
 
@@ -72,9 +81,9 @@ The mobile Librarian runs on the phone. Use **Interpret Diary** or switch to **D
 | 17:54 | I started | Work starts six minutes early. The planned times stay on the block. |
 | 18:30 | a break | The strip switches from green to amber. |
 | 18:34 | over | Work resumes. |
-| 20:00 | No entry needed | Review shows 2 h 2 min active and 4 min on break. |
+| 19:54 | No entry needed | Review shows 1 h 56 min active and 4 min on break. |
 
-- Start matches one unfinished block in progress or starting within 15 minutes. No match, conflicts or several candidates leave the entry in Diary. Cues match the entire entry without regard to case or trailing periods and exclamation points. **Over** only ends a break. **I finished** ends the session early.
+- A named start such as **I started working** can match one unique activity within 24 hours. An early start keeps the planned duration and frees the old reservation. A bare **I started** matches one unfinished block in progress or starting within 15 minutes. No match, conflicts or several candidates leave the entry in Diary. Cues match the entire entry without regard to case or trailing periods and exclamation points. **Over** only ends a break. **I finished** ends the session early.
 - Tap the strip above the input or the block on Timeline to inspect it. Multiple breaks and overnight blocks work. A break left open lasts through the end. The clock advances the strip without writing repeated entries.
 - At the end, **Is this what happened?** opens in the app. If the phone suspends or closes Daybook, review is due on return. Writing or another open editor defers the question. Closing the question leaves **Review** available. No background or push notification is required.
 - Confirm the intervals, correct times and location, remove a break, or discard the draft. Confirmation records the actual intervals alongside the original plan and logs Done once, completing a linked Todo. Discarding keeps the diary and plan. An early finish releases the unused time on confirmation. Editing prior diary entries does not replay the session.
@@ -147,3 +156,4 @@ The import protocol tells the Librarian when to ask, wait for a separate answer 
 ## Postponed ideas
 
 - **Phone and PC working together.** Let Daybook compare activity from both devices in one daily review. Keep the source of each observation visible and ask who used the device when the records conflict. Leave the sync method open.
+

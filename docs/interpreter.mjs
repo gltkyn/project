@@ -145,7 +145,7 @@ function inspectAction(raw,now,{kind,cue,review},action,leading,corrections) {
   if (kind==='tasks' && (!v || v.form!=='base') && !/^to-?do/i.test(cue)) warnings.push('Check the action word.')
   if (kind==='dones' && /\b(?:every|often|usually|regularly|almost|nearly|trying)\b/i.test(action)) warnings.push('Check completion.')
   if (when.deadline) warnings.push('A deadline does not specify a start.')
-  return {raw,kind,text:upper(title),date,start,end,minutes,location,evidence,warnings:[...new Set(warnings)]}
+  return {raw,kind,text:upper(title),...(travel && location && kind==="tasks"?{journey:location}:{}),date,start,end,minutes,location,evidence,warnings:[...new Set(warnings)]}
 }
 
 // Safe default for unusual or oversized notes. Diary always saves the original.
@@ -173,3 +173,4 @@ export function interpret(text,now) {
   }
   return result
 }
+

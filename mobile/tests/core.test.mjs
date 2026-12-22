@@ -1,0 +1,150 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {empty,stamp,clock,validate,schedule,occupied} from '../../docs/model.mjs'
+import {createCoordinator,openBook,submit,history,clearLog} from '../../docs/coordinator.mjs'
+import {enqueue} from '../../docs/storage.mjs'
+import {reconsider} from '../../docs/blocks.mjs'
+import activities from '../../docs/activities.mjs'
+const date='2026-12-22'
+const at=time=>stamp(date,time)
+function setup() {
+  const book=empty()
+  let now=at('08:00')
+  const engine=createCoordinator({now:()=>now})
+  const send=(event,payload)=>{
+    const result=engine.dispatch(event,book,payload)
+    validate(book)
+    return result
+  }
+  return {book,send,say:text=>send('diary:submit',{text}),time:t=>{now=at(t)}}
+}
+
+test('Trip and work have separate completion and duration, with no invented travel time',()=>{
+  const {book,say,send}=setup()
+  const {items:[work,trip],entry}=say('I need to go to the library tomorrow and work there for 4 hours.')
+  assert.deepEqual([work.minutes,trip.minutes,trip.text],[240,null,'Go to the library'])
+  assert.equal(trip.entryId,entry.id)
+  assert.equal(book.blocks.length,1)
+  const b=send('question:answer',{id:trip.id,minutes:25})
+  assert.equal(b.end,book.blocks.find(x=>x.taskId===work.id).start)
+  send('todo:complete',{id:trip.id})
+  assert.equal(work.status,'Open')
+  assert.equal(book.blocks.length,1)
+})
+test('Follow-up survives interruption, updates only the selected task and cannot replay',()=>{
+  const {book,send,say}=setup()
+  const a=say('I need to make a pie tomorrow.').item
+  const b=say('I must read tomorrow.').item
+  say('Nice weather.')
+  const {entry}=say('The pie will take 45 minutes.')
+  assert.equal(entry.question.minutes,45)
+  Object.assign(book,validate(JSON.parse(JSON.stringify(book))))
+  const payload={id:a.id,entryId:entry.id}
+  send('question:answer',payload)
+  assert.equal(book.tasks.find(t=>t.id===a.id).minutes,45)
+  assert.equal(book.tasks.find(t=>t.id===b.id).minutes,null)
+  assert.equal(book.blocks.filter(t=>t.taskId===a.id).length,1)
+  assert.throws(()=>send('question:answer',{...payload,id:b.id}))
+})
+test('Overlapping requests keep the stated time and offer a movable ghost',()=>{
+  const {book,send,say}=setup()
+  say('I will read today from 14:00 to 16:00.')
+  const {item}=say('I will walk today from 15:00 to 16:00.')
+  assert.equal(item.plannedTime,'15:00')
+  assert.ok(item.conflict)
+  const b=book.blocks.find(x=>x.ghost)
+  assert.equal(b.taskId,item.id)
+  send('blocks:save',{block:{...b,start:at('17:00'),end:at('18:00')}})
+  assert.equal(item.conflict,undefined)
+  assert.equal(item.plannedTime,'17:00')
+  assert.equal(book.blocks.find(x=>x!==b).start,at('14:00'))
+})
+test('Confirmed weekday routines change a provisional location while preserving the ghost ID',()=>{
+  assert.equal(Object.keys(activities).length,100)
+  const {book,say}=setup()
+  say('I need to make a pie today for 30 minutes.')
+  const [ghost]=book.blocks
+  assert.equal(ghost.locationGhost.provisional,true)
+  for (const d of ['2026-12-08','2026-12-15']) {
+    for (const [time,endTime,location] of [['09:00','10:00','Library'],['10:00','11:00','Home']]) {
+      const start=stamp(d,time),end=stamp(d,endTime)
+      const b=schedule(book,{text:'History',start,end})
+      b.session={start,end,location,breaks:[],confirmed:true}
+    }
+  }
+  reconsider(book,at('08:00'))
+  validate(book)
+  assert.equal(clock(ghost.start),'10:00')
+  assert.deepEqual(ghost.locationGhost,{place:'home',provisional:false})
+})
+test('Named start six hours early frees the original reservation and keeps duration',()=>{
+  const {book,say,time}=setup()
+  say('I will work today from 18:00 to 20:00.')
+  time('12:00')
+  assert.equal(say('I started').observed,undefined)
+  const b=say('I started working.').observed
+  assert.equal(b.session.end,at('14:00'))
+  assert.equal(occupied(b).end,at('14:00'))
+  schedule(book,{text:'Other',start:at('18:00'),end:at('20:00')})
+  validate(book)
+})
+
+// Small transaction double for the storage boundary. Commit only when the
+// read callback finishes. Browser integration still requires IndexedDB.
+function memoryStore() {
+  const data=new Map()
+  globalThis.IDBKeyRange={bound:([name])=>name}
+  globalThis.indexedDB={open(){
+    const req={result:{transaction(){
+      const copy=structuredClone(data)
+      const tx={abort(){tx.aborted=true},objectStore(){return store}}
+      const store={
+        get(key){
+          const r={result:copy.get(JSON.stringify(key))}
+          queueMicrotask(()=>{
+            r.onsuccess()
+            if (tx.aborted) return tx.onabort()
+            data.clear()
+            copy.forEach((v,k)=>data.set(k,structuredClone(v)))
+            tx.oncomplete()
+          })
+          return r
+        },
+        add(v,k){assert.ok(!copy.has(JSON.stringify(k)));store.put(v,k)},
+        put(v,k){copy.set(JSON.stringify(k),structuredClone(v))},
+        getAll(name){
+          const r={result:[...copy].filter(([k])=>JSON.parse(k)[0]===name).map(([,v])=>v)}
+          queueMicrotask(()=>r.onsuccess())
+          return r
+        },
+        delete(name){for(const k of copy.keys()) if(JSON.parse(k)[0]===name) copy.delete(k)}
+      }
+      return tx
+    }}}
+    queueMicrotask(()=>req.onsuccess())
+    return req
+  }}
+}
+test('FIFO recovery, waiting dependencies, stale tabs, failed writes and independent logs',async()=>{
+  memoryStore()
+  const before=await openBook()
+  for(const [id,text] of ['I will work today from 09:00 to 21:00.','I must read today for 30 minutes.','I need to bake a pie tomorrow.','I need to walk tomorrow.'].entries())
+    await enqueue(before,{event:'diary:submit',payload:{text},at:at('08:00')+id,id:String(id)})
+  const recovered=await openBook()
+  assert.equal(recovered.revision,4)
+  assert.equal(recovered.book.tasks[0].text,'Walk')
+  assert.equal(recovered.book.tasks.find(t=>t.text==='Read').waitingSlot,true)
+  assert.equal((await openBook()).revision,4)
+  await assert.rejects(submit(before,'diary:submit',{text:'stale'}))
+  await assert.rejects(submit(recovered,'question:answer',{id:'missing',minutes:5}))
+  const walk=recovered.book.tasks[0]
+  const {current}=await submit(recovered,'question:answer',{id:walk.id,minutes:25})
+  assert.equal(current.book.tasks[0].minutes,25)
+  const changes=await history()
+  assert.equal(changes.length,5)
+  assert.ok(changes.some(r=>r.changes.some(c=>c.id===walk.id && c.after?.minutes===25)))
+  assert.equal((await history('log')).length,6)
+  await clearLog()
+  assert.equal((await history('log')).length,0)
+  assert.deepEqual(await history(),changes)
+})
