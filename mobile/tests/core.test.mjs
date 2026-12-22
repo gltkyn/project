@@ -148,3 +148,24 @@ test('FIFO recovery, waiting dependencies, stale tabs, failed writes and indepen
   assert.equal((await history('log')).length,0)
   assert.deepEqual(await history(),changes)
 })
+
+test('A day and clock range before the intent schedule one linked study block',()=>{
+  for (const text of [
+    'tomorrow from 14:00 to 16:00 I will study',
+    'Tomorrow, from 14:00 to 16:00, I will study.',
+    'Between 2 pm and 4 pm tomorrow, I will study.',
+    'I will study tomorrow from 14:00 to 16:00'
+  ]) {
+    const {book,say}=setup()
+    const {entry}=say(text)
+    assert.equal(book.tasks.length,1,text)
+    const [task]=book.tasks
+    assert.equal(task.entryId,entry.id)
+    assert.equal(task.text,'Study')
+    assert.equal(book.blocks.length,1)
+    const [block]=book.blocks
+    assert.equal(block.taskId,task.id)
+    assert.equal(block.start,stamp('2026-12-23','14:00'))
+    assert.equal(block.end,stamp('2026-12-23','16:00'))
+  }
+})
