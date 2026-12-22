@@ -1,4 +1,6 @@
 // Second layer: bind registered functions to protocol steps once at startup.
+import {searchIndex} from './search.mjs'
+import {rememberReview,resolveReview,dismiss} from './reviews.mjs'
 import {generate,saveRoutine} from './daily.mjs'
 import {answer} from './answers.mjs'
 import * as primitives from './primitives.mjs'
@@ -28,10 +30,13 @@ export function functions(now=primitives.now) {
     'daily.save':op(3,saveRoutine),
     'daily.generate':op(2,generate),
     'question.answer':op(3,answer),
-    'question.ask':op(2,(entry,analysis)=>{if (analysis?.question) entry.question=analysis.question}),
+    'question.ask':op(2,rememberReview),
+    'review.dismiss':op(2,dismiss),
+    'review.resolve':op(2,resolveReview),
     'clock.now':op(0,now),
     'list.move':op(4,primitives.move),
     'list.delete':op(3,primitives.del),
+    'library.search':op(1,searchIndex),
     'library.shelf':op(2,shelf),
     'list.copy':op(1,primitives.copy),
     'tags.set':op(4,setTags),

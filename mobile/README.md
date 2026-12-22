@@ -1,4 +1,10 @@
-# Daybook 0.6.0
+# Daybook 0.6.1
+
+## Search and review
+
+Open **Search** from the feather menu. Combine words, places and exact single-word tags like `read #books`. Narrow the results by date and record type. Search runs on the current book on this device. Dates use the planned day for dated Todos and Dones, the actual or planned interval for blocks, and the creation date otherwise.
+
+**Pending questions** keeps new Diary actions that need review after the notice fades. Choose individual actions or keep the remaining text in Diary only. If multiple open Todos match a completion, choose the dated copy or log a separate Done. A dismissed action stays available through **Inspect words and actions**. Editing the source text clears obsolete requests.
 
 ## Daily and Tags
 

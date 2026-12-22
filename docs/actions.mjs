@@ -82,7 +82,9 @@ export function prepare(book,raw,created,entryId=null,now=created) {
         if (later) alternative={start:clock(later.start),end:clock(later.end)}
       }
     }
-    if (matches.length && !match) warnings.push('A similar Todo is already open.')
+    const matchIds=p.kind==='dones' ? matches.map(t=>t.id) : []
+    if (matchIds.length>1) warnings.push('Choose which Todo to complete or log a separate Done.')
+    else if (matches.length && !match) warnings.push('A similar Todo is already open.')
     let suggested=null
     if (p.minutes && !p.start && p.kind==='tasks' && !p.warnings.length) {
       const available=withoutPlaceholder(book,p.durationFor)
@@ -91,7 +93,7 @@ export function prepare(book,raw,created,entryId=null,now=created) {
     }
     const start=suggested?clock(suggested.start):p.start
     const end=suggested?clock(suggested.end):p.end
-    return {...p,warnings,clear,conflict,part,used,start,end,alternative,suggestedDay:suggested?day(suggested.start):null,proposed:!!suggested,matchId:match?.id||null,
+    return {...p,warnings,clear,conflict,part,used,start,end,alternative,suggestedDay:suggested?day(suggested.start):null,proposed:!!suggested,matchIds,matchId:match?.id||null,
       bookTime:!!(start && end && !conflict)}
   })
   const only=drafts.length===1 && drafts[0]
