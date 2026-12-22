@@ -117,6 +117,33 @@ The review compares each observation with overlapping confirmed Timeline session
 
 Run `node --test mobile/tests/activity.test.mjs`.
 
+## High priority — Guided import
+
+On a fresh install, bring in old Todos, notes, YouTube Watch Later lists, Pinterest pins and browser bookmarks. Give the user a chance to open a bookmark saved two years ago or make time for a video they meant to watch.
+
+### Teach the importer once per file structure
+
+1. Read a local file. A JSON or TOML parser knows the syntax. The importer still needs to discover where each item begins and what its fields mean.
+2. Show a few repeating records side by side. Highlight a field in the original and ask a concrete question such as “Use `folder` as a tag for all 218 bookmarks?” Offer **Yes**, **Choose another meaning** and **Ignore this field**. Let the user mark the repeating group if the importer guessed wrong.
+3. Repeat for title or header, tags, timestamp, URL, body and other useful fields. Ask what a timestamp means. A date saved two years ago belongs in the item's history and never becomes a deadline by default.
+4. Apply the answers across the file. Preview the resulting items, flag exceptions and possible duplicates, and let the user correct the mapping before confirming the import. Offer to reuse the mapping on later files with the same structure.
+5. Keep the original link and source on each imported item. Let the user choose which items to put on the Timeline as editable ghost blocks. For example, suggest a free slot for one Watch Later video using its duration. Opening the block should lead straight to the video. Leave the rest in the list.
+
+### Reusable parts
+
+Any module can call the whole importer or use individual functions. For example, Activity Review could reuse field mapping without creating Todos.
+
+| Function | Input → output |
+| --- | --- |
+| `read_file` | File → parsed data |
+| `find_records` | Parsed data → candidate repeating groups and samples |
+| `suggest_mapping` | Samples and destination fields → proposed meanings |
+| `ask_mapping` | Proposal and examples → question for the user |
+| `apply_answer` | Mapping and user answer → revised mapping |
+| `preview_import` | Records, mapping and existing items → proposed items, duplicates and exceptions |
+
+The import protocol tells the Librarian when to ask, wait for a separate answer event and resume. After confirmation, reuse the existing list operations and scheduling protocol. The importer itself never writes to the library or schedules time.
+
 ## Postponed ideas
 
 - **Phone and PC working together.** Let Daybook compare activity from both devices in one daily review. Keep the source of each observation visible and ask who used the device when the records conflict. Leave the sync method open.
