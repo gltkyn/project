@@ -118,7 +118,7 @@ Named JavaScript functions and assigned function expressions in the mobile runti
   - [`icon(key)`](../docs/icons.mjs#L18)
 - [index.html](../docs/index.html)
 - [interpreter.mjs](../docs/interpreter.mjs) imports phrases.mjs, tokenize.mjs, english.mjs, when.mjs
-  - [`upper(s)`](../docs/interpreter.mjs#L11) · [`placeName(s)`](../docs/interpreter.mjs#L12) · [`sentences(tokens, text)`](../docs/interpreter.mjs#L13) · [`flush()`](../docs/interpreter.mjs#L17) · [`splitClauses(sentence)`](../docs/interpreter.mjs#L35) · [`intent(text)`](../docs/interpreter.mjs#L41) · [`inspectClause(raw, now)`](../docs/interpreter.mjs#L68) · [`skip(reason)`](../docs/interpreter.mjs#L70) · [`inspectAction(raw, now, {kind,cue,review}, action, leading, corrections)`](../docs/interpreter.mjs#L112) · [`interpret(text, now)`](../docs/interpreter.mjs#L152)
+  - [`upper(s)`](../docs/interpreter.mjs#L11) · [`placeName(s)`](../docs/interpreter.mjs#L12) · [`sentences(tokens, text)`](../docs/interpreter.mjs#L13) · [`flush()`](../docs/interpreter.mjs#L17) · [`takeLeadingTimes(text)`](../docs/interpreter.mjs#L35) · [`splitClauses(sentence)`](../docs/interpreter.mjs#L47) · [`intent(text)`](../docs/interpreter.mjs#L54) · [`inspectClause(raw, now)`](../docs/interpreter.mjs#L81) · [`skip(reason)`](../docs/interpreter.mjs#L83) · [`inspectAction(raw, now, {kind,cue,review}, action, leading, corrections)`](../docs/interpreter.mjs#L119) · [`interpret(text, now)`](../docs/interpreter.mjs#L159)
 - [lexical.mjs](../docs/lexical.mjs) imports vocabulary.mjs
   - [`reading(word)`](../docs/lexical.mjs#L29)
 - [librarian.mjs](../docs/librarian.mjs) imports model.mjs
@@ -155,7 +155,7 @@ Named JavaScript functions and assigned function expressions in the mobile runti
 - [touch.png](../docs/touch.png)
 - [vocabulary.mjs](../docs/vocabulary.mjs)
 - [when.mjs](../docs/when.mjs) imports model.mjs, english.mjs
-  - [`dateFor(phrase, now, isPast)`](../docs/when.mjs#L19) · [`minuteCount(value, unit)`](../docs/when.mjs#L47) · [`parseClock(raw)`](../docs/when.mjs#L56) · [`rangeClocks(a, b, warnings)`](../docs/when.mjs#L69) · [`extractWhen(text, now, isPast)`](../docs/when.mjs#L87) · [`uncertain(value)`](../docs/when.mjs#L90) · [`followUpMinutes(raw, now)`](../docs/when.mjs#L186)
+  - [`dateFor(phrase, now, isPast)`](../docs/when.mjs#L18) · [`minuteCount(value, unit)`](../docs/when.mjs#L46) · [`parseClock(raw)`](../docs/when.mjs#L58) · [`rangeClocks(a, b, warnings)`](../docs/when.mjs#L71) · [`extractWhen(text, now, isPast)`](../docs/when.mjs#L89) · [`uncertain(value)`](../docs/when.mjs#L92) · [`followUpMinutes(raw, now)`](../docs/when.mjs#L188)
 
 ## Offline tokenizer
 

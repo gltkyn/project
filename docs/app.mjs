@@ -1052,7 +1052,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.5.0 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.5.1 · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return
