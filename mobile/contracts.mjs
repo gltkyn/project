@@ -39,6 +39,8 @@ export const contracts={
   'draft.schedule':['book item draft range','block','Schedules linked time'],
   'todo.complete':['book id','Done','Closes Todo and inserts Done'],
   'todo.reopen':['book id','void','Reopens Todo and removes Done'],
+  'blocks.nextSuggestion':['book taskId now','slot or null','Preview a compatible free gap without reserving it'],
+  'blocks.acceptSuggestion':['book payload now','ghost block','Recheck availability and move or create a tentative block'],
   'blocks.connections':['book','snapshot lookup functions','Resolves sources, bullets and chronological blocks by ID'],
   'blocks.needsTodo':['block','boolean','Checks if a new block needs a Todo'],
   'blocks.save':['book block newTask now','block','Adds or edits linked time and relocates displaced ghosts'],

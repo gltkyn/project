@@ -101,6 +101,14 @@ export const workflows = {
   ],'item'),
   'todo.complete':event([step('todo.complete',[book,p('id')],'done')],'done'),
   'todo.reopen':event([step('todo.reopen',[book,p('id')])]),
+  'blocks.nextSuggestion':event([
+    step('clock.now',[],'now'),
+    step('blocks.nextSuggestion',[book,p('taskId'),ref('now')],'slot')
+  ],'slot'),
+  'blocks.acceptSuggestion':event([
+    step('clock.now',[],'now'),
+    step('blocks.acceptSuggestion',[book,payload,ref('now')],'block')
+  ],'block'),
   'blocks.connections':event([step('blocks.connections',[book],'index')],'index'),
   'blocks.save':event([
     step('clock.now',[],'now'),
@@ -145,6 +153,8 @@ export const events = {
   'diary:link':'diary.link',
   'todo:complete':'todo.complete',
   'todo:reopen':'todo.reopen',
+  'ghost:preview':'blocks.nextSuggestion',
+  'ghost:move':'blocks.acceptSuggestion',
   'blocks:connections':'blocks.connections',
   'blocks:save':'blocks.save',
   'blocks:free-slot':'blocks.freeSlot',

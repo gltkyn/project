@@ -7,7 +7,7 @@ import * as primitives from './primitives.mjs'
 import * as model from './model.mjs'
 import * as session from './librarian.mjs'
 import {recordTypes} from './record-types.mjs'
-import {connections,needsTodo,saveBlock,suggestSlot} from './blocks.mjs'
+import {nextSuggestion,acceptSuggestion,connections,needsTodo,saveBlock,suggestSlot} from './blocks.mjs'
 import {prepare,draftOperations,automaticDrafts,captureDrafts,revise} from './actions.mjs'
 import {shelf} from './lists.mjs'
 import {setTags,listTags} from './tags.mjs'
@@ -63,6 +63,8 @@ export function functions(now=primitives.now) {
     ...draftOperations,
     'todo.complete':op(2,model.complete),
     'todo.reopen':op(2,model.reopen),
+    'blocks.nextSuggestion':op(3,nextSuggestion),
+    'blocks.acceptSuggestion':op(3,acceptSuggestion),
     'blocks.connections':op(1,connections),
     'blocks.needsTodo':op(1,needsTodo),
     'blocks.save':op(4,saveBlock),

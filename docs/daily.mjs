@@ -25,6 +25,12 @@ export function generate(book,now) {
   return copies
 }
 
+export function repeatAfter(book,task,now) {
+  const dates=[day(now),task.plannedDay || '']
+  for (const b of book.blocks) if (b.taskId===task.id) dates.push(day(b.start))
+  return dates.sort().at(-1)
+}
+
 export function saveRoutine(book,input,now) {
   const text=input.text.trim()
   const {minutes,weekdays,paused}=input
@@ -37,6 +43,13 @@ export function saveRoutine(book,input,now) {
   const fields={text,weekdays:[...new Set(weekdays)],minutes:minutes??null,location:input.location?.trim()||'',
     tags:normalizeTags(input.tags??[]),paused:paused===true}
   if (input.id) Object.assign(find(book,'routines',input.id),fields)
-  else add(book.routines,makeRecord(text,{...fields,lastDay:''},id(),now))
+  else {
+    const source=input.sourceId && find(book,'tasks',input.sourceId)
+    if (source && (source.routineId || source.status!=='Open' || source.trip))
+      throw Error('Reopen the Todo to check its routine.')
+    const lastDay=source ? repeatAfter(book,source,now) : ''
+    const routine=add(book.routines,makeRecord(text,{...fields,lastDay},id(),now))
+    if (source) source.routineId=routine.id
+  }
   return generate(book,now)
 }
