@@ -1,3 +1,4 @@
+import {observations,assess,summary} from './activity.mjs'
 import {tagField} from './tag-field.mjs'
 import {pending,running,segments} from './librarian.mjs'
 import {atHome,hasHome,rememberHome,forgetHome} from './home.mjs'
@@ -612,6 +613,7 @@ $('#mode').onclick = () => {
     if (live().entries.length) diaryScroll(true)
     else toast('No entries yet.')
   })
+  item('Review activity','blocks',reviewActivity,'Compare browser and app history with confirmed sessions')
   item('Home location','blocks',homeSettings,hasHome()?'Enabled on this device':'Optional · off')
   item('Backup and restore','backup',backups)
 }
@@ -964,7 +966,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.4.2 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.4.3 · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return
@@ -1016,4 +1018,67 @@ try {
   if (storageError) toast('Offline loading unavailable. Keep a backup.')
 } catch {
   toast('Unable to open local storage. Nothing will be saved.','Reload',() => location.reload(),0)
+}
+
+function reviewActivity() {
+  show('Review activity')
+  form.append(node('p','','Choose local JSON files with browser visits or foreground app sessions. Closing this review clears the files and answers.'))
+  const when=field('Day','date',day())
+  when.max=day()
+  const files=field('Activity files','file')
+  files.multiple=true
+  files.accept='.json,application/json'
+  const report=node('p','slot'), results=node('div')
+  report.setAttribute('role','status')
+  form.append(report,results)
+  let version=0
+  sheet.addEventListener('close',()=>{
+    version++
+    files.value=''
+    results.replaceChildren()
+    report.textContent=''
+  },{once:true})
+  files.onchange=when.onchange=async()=>{
+    const request=++version
+    results.replaceChildren()
+    report.textContent=''
+    if (!files.files.length || !when.value) return
+    try {
+      const data={browser:[],apps:[]}
+      for (const file of files.files) {
+        const input=JSON.parse(await file.text())
+        if (request!==version) return
+        const visits=input?.browser ?? input?.['Browser History'] ?? []
+        const apps=input?.apps ?? []
+        if (!Array.isArray(visits) || !Array.isArray(apps) || !visits.length && !apps.length)
+          throw Error()
+        data.browser=data.browser.concat(visits)
+        data.apps=data.apps.concat(apps)
+      }
+      const from=stamp(when.value,'00:00'), until=stamp(shift(when.value,1),'00:00')
+      const rows=assess(observations(data,from,Math.min(until,Date.now())),live().blocks)
+      if (!rows.length) { report.textContent='No records for this day.'; return }
+      const update=()=>{
+        const s=summary(rows)
+        report.textContent=['Your confirmed use',s.total?elapsed(s.total)+' in '+s.apps.join(', '):'0m in apps',
+          s.visits?countLabel(s.visits,'visit')+' · '+s.sites.join(', '):'0 visits',
+          rows.filter(r=>r.answer==='unknown').length+' uncertain'].join(' · ')
+      }
+      for (const r of rows) {
+        const time=clock(r.start)+(r.end?' – '+(r.end===until?'24:00':clock(r.end)):'')
+        results.append(node('p','',time+' · '+r.device+' · '+r.label))
+        if (r.context.length) results.append(node('p','caution','At the same time · '+r.context.join(', ')))
+        const question=node('label','','Was this you?')
+        const choice=node('select')
+        for (const [value,label] of [['unknown','Unsure'],['mine','Yes'],['other','Someone else'],['away','Device left behind']])
+          choice.add(new Option(label,value))
+        choice.onchange=()=>{ r.answer=choice.value; update() }
+        question.append(choice)
+        results.append(question,node('hr'))
+      }
+      update()
+    } catch {
+      if (request===version) report.textContent='Check the JSON format, device names and timestamps.'
+    }
+  }
 }
