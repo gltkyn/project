@@ -1,4 +1,12 @@
-# Daybook 0.5.0
+# Daybook 0.6.0
+
+## Daily and Tags
+
+Open the feather menu and choose **Daily → New routine**. Pick weekdays, optionally add minutes, place and tags, then save. Each selected local date gets one separate Todo when the app opens or is idle. Missed dates are skipped. With no duration the ghost uses 30 minutes and the Todo still needs a duration. If today is full the Todo stays open.
+
+Completing or removing a copy leaves the routine in place. Editing, pausing or removing the routine preserves existing copies. Open a generated Todo and tap **Edit routine** to change future copies. Backups include routine definitions and the last date issued.
+
+Choose **Tags** in the feather menu to open tagged Diary entries, Todos, Dones, routines and blocks. Tags on generated Todos are independent copies.
 
 ## Core review
 

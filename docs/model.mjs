@@ -101,6 +101,8 @@ export function rename(book, kind, id, text) {
 export function remove(book,kind,id,now=Date.now()) {
   const item = find(book,kind,id)
   if (kind === 'dones' && item.taskId) return reopen(book,id)
+  if (kind==='routines') for (const task of book.tasks)
+    if (task.routineId===id) delete task.routineId
   if (kind === 'tasks') {
     if (item.status !== 'Open') throw Error('Reopen this Todo first.')
     // Preserve existing history and sessions, release future plans.
@@ -146,6 +148,7 @@ export function validate(book) {
   const check = ok => { if (!ok) throw Error('Invalid or incompatible Daybook backup.') }
   const seen = new Set()
   check(book?.format === 'daybook/1')
+  if (book.routines===undefined) book.routines=[]
   for (const name of kinds) {
     check(Array.isArray(book[name]))
     for (const x of book[name]) {
@@ -160,6 +163,16 @@ export function validate(book) {
   }
   for (const e of book.entries) if (e.question!==undefined)
     check(Number.isInteger(e.question?.minutes) && e.question.minutes>0 && e.question.minutes<1440 && typeof e.question.subject==='string')
+  const routines=new Set()
+  for (const r of book.routines) {
+    check(Array.isArray(r.tags) && typeof r.paused==='boolean' && typeof r.location==='string')
+    check(r.minutes==null || Number.isInteger(r.minutes) && r.minutes>0 && r.minutes<1440)
+    check(Array.isArray(r.weekdays) && r.weekdays.length && new Set(r.weekdays).size===r.weekdays.length &&
+      r.weekdays.every(n=>Number.isInteger(n) && n>=0 && n<7))
+    check(r.lastDay==='' || typeof r.lastDay==='string' && /^\d{4}-\d\d-\d\d$/.test(r.lastDay) &&
+      day(new Date(r.lastDay+'T12:00'))===r.lastDay)
+    routines.add(r.id)
+  }
   const tasks = new Map(book.tasks.map(t => [t.id,t]))
   const entries = new Set(book.entries.map(e => e.id))
   const completed = new Set()
@@ -179,6 +192,7 @@ export function validate(book) {
     completed.add(task.id)
   }
   for (const task of book.tasks) {
+    check(task.routineId===undefined || routines.has(task.routineId))
     check(task.status === (completed.has(task.id) ? 'Completed' : 'Open'))
     for (const key of ['trip','waitingSlot','conflict']) check(task[key]===undefined || typeof task[key]==='boolean')
     if (task.conflict) check(task.plannedDay && task.plannedTime && task.minutes)

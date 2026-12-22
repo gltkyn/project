@@ -1,4 +1,5 @@
 // Second layer: bind registered functions to protocol steps once at startup.
+import {generate,saveRoutine} from './daily.mjs'
 import {answer} from './answers.mjs'
 import * as primitives from './primitives.mjs'
 import * as model from './model.mjs'
@@ -24,6 +25,8 @@ function location(book,id,start,place) {
 export function functions(now=primitives.now) {
   return {
     ...model.recordOperations,
+    'daily.save':op(3,saveRoutine),
+    'daily.generate':op(2,generate),
     'question.answer':op(3,answer),
     'question.ask':op(2,(entry,analysis)=>{if (analysis?.question) entry.question=analysis.question}),
     'clock.now':op(0,now),
