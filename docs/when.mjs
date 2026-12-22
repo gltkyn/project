@@ -15,7 +15,6 @@ const dayPhrase = [
   '\\d{4}-\\d\\d?-\\d\\d?', 'in '+span, span+' ago'
 ].join('|')
 const dayPattern = new RegExp('\\b(?:(?:on|by)\\s+)?('+dayPhrase+')\\b','gi')
-export const dateLead = new RegExp('^((?:(?:on|by) )?(?:'+dayPhrase+')|at \\d{1,2}(?::\\d\\d)?(?:\\s*[ap]m)?)[, ]+(.+)$','i')
 function dateFor(phrase,now,isPast) {
   const today = day(now)
   if (phrase.startsWith('in ') || phrase.endsWith(' ago')) {
@@ -51,7 +50,10 @@ function minuteCount(value,unit) {
 }
 const mixed = new RegExp('\\b('+amount+')\\s+and\\s+a\\s+half\\s+hours?\\b','gi')
 const time = '(?:noon|midnight|\\d{1,2}(?::\\d{2})?(?:\\s*[ap]m)?)'
-const range = new RegExp('\\b(?:from\\s+|between\\s+|at\\s+)?('+time+')\\s*(to|until|till|through|and|[-–—])\\s*('+time+')\\b','gi')
+const clockRange = '(?:from\\s+|between\\s+|at\\s+)?('+time+')\\s*(to|until|till|through|and|[-–—])\\s*('+time+')'
+const range = new RegExp('\\b'+clockRange+'\\b','gi')
+export const dateLead = new RegExp('^((?:(?:on|by) )?(?:'+dayPhrase+'))[, ]+(?=.)','i')
+export const clockLead = new RegExp('^('+clockRange+'|at '+time+')[, ]+(?=.)','i')
 const single = new RegExp('\\b(at|by|around|starting at|from)\\s+('+time+')\\b','gi')
 function parseClock(raw) {
   const value = raw.toLowerCase()

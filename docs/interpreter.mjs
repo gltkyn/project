@@ -1,7 +1,7 @@
 import {phrase,pastAction,planParts} from './phrases.mjs'
 import {tokenize} from './tokenize.mjs'
 import {tagTokens,lookupVerb} from './english.mjs'
-import {extractWhen,dateLead} from './when.mjs'
+import {extractWhen,dateLead,clockLead} from './when.mjs'
 
 const first = /^(?:i (?:need to|have to|must|plan to|intend to|am going to|will|shall|'?ve got to)|i'm going to|i've got to|i'll|remind me to|need to|have to|must|remember to)(?:\s+|$)/i
 const tentative = /^(?:i (?:want to|hope to|would like to|might|may|could|should|can|am planning to)|i'd like to|i'm planning to|maybe i(?:'ll| will| should| could)?)\s+/i
@@ -32,10 +32,23 @@ function sentences(tokens,text) {
   flush()
   return output
 }
+function takeLeadingTimes(text) {
+  const leading=[], sharedDays=[]
+  for (let i=0;i<2;i++) {
+    const date=text.match(dateLead)
+    const m=date || text.match(clockLead)
+    if (!m) break
+    leading.push(m[1])
+    if (date) sharedDays.push(m[1])
+    text=text.slice(m[0].length)
+  }
+  return {leading,sharedDays,text}
+}
 function splitClauses(sentence) {
   // Never detach something that may be inside a quote, question or condition.
   if (/[?"“”‘]/.test(sentence) || conditional.test(sentence)) return [sentence]
-  if (dateLead.test(sentence)) sentence=sentence.replace(/,\s+/, ' ')
+  const {leading,text}=takeLeadingTimes(sentence)
+  sentence=[...leading,text].join(' ')
   return sentence.split(/(?:,?\s+(?:and|but|then)(?:\s+then)?\s+|,\s+)(?=i(?:\s|['’]))/i)
 }
 function intent(text) {
@@ -76,14 +89,8 @@ function inspectClause(raw,now) {
   const corrections=[]
   text=text.replace(/\bther\s+e\b/gi,s=>{corrections.push(s+' → there');return 'there'})
     .replace(/\bfor an? (?=\d)/gi,s=>{corrections.push(s.trim()+' → for');return 'for '})
-  const leading=[]
-  for (let i=0;i<2;i++) {
-    const m=text.match(dateLead)
-    if (!m) break
-    leading.push(m[1])
-    text=m[2]
-  }
-  const recognized=intent(text)
+  const {leading,sharedDays,text:statement}=takeLeadingTimes(text)
+  const recognized=intent(statement)
   if (!recognized) return skip('No supported personal plan or completed action')
   if (!recognized.action) return skip('Missing action')
   const {action,kind}=recognized
@@ -91,7 +98,7 @@ function inspectClause(raw,now) {
   const proposals=parts.map((piece,i)=>{
     // A leading day covers the whole plan. A single clock cannot start
     // every action at once.
-    const dates=i===0 ? leading : leading.filter(s=>!/^at /i.test(s))
+    const dates=i===0 ? leading : sharedDays
     return inspectAction(raw,now,recognized,piece,dates,corrections)
   })
   if (proposals.some(p=>!p)) return skip('Missing action')

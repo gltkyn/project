@@ -1,4 +1,10 @@
-# Daybook 0.6.1
+# Daybook 0.6.2
+
+## Diary input
+
+Try “Tomorrow from 14:00 to 16:00 I will study.” The day can come before or after the range. For multiple actions, only the first gets the leading time range.
+
+Tap Send or use the keyboard Send key. Shift+Enter inserts a line break. The Send button keeps focus in the Diary editor when tapped while writing.
 
 ## Search and review
 

@@ -1,3 +1,4 @@
+import {bindSend} from './composer.mjs'
 import {due} from './daily.mjs'
 import {matches,waiting} from './answers.mjs'
 import {history as readHistory,clearLog} from './coordinator.mjs'
@@ -629,12 +630,7 @@ function previewLinks() {
   strandsFor(strands,text,tasks)
 }
 writing.oninput = ()=>{resizeWriting();previewLinks()}
-writing.onkeydown = e => {
-  if (e.key==='Enter' && !e.shiftKey && !e.isComposing) {
-    e.preventDefault()
-    $('#compose').requestSubmit()
-  }
-}
+bindSend(writing,$('#send'),$('#compose'))
 $('#compose').onsubmit = e => {
   e.preventDefault()
   if (!writing.value.trim()) return writing.focus()
@@ -1200,7 +1196,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.6.1 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.6.2 · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return
