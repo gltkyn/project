@@ -99,3 +99,20 @@ For GitHub Pages, choose Deploy from a branch and select the branch containing t
 ## Librarian architecture
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the reusable function hierarchy, protocol definitions and event routes. The Library format is unchanged.
+
+## Review activity
+
+Open the Diary feather menu and select **Review activity**. Pick a local day and one or more JSON files. The browser can supply a Chrome export with a `Browser History` array of URL and time_usec records. For other sources use this layout, with either array optional.
+
+```json
+{
+  "browser": [{"device":"Laptop","at":"2026-12-21T11:05:00+03:00","url":"https://example.org/"}],
+  "apps": [{"device":"Phone","app":"Game","start":"2026-12-21T11:00:00+03:00","end":"2026-12-21T11:30:00+03:00"}]
+}
+```
+
+Supply foreground sessions only. Use ISO timestamps with offsets or epoch milliseconds. The app reads local files on demand. It does not collect device history automatically. Only hostnames appear for visits. No duration is inferred from visits.
+
+The review compares each observation with overlapping confirmed Timeline sessions excluding breaks. Plans and unconfirmed sessions supply no evidence. Answer **Yes** to count an observation. Someone else, Device left behind and Unsure all exclude it. Overlapping app minutes count once. Closing clears the review. Nothing is written to Diary, Done, backups or habits.
+
+Run `node --test mobile/tests/activity.test.mjs`.
