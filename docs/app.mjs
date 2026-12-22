@@ -603,11 +603,28 @@ function previewLinks() {
   strandsFor(strands,text,tasks)
 }
 writing.oninput = ()=>{resizeWriting();previewLinks()}
+// Keep the keyboard open through the tap. Click still submits the form.
+const sendButton = $('#send')
+function keepWritingFocus(e) {
+  if (e.button === 0 && document.activeElement === writing) e.preventDefault()
+}
+sendButton.addEventListener('pointerdown',keepWritingFocus)
+sendButton.addEventListener('mousedown',keepWritingFocus)
+
+let multiline = false
+function sendWriting(e) {
+  e.preventDefault()
+  $('#compose').requestSubmit()
+}
 writing.onkeydown = e => {
-  if (e.key==='Enter' && !e.shiftKey && !e.isComposing) {
-    e.preventDefault()
-    $('#compose').requestSubmit()
-  }
+  multiline = e.key === 'Enter' && e.shiftKey
+  if (e.key === 'Enter' && !multiline && !e.isComposing) sendWriting(e)
+}
+writing.onkeyup = writing.onblur = () => { multiline = false }
+// Some software keyboards only deliver a line break through beforeinput.
+writing.onbeforeinput = e => {
+  if (multiline || e.isComposing || !e.cancelable) return
+  if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') sendWriting(e)
 }
 $('#compose').onsubmit = e => {
   e.preventDefault()
