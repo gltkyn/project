@@ -1,4 +1,4 @@
-# Daybook 0.4.2
+# Daybook 0.4.3
 
 See the [mobile catalogue](CATALOGUE.md) for functions, lists, tags, events and protocols.
 
@@ -116,3 +116,7 @@ Supply foreground sessions only. Use ISO timestamps with offsets or epoch millis
 The review compares each observation with overlapping confirmed Timeline sessions excluding breaks. Plans and unconfirmed sessions supply no evidence. Answer **Yes** to count an observation. Someone else, Device left behind and Unsure all exclude it. Overlapping app minutes count once. Closing clears the review. Nothing is written to Diary, Done, backups or habits.
 
 Run `node --test mobile/tests/activity.test.mjs`.
+
+## Postponed ideas
+
+- **Phone and PC working together.** Let Daybook compare activity from both devices in one daily review. Keep the source of each observation visible and ask who used the device when the records conflict. Leave the sync method open.
