@@ -87,7 +87,10 @@ export function rename(book, kind, id, text) {
   if (!text.trim()) throw Error('Please write something first.')
   const record = find(book,kind,id)
   if (kind==='tasks' && text.trim()!==record.text) delete record.diaryManaged
-  if (kind==='entries' && text!==record.text) delete record.question
+  if (kind==='entries' && text!==record.text) {
+    delete record.question
+    delete record.reviewParts
+  }
   record.text = kind === 'entries' ? text : text.trim()
   if (kind==='dones') for (const block of book.blocks) {
     if (block.doneId===id) block.text=record.text
@@ -163,6 +166,9 @@ export function validate(book) {
   }
   for (const e of book.entries) if (e.question!==undefined)
     check(Number.isInteger(e.question?.minutes) && e.question.minutes>0 && e.question.minutes<1440 && typeof e.question.subject==='string')
+  for (const e of book.entries) if (e.reviewParts!==undefined)
+    check(Array.isArray(e.reviewParts) && e.reviewParts.length && !e.question &&
+      e.reviewParts.every((n,i)=>Number.isSafeInteger(n) && n>=0 && (!i || n>e.reviewParts[i-1])))
   const routines=new Set()
   for (const r of book.routines) {
     check(Array.isArray(r.tags) && typeof r.paused==='boolean' && typeof r.location==='string')

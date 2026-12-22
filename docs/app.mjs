@@ -277,7 +277,7 @@ function preview(entry) {
 function inspect(entry) {
   try {
     const analysis=preview(entry)
-    const index=analysis.drafts.findIndex(d=>!d.used)
+    const index=analysis.drafts.findIndex(d=>!d.used && (!entry.reviewParts || entry.reviewParts.includes(d.part)))
     review(entry,analysis,Math.max(index,0),true)
   } catch(e) { report(e) }
 }
@@ -337,11 +337,28 @@ function review(entry,analysis,index=0,inspecting=false) {
   }
   const title=field(d.kind==='tasks'?'Task':'Accomplishment','text',d.text)
   title.rows=1
-  const match=d.matchId && toggle('Complete the matching Todo',true)
+  const match=d.matchIds.length ? field('Complete a Todo','select') : null
   if (match) {
+    if (d.matchIds.length>1) {
+      match.append(new Option('Choose a Todo or separate Done',''))
+      match.required=true
+    }
+    for (const id of d.matchIds) {
+      const task=find(live(),'tasks',id)
+      const when=task.plannedDay || day(task.created)
+      const time=task.plannedTime || (!task.plannedDay && clock(task.created))
+      const detail=[when,time,task.location,task.minutes && durationText(task.minutes)].filter(Boolean).join(' · ')
+      match.append(new Option(task.text+' · '+detail,id))
+    }
+    match.append(new Option('Log a separate Done','separate'))
+    match.value=d.matchId || ''
     title.readOnly=true
-    match.onchange=()=>{title.readOnly=match.checked;if (match.checked) title.value=d.text}
+    match.onchange=()=>{
+      title.readOnly=match.value!=='separate'
+      if (title.readOnly) title.value=d.text
+    }
   }
+  const selectedTodo=()=>match?.value && match.value!=='separate' ? match.value : null
   const dateInput=field('Date','date',d.date||d.suggestedDay||'')
   dateInput.required=false
   const addBlock=toggle('Add to Timeline'+(d.minutes?' · '+durationText(d.minutes):''),d.bookTime)
@@ -365,7 +382,13 @@ function review(entry,analysis,index=0,inspecting=false) {
   const bar=node('div','bar')
   const save=node('button','primary')
   save.type='submit'
-  bar.append(action('Diary only',null,()=>{sheet.close();toast('Kept in Diary')}),save)
+  const keep=()=> {
+    if (entry.reviewParts?.includes(d.part))
+      return change('review:dismiss',{entryId:entry.id,part:d.part},'Kept in Diary')
+    sheet.close()
+    toast('Kept in Diary')
+  }
+  bar.append(action('Diary only',null,keep),save)
   form.append(bar)
   let proposed=d.proposed
   function update() {
@@ -382,7 +405,7 @@ function review(entry,analysis,index=0,inspecting=false) {
     times.hidden=!on
     first.disabled=last.disabled=!on
     dateInput.required=on
-    save.textContent=on?'Add both':match?.checked?'Complete Todo':d.kind==='tasks'?'Add Todo':'Log Done'
+    save.textContent=on?'Add both':selectedTodo()?'Complete Todo':d.kind==='tasks'?'Add Todo':'Log Done'
     tip.textContent=on && proposed?'Suggested free time. Change it or turn off Timeline.':
       on && first.value && last.value && last.value<first.value?'Ends the following day.':''
     tip.hidden=!tip.textContent
@@ -409,13 +432,15 @@ function review(entry,analysis,index=0,inspecting=false) {
     e.preventDefault()
     const choice={...d,text:title.value,date:dateInput.value||null,
       start:!addBlock.checked && offer && proposed?d.start:first.value,end:last.value,
-      bookTime:addBlock.checked,matchId:match?.checked?d.matchId:null}
+      bookTime:addBlock.checked,matchId:selectedTodo()}
     const label=choice.kind==='tasks'?'Todo':'Done'
     change('diary:approve',{entryId:entry.id,draft:choice},label+(choice.bookTime?' + Timeline':'')+' saved',()=>{
       if (drafts.length>index+1) {
-        const next=preview(entry)
-        const i=next.drafts.findIndex((part,j)=>j>index && !part.used)
-        if (i!==-1) return review(entry,next,i)
+        const fresh=find(live(),'entries',entry.id)
+        const next=preview(fresh)
+        const i=next.drafts.findIndex((part,j)=>j>index && !part.used &&
+          (!entry.reviewParts || fresh.reviewParts?.includes(part.part)))
+        if (i!==-1) return review(fresh,next,i)
       }
       if (choice.bookTime) {go(0);setDate(choice.date,choice.start)}
     })
@@ -641,9 +666,10 @@ sheet.onclick = e => {
   const r = sheet.getBoundingClientRect()
   if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) sheet.close()
 }
-function menu() {
-  const list = node('div','menu')
-  form.append(list)
+function menu(container=null) {
+  const list = container || node('div','menu')
+  if (container) list.className='menu'
+  else form.append(list)
   return (label,glyph,run,desc,selected) => {
     if (!label) return list.append(node('hr'))
     const btn = action(label,glyph,run,selected?'selected':'')
@@ -662,6 +688,7 @@ $('#mode').onclick = () => {
   item('Also log in Done','dones',() => setMode('dones'),null,mode==='dones')
   item('Also add to Timeline','blocks',() => setMode('blocks'),'Create a Todo with a time block',mode==='blocks')
   item()
+  item('Search','entries',searchSheet,'Words, tags, places and dates')
   item('Diary history','entries',() => {
     sheet.close()
     if (live().entries.length) diaryScroll(true)
@@ -669,7 +696,8 @@ $('#mode').onclick = () => {
   })
   item('Daily','calendar',routines,'Recurring Todos')
   item('Tags','entries',browseTags,'Browse tagged records')
-  item('Pending questions','tasks',()=>questions(),waiting(live()).length+' Todos without duration')
+  const requests=live().entries.filter(e=>e.question || e.reviewParts).length
+  item('Pending questions','tasks',()=>questions(),countLabel(requests,'Diary entry','Diary entries')+' · '+countLabel(waiting(live()).length,'Todo')+' without duration')
   item('Connection lines','entries',()=>{
     showLinks=!showLinks
     try {localStorage.setItem('daybook.links',showLinks?'on':'off')} catch {}
@@ -721,6 +749,59 @@ function routineEditor(r) {
   r && (()=>change('record:remove',{kind:'routines',id:r.id},'Routine removed')))
 }
 
+function recordLink(link,kind,id,date) {
+  const record=find(live(),kind,id)
+  const detail=[names[kind],record.status,record.ghost && 'Ghost',relative(date || day(record.start??record.created))]
+  const label=record.text.length>160?record.text.slice(0,157)+'…':record.text
+  link(label,kind==='routines'?'calendar':kind,()=>{
+    if (kind==='routines') return routineEditor(record)
+    if (kind==='blocks') return record.session ? sessionSheet(record) : editBlock(record)
+    edit(kind,record)
+  },detail.filter(Boolean).join(' · '))
+}
+
+function searchSheet() {
+  show('Search')
+  const search=coordinator.dispatch('library:search',live())
+  const input=field('Words, place or #tag','search')
+  input.required=false
+  input.autocomplete='off'
+  const filters=node('div','dual')
+  const type=field('Show','select')
+  type.append(new Option('All records',''))
+  for (const k of ['entries','tasks','dones','routines','blocks']) type.append(new Option(names[k],k))
+  const date=field('Date','date')
+  date.required=false
+  filters.append(type.parentElement,date.parentElement)
+  const count=node('p','slot')
+  count.setAttribute('aria-live','polite')
+  const results=node('div')
+  form.append(filters,count,results)
+  const item=menu(results)
+  function update() {
+    const found=search({query:input.value,date:date.value,kind:type.value})
+    count.textContent=countLabel(found.length,'result')
+    results.replaceChildren()
+    let offset=0
+    function more() {
+      const end=Math.min(offset+30,found.length)
+      while (offset<end) {
+        const {kind,id,date}=found[offset++]
+        recordLink(item,kind,id,date)
+      }
+      if (offset<found.length) {
+        const button=action('Show more',null,()=>{button.remove();more()},'ghost')
+        results.append(button)
+      }
+    }
+    more()
+  }
+  input.oninput=date.oninput=type.onchange=update
+  form.onsubmit=e=>{e.preventDefault();input.blur()}
+  update()
+  input.focus()
+}
+
 function browseTags() {
   show('Tags')
   const groups=coordinator.dispatch('tags:list',live()).sort((a,b)=>a.tag.localeCompare(b.tag))
@@ -730,14 +811,7 @@ function browseTags() {
     show('#'+tag)
     const link=menu()
     link('All tags','left',browseTags)
-    for (const {kind,id} of items) {
-      const record=find(live(),kind,id)
-      link(record.text,kind==='routines'?'calendar':kind,()=>{
-        if (kind==='routines') return routineEditor(record)
-        if (kind==='blocks') return editBlock(record)
-        edit(kind,record)
-      },[names[kind],record.status,relative(day(record.start??record.created))].filter(Boolean).join(' · '))
-    }
+    for (const {kind,id} of items) recordLink(link,kind,id)
   },countLabel(items.length,'record'))
 }
 
@@ -818,7 +892,10 @@ function edit(kind,record) {
   } else if (id) {
     const blocks=index.blocksFor(record)
     if (blocks.length) actionLinks(record,false)
-    if (kind==='tasks') {
+    if (kind==='tasks' && record.status==='Completed') {
+      const done=live().dones.find(d=>d.taskId===id)
+      menu()('Open Done','dones',()=>edit('dones',done),'Reopen this Todo from Done')
+    } else if (kind==='tasks') {
       if (record.routineId) menu()('Edit routine','calendar',()=>routineEditor(find(live(),'routines',record.routineId)))
       if (blocks.some(b=>b.ghost && b.start<=Date.now())) menu()('Mark done','dones',()=>change('todo:complete',{id},'Moved to Done'))
       if (waiting(live()).includes(record)) menu()('Set duration','calendar',()=>durationSheet(record))
@@ -841,7 +918,7 @@ function edit(kind,record) {
       if (result==='scheduled') revealBlock(index.blocksFor(index.itemsFor(record)[0])[0])
     })
   const remove=()=>change('record:remove',{kind,id},linkedDone?'Reopened in Todo':'Removed')
-  submit(id?'Save':'Add',save,id && remove,linkedDone?'Reopen':'Remove')
+  submit(id?'Save':'Add',save,id && record.status!=='Completed' && remove,linkedDone?'Reopen':'Remove')
   if (!id) input.focus()
 }
 $('#newTodo').onclick = () => edit('tasks')
@@ -968,6 +1045,7 @@ function list(kind, records) {
     }
     if (tasks && r.routineId) meta.append((meta.textContent?' · ':'')+'Daily')
     if (r.question) meta.append(' · Choose Todo')
+    if (r.reviewParts) meta.append(' · Review')
     if (tasks && r.conflict) meta.append(' · Conflict at '+r.plannedTime)
     if (tasks && b?.locationGhost) meta.append(' · '+placeLabel(b))
     if (r.tags?.length) meta.append((meta.textContent?' · ':'')+r.tags.map(tag=>'#'+tag).join(' '))
@@ -1122,7 +1200,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.6.0 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.6.1 · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return
@@ -1255,11 +1333,23 @@ function durationSheet(task) {
   minutes.max=1439
   submit('Save duration',()=>change('question:answer',{id:task.id,minutes:Number(minutes.value)},'Duration saved'))
 }
+function pendingReview(entry) {
+  show('Review Diary entry')
+  form.append(node('p','',entry.text))
+  const item=menu()
+  item('Review actions','tasks',()=>inspect(entry))
+  item('Keep remaining actions in Diary only','entries',()=>
+    change('review:dismiss',{entryId:entry.id},'Kept in Diary'))
+}
 function questions(entry) {
   show(entry?'Choose Todo · '+entry.question.minutes+' min':'Pending questions')
   const item=menu()
-  if (!entry) for (const e of live().entries.filter(e=>e.question))
-    item(e.text,'entries',()=>questions(e),'Choose a Todo')
+  if (entry) item('Keep in Diary only','entries',()=>change('review:dismiss',{entryId:entry.id},'Question dismissed'))
+  else for (const e of live().entries) {
+    if (e.question) item(e.text,'entries',()=>questions(e),'Choose a Todo · '+durationText(e.question.minutes))
+    if (e.reviewParts) item(e.text,'entries',()=>pendingReview(e),
+      relative(day(e.created))+' · '+countLabel(e.reviewParts.length,'action')+' to review')
+  }
   const tasks=waiting(live())
   if (entry) tasks.sort((a,b)=>Number(matches(entry.question.subject,b))-Number(matches(entry.question.subject,a)))
   if (!tasks.length) form.append(node('p','','No open Todos need a duration.'))

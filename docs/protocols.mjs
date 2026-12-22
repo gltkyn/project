@@ -33,6 +33,7 @@ export const draftWorkflow = {
 export const workflows = {
   'record.insert':recordWorkflow,
   'draft.apply':draftWorkflow,
+  'review.dismiss':event([step('review.dismiss',[book,payload])]),
   'question.answer':event([
     step('clock.now',[],'now'),
     step('question.answer',[book,payload,ref('now')],'block')
@@ -58,7 +59,9 @@ export const workflows = {
     step('diary.prepare',[book,p('text'),p('created'),p('entryId'),p('now')],'analysis')
   ],'analysis'),
   'draft.accept':event([
-    call('draft.apply',[book,p('entryId'),p('draft')],'item')
+    call('draft.apply',[book,p('entryId'),p('draft')],'item'),
+    step('list.find',[ref('book.entries'),'id',p('entryId')],'source'),
+    step('review.resolve',[ref('source'),p('draft.part')])
   ],'item'),
   'record.add':event([
     call('record.insert',[book,p('kind'),p('text'),null,null],'record'),
@@ -80,6 +83,7 @@ export const workflows = {
     step('clock.now',[],'now'),
     step('daily.generate',[book,ref('now')],'copies')
   ],'copies'),
+  'library.search':event([step('library.search',[book],'search')],'search'),
   'list.read':event([
     step('library.shelf',[book,p('kind')],'list'),
     step('list.copy',[ref('list')],'items')
@@ -91,7 +95,9 @@ export const workflows = {
   'diary.link':event([
     step('record.rename',[book,'entries',p('id'),p('text')]),
     step('tags.set',[book,'entries',p('id'),p('tags')]),
-    call('record.insert',[book,p('kind'),p('text'),p('id'),null],'item')
+    call('record.insert',[book,p('kind'),p('text'),p('id'),null],'item'),
+    step('list.find',[ref('book.entries'),'id',p('id')],'source'),
+    step('review.resolve',[ref('source'),null])
   ],'item'),
   'todo.complete':event([step('todo.complete',[book,p('id')],'done')],'done'),
   'todo.reopen':event([step('todo.reopen',[book,p('id')])]),
@@ -123,6 +129,7 @@ export const workflows = {
 export const events = {
   'daily:save':'daily.save',
   'daily:generate':'daily.generate',
+  'review:dismiss':'review.dismiss',
   'question:answer':'question.answer',
   'diary:submit':'diary.capture',
   'diary:explicit':'diary.explicit',
@@ -130,6 +137,7 @@ export const events = {
   'diary:approve':'draft.accept',
   'tags:set':'tags.set',
   'tags:list':'tags.list',
+  'library:search':'library.search',
   'list:read':'list.read',
   'record:add':'record.add',
   'record:edit':'record.edit',
