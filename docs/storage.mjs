@@ -1,3 +1,4 @@
+import {kinds} from './lists.mjs'
 import {empty,validate} from './model.mjs'
 
 let db
@@ -51,7 +52,7 @@ export function enqueue(current,job) {
 
 export function differences(before,after) {
   const changes=[]
-  for (const kind of ['entries','tasks','blocks','dones']) {
+  for (const kind of kinds) {
     const prior=new Map(before[kind].map(x=>[x.id,x]))
     const next=new Map(after[kind].map(x=>[x.id,x]))
     for (const id of new Set([...prior.keys(),...next.keys()])) {
@@ -81,6 +82,8 @@ export function advance(dispatch) {
     const steps=[]
     const book=structuredClone(state.book)
     try {
+      state.book.routines??=[]
+      book.routines??=[]
       result=dispatch(book,event,payload,at,steps)
       validate(book)
     } catch(e) { error=e.message || 'Could not process event.' }

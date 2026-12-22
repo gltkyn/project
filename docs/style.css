@@ -227,3 +227,6 @@ html, body {overflow:clip}
 #hours .block .place {font-size:.73rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .machine details {padding:10px 0;border-bottom:1px solid var(--line)}
 .machine pre {white-space:pre-wrap;overflow-wrap:anywhere;font-size:.78rem}
+#details .week {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0;margin:0;border:0;min-width:0}
+#details .week legend {color:var(--subtle);font-size:.875rem;margin-bottom:6px}
+#details .week .toggle {flex-direction:column-reverse;gap:6px;font-size:.8rem;padding:6px 0}

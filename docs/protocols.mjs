@@ -72,6 +72,14 @@ export const workflows = {
   ],'revision'),
   'tags.set':event([step('tags.set',[book,p('kind'),p('id'),p('tags')],'item')],'item'),
   'tags.list':event([step('tags.list',[book],'tags')],'tags'),
+  'daily.save':event([
+    step('clock.now',[],'now'),
+    step('daily.save',[book,payload,ref('now')],'copies')
+  ],'copies'),
+  'daily.generate':event([
+    step('clock.now',[],'now'),
+    step('daily.generate',[book,ref('now')],'copies')
+  ],'copies'),
   'list.read':event([
     step('library.shelf',[book,p('kind')],'list'),
     step('list.copy',[ref('list')],'items')
@@ -113,6 +121,8 @@ export const workflows = {
   ])
 }
 export const events = {
+  'daily:save':'daily.save',
+  'daily:generate':'daily.generate',
   'question:answer':'question.answer',
   'diary:submit':'diary.capture',
   'diary:explicit':'diary.explicit',

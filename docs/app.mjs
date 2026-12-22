@@ -1,3 +1,4 @@
+import {due} from './daily.mjs'
 import {matches,waiting} from './answers.mjs'
 import {history as readHistory,clearLog} from './coordinator.mjs'
 import {observations,assess,summary} from './activity.mjs'
@@ -15,7 +16,7 @@ const pageNames = Array.from(pages.children, el => el.getAttribute('aria-label')
 const sheet = $('#sheet'), form = $('#details'), notice = $('#notice')
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const countLabel = (n, label, plural=label+'s') => n+' '+(n===1?label:plural)
-const names = {literal:'Diary only',entries:'Diary entry',tasks:'Todo',dones:'Done',blocks:'Time block'}
+const names = {routines:'Routine',literal:'Diary only',entries:'Diary entry',tasks:'Todo',dones:'Done',blocks:'Time block'}
 let current, index, busy = false, page = 1, mode = 'entries', date = day(), toastTimer, historyOpen = false
 let lastDay = date, storageError = false
 const live = () => current.book
@@ -666,6 +667,8 @@ $('#mode').onclick = () => {
     if (live().entries.length) diaryScroll(true)
     else toast('No entries yet.')
   })
+  item('Daily','calendar',routines,'Recurring Todos')
+  item('Tags','entries',browseTags,'Browse tagged records')
   item('Pending questions','tasks',()=>questions(),waiting(live()).length+' Todos without duration')
   item('Connection lines','entries',()=>{
     showLinks=!showLinks
@@ -678,6 +681,71 @@ $('#mode').onclick = () => {
   item('Home location','blocks',homeSettings,hasHome()?'Enabled on this device':'Optional · off')
   item('Backup and restore','backup',backups)
 }
+const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+function routines() {
+  show('Daily')
+  form.append(node('p','','Each selected day gets its own Todo when Daybook is open. Missed days are skipped.'))
+  const item=menu()
+  item('New routine','plus',()=>routineEditor())
+  for (const r of live().routines) {
+    const days=r.weekdays.length===7?'Every day':r.weekdays.map(i=>weekdays[i]).join(', ')
+    item(r.text,'calendar',()=>routineEditor(r),[r.paused && 'Paused',days,r.minutes && durationText(r.minutes),r.location].filter(Boolean).join(' · '))
+  }
+}
+function routineEditor(r) {
+  show(r?'Edit routine':'New routine')
+  const title=field('Task','text',r?.text)
+  title.rows=1
+  const days=node('fieldset','week')
+  days.append(node('legend','','Repeat on'))
+  const choices=[1,2,3,4,5,6,0].map(i=>{
+    const box=toggle(weekdays[i],r?.weekdays.includes(i)??true)
+    days.append(box.parentElement)
+    return {i,box}
+  })
+  form.append(days)
+  const minutes=field('Minutes (optional)','number',r?.minutes??'')
+  minutes.required=false
+  minutes.min=1
+  minutes.max=1439
+  const place=field('Place (optional)','text',r?.location)
+  place.required=false
+  place.rows=1
+  const tags=tagField(field,r)
+  const paused=toggle('Paused',r?.paused??false)
+  form.append(node('p','slot',r?'Changes and removal leave existing Todos and their times alone.':'Starts today if selected. Times are suggestions.'))
+  submit('Save',()=>change('daily:save',{
+    id:r?.id,text:title.value,weekdays:choices.filter(c=>c.box.checked).map(c=>c.i),
+    minutes:minutes.value?Number(minutes.value):null,location:place.value,tags:tags(),paused:paused.checked
+  },copies=>copies.length?'Routine saved · Added to Todo':'Routine saved'),
+  r && (()=>change('record:remove',{kind:'routines',id:r.id},'Routine removed')))
+}
+
+function browseTags() {
+  show('Tags')
+  const groups=coordinator.dispatch('tags:list',live()).sort((a,b)=>a.tag.localeCompare(b.tag))
+  if (!groups.length) form.append(node('p','','Add tags when editing a record to find it here.'))
+  const item=menu()
+  for (const {tag,items} of groups) item('#'+tag,'entries',()=>{
+    show('#'+tag)
+    const link=menu()
+    link('All tags','left',browseTags)
+    for (const {kind,id} of items) {
+      const record=find(live(),kind,id)
+      link(record.text,kind==='routines'?'calendar':kind,()=>{
+        if (kind==='routines') return routineEditor(record)
+        if (kind==='blocks') return editBlock(record)
+        edit(kind,record)
+      },[names[kind],record.status,relative(day(record.start??record.created))].filter(Boolean).join(' · '))
+    }
+  },countLabel(items.length,'record'))
+}
+
+async function runDaily() {
+  if (!live().routines.some(r=>due(r,Date.now()))) return
+  await change('daily:generate',{},'')
+}
+
 function field(label,type,value='') {
   const wrap = node('label','',label)
   const input = node(type === 'text' ? 'textarea' : type === 'select' ? 'select' : 'input')
@@ -751,6 +819,7 @@ function edit(kind,record) {
     const blocks=index.blocksFor(record)
     if (blocks.length) actionLinks(record,false)
     if (kind==='tasks') {
+      if (record.routineId) menu()('Edit routine','calendar',()=>routineEditor(find(live(),'routines',record.routineId)))
       if (blocks.some(b=>b.ghost && b.start<=Date.now())) menu()('Mark done','dones',()=>change('todo:complete',{id},'Moved to Done'))
       if (waiting(live()).includes(record)) menu()('Set duration','calendar',()=>durationSheet(record))
       if (!blocks.some(b=>b.ghost))
@@ -897,6 +966,7 @@ function list(kind, records) {
       if (dest) meta.append(' · '+dest)
       if (b) meta.append(' · '+blockLabel(b)+(blocks.length>1?' +'+(blocks.length-1):''))
     }
+    if (tasks && r.routineId) meta.append((meta.textContent?' · ':'')+'Daily')
     if (r.question) meta.append(' · Choose Todo')
     if (tasks && r.conflict) meta.append(' · Conflict at '+r.plannedTime)
     if (tasks && b?.locationGhost) meta.append(' · '+placeLabel(b))
@@ -1042,7 +1112,7 @@ function backups() {
     try {
       const data = validate(JSON.parse(await file.text()))
       show('Replace local records?')
-      form.append(node('p','','This backup has '+countLabel(data.entries.length,'diary entry','diary entries')+', '+countLabel(data.tasks.filter(t=>t.status==='Open').length,'open todo')+', '+countLabel(data.dones.length,'done record')+' and '+countLabel(data.blocks.length,'time block')+'. It will replace all current records on this device.'))
+      form.append(node('p','','This backup has '+countLabel(data.entries.length,'diary entry','diary entries')+', '+countLabel(data.tasks.filter(t=>t.status==='Open').length,'open todo')+', '+countLabel(data.dones.length,'done record')+', '+countLabel(data.routines.length,'routine')+' and '+countLabel(data.blocks.length,'time block')+'. It will replace all current records on this device.'))
       submit('Replace and restore',() => change('library:restore',{data},'Backup restored'))
     } catch {
       report(Error('Cannot restore this file. Choose a valid Daybook backup.'))
@@ -1052,10 +1122,12 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.5.0 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.6.0 · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return
+  if (!document.hidden && !busy && !sheet.open && notice.hidden && !writing.value && document.activeElement!==writing)
+    runDaily()
   if (lastDay!==day()) {
     if (date===lastDay) date=day()
     lastDay=day()
@@ -1097,6 +1169,7 @@ if ('serviceWorker' in navigator) {
 pages.inert = true
 try {
   current = await openBook()
+  if (!current.failure) await runDaily()
   pages.inert = false
   render()
   setDate(date,clock(Date.now()))
