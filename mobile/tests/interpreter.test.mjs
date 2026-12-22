@@ -354,3 +354,17 @@ test('Conjunctions do not detach actions from uncertainty, negation or condition
   assert.ok(tentative.drafts.every(d=>d.warnings.includes('Check the intention or tense.')))
 })
 
+
+test('Time-first clauses keep a shared day but assign the interval only once',()=>{
+  const result=interpret('Tomorrow 14:00–16:00 I will study and then cook.',now)
+  assert.deepEqual(result.proposals.map(p=>[p.text,p.date,p.start,p.end]),[
+    ['Study',tomorrow,'14:00','16:00'],
+    ['Cook',tomorrow,null,null]
+  ])
+  for (const text of [
+    'Tomorrow from 14:00 to 16:00 will I study?',
+    'Tomorrow from 14:00 to 16:00 I will not study.',
+    'Tomorrow from 14:00 to 16:00 I will study if I can.',
+    '“Tomorrow from 14:00 to 16:00 I will study.”'
+  ]) assert.deepEqual(interpret(text,now).proposals,[],text)
+})

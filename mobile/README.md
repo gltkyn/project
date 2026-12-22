@@ -1,4 +1,6 @@
-# Daybook 0.5.0
+# Daybook 0.5.1
+
+Diary accepts time-first plans such as “Tomorrow from 14:00 to 16:00 I will study.” The day can come before or after the range. For multiple actions, only the first receives the leading time range.
 
 ## Core review
 
