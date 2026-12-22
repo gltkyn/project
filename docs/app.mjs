@@ -1,5 +1,5 @@
 import {bindSend} from './composer.mjs'
-import {due} from './daily.mjs'
+import {due,repeatAfter} from './daily.mjs'
 import {matches,waiting} from './answers.mjs'
 import {history as readHistory,clearLog} from './coordinator.mjs'
 import {observations,assess,summary} from './activity.mjs'
@@ -692,6 +692,13 @@ $('#mode').onclick = () => {
   })
   item('Daily','calendar',routines,'Recurring Todos')
   item('Tags','entries',browseTags,'Browse tagged records')
+  const missed=index.ordered.filter(b=>b.ghost && b.end<=Date.now())
+  if (missed.length) item('Past suggestions','calendar',()=>{
+    show('Past suggestions')
+    form.append(node('p','','These times passed without confirmation. Open a Todo to mark it done, move its ghost or remove the suggestion.'))
+    const select=menu()
+    for (const b of missed.reverse()) select(b.text,'tasks',()=>edit('tasks',index.itemFor(b)),blockLabel(b))
+  },countLabel(missed.length,'open Todo'))
   const requests=live().entries.filter(e=>e.question || e.reviewParts).length
   item('Pending questions','tasks',()=>questions(),countLabel(requests,'Diary entry','Diary entries')+' · '+countLabel(waiting(live()).length,'Todo')+' without duration')
   item('Connection lines','entries',()=>{
@@ -716,9 +723,10 @@ function routines() {
     item(r.text,'calendar',()=>routineEditor(r),[r.paused && 'Paused',days,r.minutes && durationText(r.minutes),r.location].filter(Boolean).join(' · '))
   }
 }
-function routineEditor(r) {
+function routineEditor(r,source) {
+  const defaults=r || source
   show(r?'Edit routine':'New routine')
-  const title=field('Task','text',r?.text)
+  const title=field('Task','text',defaults?.text)
   title.rows=1
   const days=node('fieldset','week')
   days.append(node('legend','','Repeat on'))
@@ -728,18 +736,20 @@ function routineEditor(r) {
     return {i,box}
   })
   form.append(days)
-  const minutes=field('Minutes (optional)','number',r?.minutes??'')
+  const minutes=field('Minutes (optional)','number',defaults?.minutes??'')
   minutes.required=false
   minutes.min=1
   minutes.max=1439
-  const place=field('Place (optional)','text',r?.location)
+  const place=field('Place (optional)','text',defaults?.location)
   place.required=false
   place.rows=1
-  const tags=tagField(field,r)
+  const tags=tagField(field,defaults)
   const paused=toggle('Paused',r?.paused??false)
-  form.append(node('p','slot',r?'Changes and removal leave existing Todos and their times alone.':'Starts today if selected. Times are suggestions.'))
+  const hint=source ? 'Keep this Todo. New copies start after '+repeatAfter(live(),source,Date.now())+'.' :
+    r?'Changes and removal leave existing Todos and their times alone.':'Starts today if selected. Times are suggestions.'
+  form.append(node('p','slot',hint))
   submit('Save',()=>change('daily:save',{
-    id:r?.id,text:title.value,weekdays:choices.filter(c=>c.box.checked).map(c=>c.i),
+    id:r?.id,sourceId:source?.id,text:title.value,weekdays:choices.filter(c=>c.box.checked).map(c=>c.i),
     minutes:minutes.value?Number(minutes.value):null,location:place.value,tags:tags(),paused:paused.checked
   },copies=>copies.length?'Routine saved · Added to Todo':'Routine saved'),
   r && (()=>change('record:remove',{kind:'routines',id:r.id},'Routine removed')))
@@ -865,6 +875,20 @@ function blockSources(block) {
   menu()('Open '+names[kind],kind,()=>edit(kind,item),item.text)
   sourceLink(item)
 }
+function suggestTime(taskId,existing) {
+  const editor=form.querySelectorAll('input,textarea,select')
+  const initial=Array.from(editor,input=>input.value)
+  const slot=coordinator.dispatch('ghost:preview',live(),{taskId})
+  if (!slot) return
+  const time=relative(day(slot.start))+' '+sessionLabel(slot)
+  menu()(existing?'Move ghost later':'Suggest time','calendar',()=>{
+    if (initial.some((value,i)=>value!==editor[i].value))
+      return report(Error('Save or revert your edits before changing the suggestion.'))
+    change('ghost:move',{taskId,start:slot.start,end:slot.end},
+      existing?'Ghost moved':'Ghost added',jumpBlock)
+  },time+' · Stays tentative')
+}
+
 function edit(kind,record) {
   const id = record?.id
   show((id?'Edit ':'New ')+names[kind].toLowerCase())
@@ -892,7 +916,13 @@ function edit(kind,record) {
       const done=live().dones.find(d=>d.taskId===id)
       menu()('Open Done','dones',()=>edit('dones',done),'Reopen this Todo from Done')
     } else if (kind==='tasks') {
+      suggestTime(record.id,blocks.some(b=>b.ghost))
       if (record.routineId) menu()('Edit routine','calendar',()=>routineEditor(find(live(),'routines',record.routineId)))
+      else if (!record.trip) menu()('Repeat this Todo','calendar',()=>{
+        if (input.value!==record.text || JSON.stringify(tags())!==JSON.stringify(record.tags??[]))
+          return report(Error('Save your edits before repeating this Todo.'))
+        routineEditor(null,record)
+      })
       if (blocks.some(b=>b.ghost && b.start<=Date.now())) menu()('Mark done','dones',()=>change('todo:complete',{id},'Moved to Done'))
       if (waiting(live()).includes(record)) menu()('Set duration','calendar',()=>durationSheet(record))
       if (!blocks.some(b=>b.ghost))
@@ -970,6 +1000,7 @@ function editBlock(record=null,taskId=null,hour=null,draft=null,taskTags) {
   }
   last.oninput = first.oninput = overnight
   overnight()
+  if (record?.ghost) suggestTime(record.taskId,true)
   if (id) blockSources(record)
   if (explicit && task.minutes && !id) {
     const later=coordinator.dispatch('blocks:free-slot',live(),{
@@ -1196,7 +1227,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.6.2 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.6.3 · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return

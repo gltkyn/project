@@ -1,4 +1,12 @@
-# Daybook 0.6.2
+# Daybook 0.6.3
+
+Choose **Repeat this Todo** on an open Todo to create a routine using its text, place, tags and duration. The original stays linked to its Diary entry. The first new copy comes after today and any existing scheduled dates for that Todo.
+
+## Tentative time
+
+Open an unscheduled Todo and choose **Suggest time**. If a ghost exists, **Move ghost later** shows the next available time without confirming the block. These options appear when a compatible gap exists. A specified day is respected. Use the time editor for a different day, a fixed start or a trip linked to another activity.
+
+The feather menu shows **Past suggestions** when an open Todo has a ghost that has ended. Open it to mark the Todo done or edit the suggested time. Passing the end time alone never completes a Todo.
 
 ## Diary input
 

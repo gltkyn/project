@@ -140,3 +140,38 @@ export function connections(book) {
   return {ordered,itemsFor,blocksFor,itemFor,sourceFor,durationSourceFor}
 }
 
+
+// Find a different suggestion without reserving it. Keep the existing ghost
+// occupied during the search so a later slot cannot overlap the original.
+export function nextSuggestion(book,taskId,now) {
+  const task=find(book,'tasks',taskId)
+  if (task.status!=='Open' || task.trip || task.plannedTime) return null
+  const own=book.blocks.filter(b=>b.taskId===taskId)
+  if (own.some(b=>!b.ghost)) return null
+  // A trip immediately before the activity needs to move with it. Until
+  // both can be previewed together, leave these paired plans to the editor.
+  if (task.entryId && book.tasks.some(t=>t.trip && t.entryId===task.entryId && t.status==='Open')) return null
+  const ghost=own[0]
+  if (!ghost) return propose(book,task,now)
+  const earliest=Math.max(now,ghost.end)
+  if (!task.plannedDay && day(earliest)>shift(day(now),6)) return null
+  // A placeholder already exists. Moving it later need not skip another day.
+  const slot=locatedSlot(book,task,earliest,(b,date,minutes,at)=>
+    suggestSlot(b,date,minutes??ghostMinutes,at))
+  if (slot && !task.plannedDay && day(slot.start)>shift(day(now),6)) return null
+  return slot
+}
+
+export function acceptSuggestion(book,{taskId,start,end},now) {
+  const slot=nextSuggestion(book,taskId,now)
+  if (!slot || slot.start!==start || slot.end!==end)
+    throw Error('The free time changed. Reopen the Todo for a new suggestion.')
+  const task=find(book,'tasks',taskId)
+  const prior=book.blocks.find(b=>b.taskId===taskId)
+  const block=placeBlock(book,{id:prior?.id,taskId,text:task.text,start,end},now,true)
+  delete block.locationGhost
+  if (slot.locationGhost) block.locationGhost=slot.locationGhost
+  delete task.waitingSlot
+  delete task.diaryManaged
+  return block
+}
