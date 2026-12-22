@@ -33,6 +33,10 @@ export const draftWorkflow = {
 export const workflows = {
   'record.insert':recordWorkflow,
   'draft.apply':draftWorkflow,
+  'question.answer':event([
+    step('clock.now',[],'now'),
+    step('question.answer',[book,payload,ref('now')],'block')
+  ],'block'),
   'diary.capture':event([
     step('clock.now',[],'created'),
     step('session.cue',[p('text')],'cue'),
@@ -40,6 +44,7 @@ export const workflows = {
     step('diary.automatic',[ref('analysis'),ref('created')],'automatic'),
     call('record.insert',[book,'entries',p('text'),null,null],'entry'),
     step('record.timestamp',[ref('entry'),ref('created')]),
+    step('question.ask',[ref('entry'),ref('analysis')]),
     step('session.observe',[book,ref('entry')],'observed',{when:'cue'}),
     step('draft.capture',[book,ref('entry.id'),ref('automatic')],'items',{when:'automatic'}),
     step('diary.result',[ref('entry'),ref('cue'),ref('analysis'),ref('automatic'),ref('observed'),ref('items')],'result')
@@ -108,6 +113,7 @@ export const workflows = {
   ])
 }
 export const events = {
+  'question:answer':'question.answer',
   'diary:submit':'diary.capture',
   'diary:explicit':'diary.explicit',
   'diary:preview':'diary.preview',
@@ -130,3 +136,4 @@ export const events = {
   'session:location':'session.location',
   'library:restore':'library.restore'
 }
+

@@ -1,6 +1,8 @@
 // Protocol operation -> ordered arguments, return value, visible effects.
 // The catalogue check compares every signature against the running registry.
 export const contracts={
+  'question.answer':['book payload now','block or undefined','Resume a duration request by ID'],
+  'question.ask':['entry analysis','void','Keep an unresolved follow-up on its source'],
   'clock.now':['','milliseconds','Reads local clock'],
   'record.id':['','UUID','Allocates an identifier'],
   'record.describe':['book kind text entryId part','list, text, fields','Checks links and selects a shelf'],
@@ -41,3 +43,4 @@ export const contracts={
   'session.review':['book id now answer','void','Discards or confirms and logs work'],
   'session.location':['book id start place','void','Updates matching active session']
 }
+

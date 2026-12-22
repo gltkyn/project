@@ -1,0 +1,128 @@
+# Daybook | Activity vocabulary and scheduling hints
+# Proposed defaults. Edit these entries to match your routines.
+# phrases are examples, not complete grammar or proof of intent.
+# usual_place is a preference. "any" means no preference.
+# requires lists conditions for the activity. Unknown conditions remain unknown.
+# destination is the end of a trip. It does not describe the entire journey.
+# Times and durations are deliberately left to the user and scheduler.
+
+
+# Food
+prepare_meal = { category = "food", phrases = ["prepare a meal", "cook dinner"], usual_place = "home", requires = ["kitchen"] }
+bake_pie = { category = "food", phrases = ["make a pie", "bake a pie"], usual_place = "home", requires = ["oven"] }
+make_breakfast = { category = "food", phrases = ["make breakfast", "cook breakfast"], usual_place = "home", requires = ["kitchen"] }
+pack_lunch = { category = "food", phrases = ["pack my lunch", "pack lunch"], usual_place = "home", requires = [] }
+brew_coffee = { category = "food", phrases = ["brew coffee", "make coffee"], usual_place = "home", requires = [] }
+make_tea = { category = "food", phrases = ["make tea", "brew tea"], usual_place = "home", requires = [] }
+eat_lunch = { category = "food", phrases = ["eat lunch", "have lunch"], usual_place = "any", requires = [] }
+wash_dishes = { category = "food", phrases = ["wash dishes", "do the dishes"], usual_place = "home", requires = ["sink"] }
+buy_groceries = { category = "food", phrases = ["buy groceries", "go grocery shopping"], usual_place = "grocery_store", requires = [] }
+eat_out = { category = "food", phrases = ["eat out", "go out for dinner"], usual_place = "restaurant", requires = [] }
+
+# Home
+vacuum = { category = "home", phrases = ["vacuum the floor", "hoover the carpet"], usual_place = "home", requires = ["vacuum"] }
+mop = { category = "home", phrases = ["mop the floor", "mop the kitchen"], usual_place = "home", requires = [] }
+dust = { category = "home", phrases = ["dust the shelves", "dust furniture"], usual_place = "home", requires = [] }
+wash_clothes = { category = "home", phrases = ["do laundry", "wash clothes"], usual_place = "home", requires = [] }
+hang_laundry = { category = "home", phrases = ["hang the laundry", "hang clothes to dry"], usual_place = "home", requires = [] }
+fold_laundry = { category = "home", phrases = ["fold clothes", "fold laundry"], usual_place = "home", requires = [] }
+change_sheets = { category = "home", phrases = ["change the sheets", "change bed linen"], usual_place = "home", requires = ["bed"] }
+clean_bathroom = { category = "home", phrases = ["clean the bathroom", "scrub the bathroom"], usual_place = "home", requires = ["bathroom"] }
+take_out_trash = { category = "home", phrases = ["take out the trash", "take the rubbish out"], usual_place = "home", requires = [] }
+water_plants = { category = "home", phrases = ["water the plants", "water my plants"], usual_place = "home", requires = ["plants"] }
+
+# Personal Care
+brush_teeth = { category = "personal_care", phrases = ["brush my teeth", "brush teeth"], usual_place = "home", requires = ["toothbrush"] }
+floss = { category = "personal_care", phrases = ["floss my teeth", "floss"], usual_place = "home", requires = [] }
+shower = { category = "personal_care", phrases = ["take a shower", "shower"], usual_place = "home", requires = ["shower"] }
+bathe = { category = "personal_care", phrases = ["have a bath", "take a bath"], usual_place = "home", requires = ["bathtub"] }
+shave = { category = "personal_care", phrases = ["shave my beard", "shave"], usual_place = "home", requires = [] }
+dress = { category = "personal_care", phrases = ["get dressed", "put on clothes"], usual_place = "home", requires = [] }
+haircut = { category = "personal_care", phrases = ["get a haircut", "go to the barber"], usual_place = "barber", requires = [] }
+dentist = { category = "personal_care", phrases = ["visit the dentist", "go to the dentist"], usual_place = "dental_clinic", requires = [] }
+nap = { category = "personal_care", phrases = ["take a nap", "have a nap"], usual_place = "home", requires = [] }
+sleep = { category = "personal_care", phrases = ["go to bed", "go to sleep"], usual_place = "home", requires = [] }
+
+# Outdoors
+hike = { category = "outdoors", phrases = ["go hiking", "take a hike"], usual_place = "trail", requires = ["outdoors"] }
+walk_dog = { category = "outdoors", phrases = ["walk the dog", "take my dog out"], usual_place = "neighborhood", requires = ["outdoors"] }
+walk = { category = "outdoors", phrases = ["go for a walk", "take a walk"], usual_place = "neighborhood", requires = [] }
+bike = { category = "outdoors", phrases = ["go cycling", "ride my bike"], usual_place = "bike_path", requires = ["bicycle"] }
+trail_run = { category = "outdoors", phrases = ["go trail running", "run on a trail"], usual_place = "trail", requires = ["outdoors"] }
+picnic = { category = "outdoors", phrases = ["have a picnic", "go for a picnic"], usual_place = "park", requires = [] }
+camp = { category = "outdoors", phrases = ["go camping", "camp overnight"], usual_place = "campsite", requires = ["outdoors"] }
+garden = { category = "outdoors", phrases = ["work in the garden", "do some gardening"], usual_place = "garden", requires = [] }
+birdwatch = { category = "outdoors", phrases = ["go birdwatching", "watch birds"], usual_place = "park", requires = [] }
+outdoor_climb = { category = "outdoors", phrases = ["climb outdoors", "go outdoor climbing"], usual_place = "crag", requires = ["outdoors"] }
+
+# Exercise
+run = { category = "exercise", phrases = ["go for a run", "go jogging"], usual_place = "park", requires = [] }
+swim = { category = "exercise", phrases = ["go swimming", "swim laps"], usual_place = "pool", requires = ["swimming_area"] }
+lift = { category = "exercise", phrases = ["lift weights", "do weight training"], usual_place = "gym", requires = ["weights"] }
+gym = { category = "exercise", phrases = ["go to the gym", "hit the gym"], usual_place = "gym", requires = ["gym"] }
+stretch = { category = "exercise", phrases = ["do stretches", "stretch my legs"], usual_place = "any", requires = [] }
+yoga = { category = "exercise", phrases = ["do yoga", "practice yoga"], usual_place = "home", requires = [] }
+football = { category = "exercise", phrases = ["play football", "play soccer"], usual_place = "pitch", requires = [] }
+basketball = { category = "exercise", phrases = ["play basketball", "shoot hoops"], usual_place = "court", requires = ["basketball_hoop"] }
+tennis = { category = "exercise", phrases = ["play tennis", "practice tennis"], usual_place = "tennis_court", requires = [] }
+boulder = { category = "exercise", phrases = ["go bouldering", "practice bouldering"], usual_place = "climbing_gym", requires = [] }
+
+# Study
+read = { category = "study", phrases = ["read a book", "do some reading"], usual_place = "any", requires = [] }
+study = { category = "study", phrases = ["study for an exam", "revise for an exam"], usual_place = "any", requires = [] }
+library_study = { category = "study", phrases = ["study at the library", "work at the library"], usual_place = "library", requires = ["library"] }
+borrow_book = { category = "study", phrases = ["borrow a book", "check out a book"], usual_place = "library", requires = [] }
+return_book = { category = "study", phrases = ["return a library book", "take a book back to the library"], usual_place = "library", requires = [] }
+language = { category = "study", phrases = ["practice a language", "study a language"], usual_place = "any", requires = [] }
+vocabulary = { category = "study", phrases = ["review vocabulary", "study flashcards"], usual_place = "any", requires = [] }
+translate = { category = "study", phrases = ["translate a passage", "translate a text"], usual_place = "any", requires = [] }
+lecture = { category = "study", phrases = ["attend a lecture", "go to a lecture"], usual_place = "campus", requires = [] }
+homework = { category = "study", phrases = ["do my homework", "finish homework"], usual_place = "any", requires = [] }
+
+# Work
+work = { category = "work", phrases = ["go to work", "start work"], usual_place = "workplace", requires = [] }
+code = { category = "work", phrases = ["write code", "do some programming"], usual_place = "any", requires = ["computer"] }
+debug = { category = "work", phrases = ["fix a bug", "debug the app"], usual_place = "any", requires = ["computer"] }
+email = { category = "work", phrases = ["reply to emails", "answer email"], usual_place = "any", requires = [] }
+meeting = { category = "work", phrases = ["attend a meeting", "join a meeting"], usual_place = "workplace", requires = [] }
+video_call = { category = "work", phrases = ["join a video call", "have a video meeting"], usual_place = "any", requires = ["connected_device"] }
+report = { category = "work", phrases = ["write a report", "finish my report"], usual_place = "any", requires = [] }
+presentation = { category = "work", phrases = ["prepare slides", "make a presentation"], usual_place = "any", requires = [] }
+plan_day = { category = "work", phrases = ["plan my day", "plan tomorrow"], usual_place = "any", requires = [] }
+review_tasks = { category = "work", phrases = ["review my tasks", "manage my todos"], usual_place = "any", requires = [] }
+
+# Errands
+pharmacy = { category = "errands", phrases = ["go to the pharmacy", "collect a prescription"], usual_place = "pharmacy", requires = [] }
+post = { category = "errands", phrases = ["mail a parcel", "post a package"], usual_place = "post_office", requires = [] }
+cash = { category = "errands", phrases = ["withdraw cash", "get cash"], usual_place = "atm", requires = [] }
+pay_bill = { category = "errands", phrases = ["pay a bill", "pay the bills"], usual_place = "any", requires = [] }
+fuel = { category = "errands", phrases = ["fill up the car", "buy petrol"], usual_place = "gas_station", requires = [] }
+repair_bike = { category = "errands", phrases = ["fix my bike", "repair my bicycle"], usual_place = "home", requires = ["bicycle"] }
+collect_package = { category = "errands", phrases = ["pick up a package", "collect a parcel"], usual_place = "pickup_point", requires = [] }
+buy_bread = { category = "errands", phrases = ["buy bread", "get some bread"], usual_place = "bakery", requires = [] }
+buy_clothes = { category = "errands", phrases = ["shop for clothes", "buy clothes"], usual_place = "clothing_store", requires = [] }
+bank = { category = "errands", phrases = ["visit the bank", "go to the bank"], usual_place = "bank", requires = [] }
+
+# Creative
+draw = { category = "creative", phrases = ["draw a picture", "sketch"], usual_place = "any", requires = [] }
+paint = { category = "creative", phrases = ["paint a picture", "paint a landscape"], usual_place = "home", requires = [] }
+knit = { category = "creative", phrases = ["knit a scarf", "do some knitting"], usual_place = "any", requires = [] }
+sew = { category = "creative", phrases = ["sew a button", "mend clothes"], usual_place = "home", requires = [] }
+guitar = { category = "creative", phrases = ["practice guitar", "play the guitar"], usual_place = "home", requires = ["guitar"] }
+piano = { category = "creative", phrases = ["play piano", "practice piano"], usual_place = "home", requires = ["piano"] }
+sing = { category = "creative", phrases = ["practice singing", "sing a song"], usual_place = "home", requires = [] }
+photography = { category = "creative", phrases = ["take photos", "take pictures"], usual_place = "any", requires = [] }
+journal = { category = "creative", phrases = ["write in my diary", "write a journal entry"], usual_place = "any", requires = [] }
+write_story = { category = "creative", phrases = ["write a story", "work on my novel"], usual_place = "any", requires = [] }
+
+# Social And Travel
+call_family = { category = "social_and_travel", phrases = ["call my family", "phone my parents"], usual_place = "any", requires = [] }
+meet_friend = { category = "social_and_travel", phrases = ["meet a friend", "meet friends"], usual_place = "any", requires = [] }
+visit_family = { category = "social_and_travel", phrases = ["visit my family", "visit my parents"], usual_place = "family_home", requires = [] }
+movie = { category = "social_and_travel", phrases = ["go to the cinema", "see a film at the cinema"], usual_place = "cinema", requires = ["cinema"] }
+museum = { category = "social_and_travel", phrases = ["visit a museum", "go to the museum"], usual_place = "museum", requires = ["museum"] }
+chess = { category = "social_and_travel", phrases = ["play chess", "play a game of chess"], usual_place = "any", requires = [] }
+go_home = { category = "social_and_travel", phrases = ["go home", "head home"], usual_place = "any", requires = [], destination = "home" }
+go_library = { category = "social_and_travel", phrases = ["go to the library", "head to the library"], usual_place = "any", requires = [], destination = "library" }
+take_bus = { category = "social_and_travel", phrases = ["take the bus", "catch a bus"], usual_place = "bus_stop", requires = [] }
+take_train = { category = "social_and_travel", phrases = ["take the train", "catch a train"], usual_place = "train_station", requires = [] }

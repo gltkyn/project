@@ -338,7 +338,7 @@ test('Protect object lists, compound quantities and the library reference from o
     assert.equal(parse(text).drafts.length,1,text)
   }
   const {drafts}=parse('I need to go to the library tomorrow and work there for one hour and a half.')
-  assert.deepEqual(drafts.map(d=>[d.text,d.minutes]),[['Work at the library',90]])
+  assert.deepEqual(drafts.map(d=>[d.text,d.minutes]),[['Work at the library',90],['Go to the library',null]])
   const parts=parse('I must read for one hour and 15 minutes and then bathe for 20 minutes.').drafts
   assert.deepEqual(parts.map(d=>[d.text,d.minutes]),[['Read',75],['Bathe',20]])
 })
@@ -353,3 +353,4 @@ test('Conjunctions do not detach actions from uncertainty, negation or condition
   assert.equal(tentative.drafts.length,2)
   assert.ok(tentative.drafts.every(d=>d.warnings.includes('Check the intention or tense.')))
 })
+

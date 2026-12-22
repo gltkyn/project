@@ -35,7 +35,7 @@ test('Diary alone drives the plan, two work periods, review after restart and on
   book=reload(book)
   assert.deepEqual(segments(book.blocks[0].session,at('18:32')).map(p=>p.rest),[false,true])
   say(book,'18:34','over')
-  assert.equal(pending(book,at('19:59')).length,0)
+  assert.equal(pending(book,at('19:53')).length,0)
   book=reload(book)
   const [b]=pending(book,at('20:00'))
   assert.equal(running(book,at('20:00')),undefined)
@@ -45,9 +45,9 @@ test('Diary alone drives the plan, two work periods, review after restart and on
   assert.deepEqual(segments(b.session),[
     {start:at('17:54'),end:at('18:30'),rest:false},
     {start:at('18:30'),end:at('18:34'),rest:true},
-    {start:at('18:34'),end:at('20:00'),rest:false}
+    {start:at('18:34'),end:at('19:54'),rest:false}
   ])
-  assert.equal(segments(b.session).reduce((n,p)=>n+(p.rest?0:(p.end-p.start)/60000),0),122)
+  assert.equal(segments(b.session).reduce((n,p)=>n+(p.rest?0:(p.end-p.start)/60000),0),116)
   reviewSession(book,b.id,at('20:05'),b.session)
   assert.equal(b.start,at('18:00'))
   assert.equal(b.end,at('20:00'))
@@ -60,7 +60,7 @@ test('Diary alone drives the plan, two work periods, review after restart and on
 
 test('No invented session from ambiguous, distant, quoted, invalid or repeated cues',()=>{
   const book=plan()
-  for (const text of ['"I started"','I started?','I started reading','I did not start','over there']) assert.equal(cue(text),undefined)
+  for (const text of ['"I started"','I started?','I did not start','over there']) assert.equal(cue(text),undefined)
   assert.equal(say(empty(),'17:54','I started'),undefined)
   assert.equal(say(book,'17:44','I started'),undefined)
   const other=schedule(book,{text:'Tea',start:at('17:50'),end:at('18:00')})
@@ -139,7 +139,7 @@ test('Multiple breaks across midnight, independent block, no duplicate Done for 
 test('Early starts occupy the suggestion window. Backups reject corrupt and overlapping sessions',()=>{
   const book=plan()
   const b=say(book,'17:45','I started')
-  assert.equal(freeSlot(book,date,15,at('17:45')).start,at('20:00'))
+  assert.equal(freeSlot(book,date,15,at('17:45')).start,at('19:45'))
   assert.throws(()=>schedule(book,{id:b.id,text:'Moved',start:at('19:00'),end:at('20:00')}))
   for (const bad of [{location:[]},{confirmed:1},{breaks:[null]},{breaks:[{start:at('18:30'),end:null},{start:at('19:00'),end:null}]}]) {
     const copy=structuredClone(book)
@@ -162,3 +162,4 @@ test('Until confirmation the original interval is reserved. An early finish then
   validate(book)
   assert.equal(b.end,at('20:00'))
 })
+

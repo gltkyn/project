@@ -1,12 +1,12 @@
 // One descriptor per stored collection. Basic text insertion is opt-in.
 const timing=['part','plannedDay','plannedTime','minutes','location']
 export const lists = Object.freeze({
-  entries:{module:'Diary',fields:[],links:{},insert:{verbatim:true,linked:false,defaults:{}}},
-  tasks:{module:'Todo',fields:['status','diaryManaged',...timing],links:{entryId:'entries',durationEntryId:'entries'},
+  entries:{module:'Diary',fields:['question'],links:{},insert:{verbatim:true,linked:false,defaults:{}}},
+  tasks:{module:'Todo',fields:['status','diaryManaged','trip','waitingSlot','conflict',...timing],links:{entryId:'entries',durationEntryId:'entries'},
     insert:{verbatim:false,linked:true,defaults:{status:'Open'}}},
   dones:{module:'Done',fields:timing,links:{entryId:'entries',reportId:'entries',taskId:'tasks'},
     insert:{verbatim:false,linked:true,defaults:{taskId:null}}},
-  blocks:{module:'Blocks',fields:['start','end','ghost','session'],links:{taskId:'tasks',doneId:'dones'}}
+  blocks:{module:'Blocks',fields:['start','end','ghost','locationGhost','session'],links:{taskId:'tasks',doneId:'dones'}}
 })
 export const sharedFields=['id','text','created','tags']
 export const kinds=Object.freeze(Object.keys(lists))
@@ -16,3 +16,4 @@ export function shelf(book,name) {
     throw Error('Unknown list.')
   return book[name]
 }
+

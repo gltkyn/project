@@ -1,3 +1,4 @@
+import {locatedSlot} from './places.mjs'
 import {ghostMinutes,day,shift,stamp,clock,find,occupied,schedule} from './model.mjs'
 
 function intersects(block,{start,end}) {
@@ -39,6 +40,19 @@ export function ghostSlot(book,date,minutes,now) {
 
 // A firm interval takes precedence over suggestions. Validate it against a
 // working list before removing anything. Keep the same IDs when ghosts move.
+export function propose(book,task,now) {
+  return locatedSlot(book,task,now,ghostSlot)
+}
+
+export function reconsider(book,now) {
+  for (const b of book.blocks.filter(b=>b.ghost && b.locationGhost && b.start>now)) {
+    const task=find(book,'tasks',b.taskId)
+    const rest={...book,blocks:book.blocks.filter(x=>x!==b)}
+    const slot=propose(rest,task,now)
+    if (slot) Object.assign(b,slot)
+    else {book.blocks=rest.blocks;task.waitingSlot=true}
+  }
+}
 export function placeBlock(book,fields,now,ghost=false) {
   const displaced=book.blocks.filter(b=>b.id!==fields.id && b.ghost && intersects(b,fields))
   if (ghost && displaced.length) throw Error('The suggested time has changed.')
@@ -47,11 +61,12 @@ export function placeBlock(book,fields,now,ghost=false) {
   const block=schedule({...book,blocks:remaining},fields)
   if (!fields.id) block.created=now
   if (ghost) block.ghost=true
-  else delete block.ghost
+  else {delete block.ghost; delete block.locationGhost}
   for (const b of displaced.sort((a,b)=>a.start-b.start)) {
     const task=find(book,'tasks',b.taskId)
-    const slot=ghostSlot({blocks:remaining},task.plannedDay,task.minutes,now)
+    const slot=!task.trip && propose({...book,blocks:remaining},task,now)
     if (slot) remaining.push(Object.assign(b,slot))
+    else task.waitingSlot=true
   }
   book.blocks=remaining
   return block
@@ -71,8 +86,19 @@ export function saveBlock(book,fields,newTask,now) {
   const suggestion=task && book.blocks.find(b=>b.taskId===taskId && b.ghost)
   const id=fields.id || suggestion?.id
   const block=placeBlock(book,{...fields,id,taskId},now)
+  if (task?.entryId && task.location) {
+    for (const trip of book.tasks.filter(t=>t.trip && t.entryId===task.entryId && t.text==='Go to '+task.location)) {
+      const priorTrip=book.blocks.find(b=>b.ghost && b.taskId===trip.id)
+      if (priorTrip) {
+        book.blocks=book.blocks.filter(b=>b!==priorTrip)
+        trip.waitingSlot=true
+      }
+    }
+  }
   if (task) {
     delete task.diaryManaged
+    delete task.conflict
+    delete task.waitingSlot
     const minutes=(block.end-block.start)/60000
     if (Number.isInteger(minutes) && minutes>0 && minutes<1440 &&
         !book.blocks.some(b=>b!==block && b.taskId===taskId)) {
@@ -113,3 +139,4 @@ export function connections(book) {
   const durationSourceFor=item=>entries.get((tasks.get(item.taskId) || item).durationEntryId)
   return {ordered,itemsFor,blocksFor,itemFor,sourceFor,durationSourceFor}
 }
+

@@ -2,6 +2,9 @@
 // account of elapsed time. A running clock never has to write to storage.
 import {complete, find, write, validSession, occupied} from './model.mjs'
 
+const activityName=text=>text.toLowerCase().trim()
+  .replace(/^(?:bath|bathe|bathing|taking a bath|take a bath|have a bath)$/,'bathe')
+  .replace(/^(work|read|cook|walk|study|clean|writ|bak)ing( |$)/,(_,v,end)=>v+(['writ','bak'].includes(v)?'e':'')+end)
 const early = 15 * 60000
 const cues = new Map([
   ['i started','start'], ['started','start'],
@@ -10,6 +13,7 @@ const cues = new Map([
   ['i finished','finish'], ['finished','finish']
 ])
 export function cue(text) {
+  if (/^i started [^.!?]+[.!]?$/i.test(text.trim())) return 'start'
   return cues.get(text.trim().toLowerCase().replace(/[.!]+$/,'').replace(/\s+/g,' '))
 }
 
@@ -31,15 +35,22 @@ export function observe(book,entry) {
   const active=running(book,at)
   if (event==='start') {
     if (active) return
+    const name=entry.text.trim().toLowerCase().replace(/[.!]+$/,'').replace(/^(?:i )?started\s*/,'')
     const candidates=book.blocks.filter(b=>!b.session && !b.doneId &&
-      b.end>at && b.start<=at+early && (!b.taskId || find(book,'tasks',b.taskId).status==='Open'))
+      b.end>at && (name ? activityName(b.text)===activityName(name) && b.start<=at+86400000 : b.start<=at+early) && (!b.taskId || find(book,'tasks',b.taskId).status==='Open'))
     if (candidates.length!==1) return
     const block=candidates[0]
-    if (book.blocks.some(b=>b!==block && occupied(b).start<block.end && occupied(b).end>at)) return
+    const end=block.end-Math.max(0,block.start-at)
+    if (book.blocks.some(b=>b!==block && occupied(b).start<end && occupied(b).end>at)) return
     // Starting work accepts this interval. A running session cannot wander.
     delete block.ghost
-    if (block.taskId) delete find(book,'tasks',block.taskId).diaryManaged
-    block.session={start:at,end:block.end,breaks:[],location:'',confirmed:false}
+    delete block.locationGhost
+    if (block.taskId) {
+      const task=find(book,'tasks',block.taskId)
+      delete task.diaryManaged
+      delete task.conflict
+    }
+    block.session={start:at,end,reservedUntil:end,breaks:[],location:'',confirmed:false}
     return block
   }
   if (!active) return
@@ -76,6 +87,8 @@ export function reviewSession(book,id,now,answer) {
   const s=block.session
   if (!s || s.confirmed || (answer && s.end>now)) throw Error('This session is not awaiting review.')
   if (!answer) {
+    if (book.blocks.some(b=>b!==block && occupied(b).start<block.end && occupied(b).end>block.start))
+      throw Error('The old plan is occupied. Move the other block before discarding.')
     delete block.session
     return
   }
@@ -91,3 +104,4 @@ export function reviewSession(book,id,now,answer) {
   confirmed.location=location.trim()
   block.session=confirmed
 }
+
