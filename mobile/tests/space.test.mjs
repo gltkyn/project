@@ -75,3 +75,39 @@ test('Timeline focus follows the viewport, including long and clipped blocks',()
   assert.equal(nearestBlock(rects,230,150,780),'a')
   assert.equal(nearestBlock(rects,420,150,165),undefined)
 })
+
+import {historyStars,moonlight,starPosition} from '../../docs/sky.mjs'
+
+test('A fresh sky stays empty through notes, ghosts and unfinished plans',()=>{
+  const book=empty()
+  const stars=()=>historyStars(skyGraph(book),now)
+  assert.equal(stars().size,0)
+  const entry=write(book,'entries','I will study')
+  const task=write(book,'tasks','Study',entry.id)
+  const block=schedule(book,{start:at('09:00'),end:at('09:30'),taskId:task.id})
+  block.ghost=true
+  assert.equal(stars().size,0)
+  delete block.ghost
+  assert.equal(stars().size,0)
+  const done=complete(book,task.id)
+  done.created=at('09:30')
+  assert.deepEqual(new Set(stars().keys()),new Set([done.id,block.id]))
+  reopen(book,done.id)
+  assert.equal(stars().size,0)
+  run(book,at('10:00'),at('11:00'))
+  assert.equal(stars().size,2)
+})
+
+test('Moonlight opens and closes and the sky turns without radial drift',()=>{
+  assert.ok(moonlight(Date.UTC(2026,0,18,20))<.001)
+  assert.ok(moonlight(Date.UTC(2026,1,1,22))>.99)
+  assert.ok(moonlight(Date.UTC(2026,1,17,12))<.01)
+  const positions=t=>Array.from({length:100},(_,i)=>starPosition('done'+i,390,844,t))
+  const first=positions(now),later=positions(now+6*3600000)
+  const visible=p=>p.x>=0 && p.x<390 && p.y>=0 && p.y<844
+  assert.ok(first.some((p,i)=>visible(p) && !visible(later[i])))
+  assert.ok(first.some((p,i)=>!visible(p) && visible(later[i])))
+  const distance=p=>Math.hypot(p.x-195,p.y-422)
+  first.forEach((p,i)=>assert.ok(Math.abs(distance(p)-distance(later[i]))<.001))
+  assert.deepEqual(starPosition('one',390,844,now,true),starPosition('one',390,844,0,true))
+})

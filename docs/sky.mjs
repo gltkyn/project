@@ -1,7 +1,6 @@
 import {skyGraph} from './spaces.mjs'
 
-export const colours={Ink:'#050509',Plum:'#1c1228',Dusk:'#111831',Moss:'#101e1d'}
-const tones={entries:'#fffbef',tasks:'#beb1ff',blocks:'#84cafa',dones:'#91edc7'}
+export const colours={Ink:'#0b0c14',Plum:'#1c1228',Dusk:'#111831',Moss:'#101e1d'}
 function fraction(id) {
   let n=2166136261
   for (const ch of id) n=Math.imul(n^ch.charCodeAt(0),16777619)
@@ -16,9 +15,55 @@ export function completedTags(book) {
   for (const tag of open) tags.delete(tag)
   return tags
 }
+
+const tau=2*Math.PI
+const siderealDay=86164091
+// Mean lunar cycle anchored at a new moon in NASA's phase table (UTC).
+// https://eclipse.gsfc.nasa.gov/phase/phases2001.html
+export function moonlight(now) {
+  const cycles=(now-Date.UTC(2026,0,18,19,52))/(29.530589*86400000)
+  return (1-Math.cos(tau*cycles))/2
+}
+
+// The swipe graph includes plans. Only recorded history lights the sky.
+export function historyStars(graph,now) {
+  const stars=new Map()
+  for (const n of graph.nodes.values()) {
+    const r=n.record
+    if (n.kind==='dones' && r.created<=now) stars.set(r.id,n)
+    if (n.kind!=='blocks' || r.ghost) continue
+    const span=r.session || r
+    if (span.end>now) continue
+    const done=n.links.find(id=>graph.nodes.get(id).kind==='dones')
+    if (r.session?.confirmed || done) stars.set(r.id,n)
+  }
+  return stars
+}
+
+export function starPosition(id,w,h,now,still=false) {
+  // A larger circular sky passes behind the rectangular viewport.
+  const angle=tau*(fraction(id)+(still?0:(now/siderealDay)%1))
+  const radius=.5*Math.hypot(w,h)*Math.sqrt(fraction('radius:'+id))
+  return {x:w/2+radius*Math.cos(angle),y:h/2+radius*Math.sin(angle)}
+}
+
+function horizon(ctx,w,h,phase) {
+  ctx.save()
+  ctx.translate(w*.5,h*1.04)
+  ctx.scale(Math.max(w*.59,h*.74)*(1+.08*phase),h*(.86+.11*phase))
+  const light=ctx.createRadialGradient(0,0,0,0,0,1)
+  light.addColorStop(0,'#6b61db')
+  light.addColorStop(.48,'#524db3')
+  light.addColorStop(1,'#49429c00')
+  ctx.globalAlpha=.17+.045*phase
+  ctx.fillStyle=light
+  ctx.fillRect(-1,-1,2,1)
+  ctx.restore()
+}
+
 export function sky(canvas,select) {
   const ctx=canvas.getContext('2d'), motion=matchMedia('(prefers-reduced-motion: reduce)')
-  let graph, lines, focus, prefs={}, completed, progress=0
+  let graph, lines, focus, prefs={}, cloudGroups, visible=[], progress=0
   try {prefs=JSON.parse(localStorage.getItem('daybook.sky'))||{}} catch {}
   let selected, centered, timer
   function flash(id) {
@@ -27,7 +72,6 @@ export function sky(canvas,select) {
     if (id) timer=setTimeout(()=>{selected=null;paint()},3500)
     paint()
   }
-  const tau=Math.PI*2
   function paint() {
     if (!graph || document.hidden) return
     focus=graph.nodes.get(centered || selected)?.group
@@ -42,63 +86,74 @@ export function sky(canvas,select) {
       ctx.fillRect(0,0,w,h)
       ctx.globalAlpha=1
     }
-    const now=Date.now(), angle=motion.matches?0:tau*(now/86400000%1)
-    const size=Math.min(w,h*.79)
-    function halo(x,y,r,tone,alpha) {
-      const gradient=ctx.createRadialGradient(x,y,0,x,y,r)
-      gradient.addColorStop(0,tone)
-      gradient.addColorStop(1,tone+'00')
-      ctx.fillStyle=gradient
-      ctx.globalAlpha=alpha
-      ctx.fillRect(x-r,y-r,r*2,r*2)
-      ctx.globalAlpha=1
-    }
-    halo(w*.45,h*.55,h*.72,'#6256b2',.12)
-    for (let i=0;i<65;i++) {
-      ctx.fillStyle='#d8defc42'
-      ctx.fillRect(w*fraction('x'+i),h*fraction('y'+i),1,1)
-    }
-    for (const group of graph.groups) {
-      const root=group[0].record
-      const phase=angle+tau*fraction(root.id)
-      const radius=size*(.1+.19*fraction('r'+root.id))
-      const x=w/2+Math.cos(phase)*radius,y=h*.42+Math.sin(phase)*radius
-      const cloud=group.some(n=>n.record.tags?.some(t=>completed.has(t)))
-      group.forEach((n,i)=>{
-        const a=phase+i*2.4, r=i?size*Math.min(.19,.115*Math.sqrt(i)):0
-        n.x=x+Math.cos(a)*r;n.y=y+Math.sin(a)*r
-        if (cloud) halo(n.x,n.y,75,i%2?'#317bae':'#915abc',.17)
-      })
-    }
-    if (lines) for (const [a,b] of graph.edges) {
-      const u=graph.nodes.get(a),v=graph.nodes.get(b)
-      ctx.lineWidth=u.group===focus?1.8:1
-      ctx.strokeStyle=u.group===focus?'#fff6dc':'#c8c1ff35'
-      ctx.setLineDash(u.record.ghost||v.record.ghost?[3,4]:[])
-      ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(v.x,v.y);ctx.stroke()
-    }
-    ctx.setLineDash([])
-    for (const n of graph.nodes.values()) {
-      const {x,y,kind}=n, tone=tones[kind], lit=n.group===focus
-      if (x< -24||x>w+24||y< -24||y>h+24) continue
-      halo(x,y,lit?24:13,tone,lit?.6:.33)
-      ctx.fillStyle=tone
-      ctx.beginPath();ctx.arc(x,y,lit?3:kind==='entries'?2.4:1.8,0,tau);ctx.fill()
-      if (kind==='entries') {
-        ctx.fillRect(x-.35,y-6,.7,12);ctx.fillRect(x-5,y-.35,10,.7)
+    const now=Date.now()
+    horizon(ctx,w,h,moonlight(now))
+    const stars=historyStars(graph,now)
+    visible=[]
+    const clouds=new Set()
+    for (const [id,n] of stars) {
+      const done=n.kind==='blocks' && n.links.find(key=>stars.get(key)?.kind==='dones')
+      const pos=starPosition(done || id,w,h,now,motion.matches)
+      if (done) {
+        const a=tau*(fraction(id)+(motion.matches?0:(now/siderealDay)%1))
+        const r=Math.min(w,h)*(.035+.065*fraction('offset:'+id))
+        pos.x+=Math.cos(a)*r
+        pos.y+=Math.sin(a)*r
       }
+      n.x=pos.x
+      n.y=pos.y
+      if (n.x<0 || n.y<0 || n.x>=w || n.y>=h) continue
+      visible.push(n)
+      if (cloudGroups.has(n.group) && !clouds.has(n.group)) {
+        clouds.add(n.group)
+        const radius=Math.min(w,h)*.17
+        const cloud=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,radius)
+        cloud.addColorStop(0,'#9280fe22')
+        cloud.addColorStop(.48,'#5366c813')
+        cloud.addColorStop(1,'#5366c800')
+        ctx.fillStyle=cloud
+        ctx.fillRect(n.x-radius,n.y-radius,radius*2,radius*2)
+      }
+    }
+    if (lines) for (const n of visible) {
+      if (n.kind!=='blocks') continue
+      for (const key of n.links) {
+        const done=stars.get(key)
+        if (done?.kind!=='dones') continue
+        ctx.strokeStyle=n.group===focus?'#efebff98':'#b6b0ff21'
+        ctx.lineWidth=.8
+        ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(done.x,done.y);ctx.stroke()
+      }
+    }
+    for (const n of visible) {
+      const {x,y,record}=n, lit=n.group===focus
+      const power=fraction('light:'+record.id)**3
+      const radius=lit?1.65:.48+.84*power
+      if (lit || power>.66) {
+        const size=lit?9:5
+        const halo=ctx.createRadialGradient(x,y,0,x,y,size)
+        halo.addColorStop(0,'#bdaaff70')
+        halo.addColorStop(1,'#8c7cff00')
+        ctx.fillStyle=halo
+        ctx.fillRect(x-size,y-size,size*2,size*2)
+      }
+      ctx.globalAlpha=lit?1:.38+.56*power
+      ctx.fillStyle=n.kind==='dones'?'#e2dcff':'#b7c7ff'
+      ctx.beginPath();ctx.arc(x,y,radius,0,tau);ctx.fill()
+      ctx.globalAlpha=1
     }
   }
   new ResizeObserver(paint).observe(canvas)
   document.addEventListener('visibilitychange',paint)
   motion.addEventListener('change',paint)
-  setInterval(()=>{if (!motion.matches) paint()},30000)
+  setInterval(paint,30000)
   return {
     update(book,enabled) {
       const previous=graph
       graph=skyGraph(book);lines=enabled
       const fresh=previous && [...graph.nodes.values()].find(n=>n.links.length && !previous.nodes.has(n.record.id))
-      completed=completedTags(book)
+      const completed=completedTags(book)
+      cloudGroups=new Set(graph.groups.filter(group=>group.some(n=>n.record.tags?.some(t=>completed.has(t)))))
       progress=prefs.target?Math.min(3,book.dones.filter(d=>d.created>prefs.at).length):0
       flash(fresh?.record.id)
     },
@@ -121,7 +176,7 @@ export function sky(canvas,select) {
     },
     tap(x,y) {
       let best=22, match
-      for (const n of graph.nodes.values()) {
+      for (const n of visible) {
         const distance=Math.hypot(n.x-x,n.y-y)
         if (distance<best) {best=distance;match=n}
       }
