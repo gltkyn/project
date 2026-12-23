@@ -628,9 +628,7 @@ const heavens=sky($('#night'),id=>{
   thread.follow(id,-1)
 })
 const thread=threads(pages,heavens,revealBlock)
-const skyButton=action('Sky',null,palette,'skyButton')
 const invitation=action('Review today’s spaces',null,()=>reviewSpaces(),'invitation')
-$('#greeting').prepend(skyButton)
 $('#compose').before(invitation)
 $('#greeting').addEventListener('click',e=>{
   if (e.target!==$('#greeting')) return
@@ -649,14 +647,13 @@ function palette() {
     button.setAttribute('aria-pressed',name===(target||base))
     choices.append(button)
   }
-  form.append(choices,node('p','','Tap a star to follow its connections. Finish all Todos with the same tag to reveal a nebula.'))
+  form.append(choices,node('p','','Done records and recorded blocks light the sky. Tap a star to follow its connections. Finish all Todos with the same tag to reveal a nebula.'))
   const links=menu()
   links('Review spaces','calendar',()=>reviewSpaces())
   if (live().entries.length) links('Diary history','entries',()=>{sheet.close();diaryScroll(true)})
 }
 function nightly() {
   const now=new Date()
-  skyButton.textContent=heavens.palette.base?'Sky':'Choose sky'
   let reviewed=false
   try {reviewed=localStorage.getItem('daybook.reviewed')===day()} catch {}
   invitation.hidden=now.getHours()<21 || reviewed || !gaps(live(),day(),+now).length
@@ -1413,7 +1410,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.9.1 · Space · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.9.2 · Space · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return
