@@ -45,11 +45,18 @@ function takeLeadingTimes(text) {
   }
   return {leading,sharedDays,text}
 }
-function splitClauses(sentence) {
+function splitClauses(sentence,now,knowledge) {
   // Never detach something that may be inside a quote, question or condition.
   if (/[?"“”‘]/.test(sentence) || conditional.test(sentence)) return [sentence]
   const {leading,text}=takeLeadingTimes(sentence)
+  // A comma after a fronted modifier does not start a second action.
+  const front=text.match(/^((?:at|in|for)\b[^,]*),\s+(?=i\b)/i)
   sentence=[...leading,text].join(' ')
+  if (front) {
+    const rest=extractWhen(front[1],now,false).text
+    if (!rest || (/^(at|in) /i.test(rest) && knownPlace(rest.slice(3),knowledge)))
+      sentence=[...leading,front[1],text.slice(front[0].length)].join(' ')
+  }
   return sentence.split(/(?:,?\s+(?:and|but|then)(?:\s+then)?\s+|,\s+)(?=i(?:\s|['’]))/i)
 }
 function intent(text) {
@@ -79,6 +86,49 @@ function intent(text) {
     return {kind:'tasks',cue:ongoing[1],action:lookupVerb(ongoing[2]).lemma+ongoing[3],review:true}
   return pastAction(text)
 }
+function knownPlace(name,knowledge) {
+  const bare=name.toLowerCase().replace(/^the /,'')
+  return knowledge?.tags.get(bare)?.has('place') || /^(home|school|work|university)$/i.test(bare) || placeName(bare)!==bare
+}
+
+// Keep verb arguments in order. Only move a bounded place phrase and
+// recognized time modifiers within one predicate.
+function flexibleClause(text,now,knowledge) {
+  const timing=extractWhen(text,now,false)
+  let core=timing.text.replace(/\s+,/g,',')
+  if (/\b(?:and|then|or|but|while|because|before|after|until|though|who|that)\b/i.test(core)) return
+  const original=core
+  let suffix=''
+  const m=core.match(/\b(at|in) ((?:the )?[\p{L}'-]+(?: [\p{L}'-]+)*)/iu)
+  if (m) {
+    const words=m[2].split(' ')
+    for (let n=words.length;n>0;n--) {
+      const name=words.slice(0,n).join(' ')
+      if (!knownPlace(name,knowledge)) continue
+      const phrase=m[1].toLowerCase()+' '+name
+      const left=core.slice(0,m.index).trim(), right=core.slice(m.index+phrase.length).trim()
+      if (right && (!left || /^(?:i(?:'ll| will| must| need to| have to| plan to| intend to| am going to)?)[,]?$/i.test(left))) {
+        suffix=' '+phrase
+        core=[left.replace(/,$/,''),right.replace(/^,\s*/,''),phrase].filter(Boolean).join(' ')
+      }
+      break
+    }
+  }
+  if (suffix && /\b(?:at|in) /i.test(core.slice(0,-suffix.length))) return
+  core=core.replace(/,+/g,',').replace(/^(i(?:'ll| will| must| need to| plan to)?),\s+/i,'$1 ')
+  if (/^(can|could|why|when|do|did|who|how|what|where|should|would|will)\b/i.test(core)) return
+  const variants=[core]
+  const body=suffix?core.slice(0,-suffix.length):core
+  const plan=body.match(/^(?:my (?:plan|intention) is to|i have plans to) (.+)$/i)
+  const gerund=body.match(/^([a-z]+ing)(.*?) is (?:my plan|what i plan to do)$/i) ||
+    body.match(/^i plan on ([a-z]+ing)(.*)$/i)
+  const verb=gerund && lookupVerb(gerund[1])
+  if (plan) variants.push('I will '+plan[1]+suffix)
+  if (verb?.form==='ongoing') variants.push('I will '+verb.lemma+gerund[2]+suffix)
+  const canonical=variants.at(-1)
+  const recognized=intent(canonical)
+  return {original,variants,canonical,recognized}
+}
 function inspectClause(raw,now,knowledge) {
   let text=raw.replaceAll('’',"'").trim().replace(/\s+/g,' ')
   const skip = reason => [{raw,reason}]
@@ -91,11 +141,18 @@ function inspectClause(raw,now,knowledge) {
   text=text.replace(/\bther\s+e\b/gi,s=>{corrections.push(s+' → there');return 'there'})
     .replace(/\bfor an? (?=\d)/gi,s=>{corrections.push(s.trim()+' → for');return 'for '})
   const {leading,sharedDays,text:statement}=takeLeadingTimes(text)
+  const flex=flexibleClause(statement,now,knowledge)
   if (knowledge?.rules.length) {
     let match=personalMatch(knowledge,statement)
     if (!match) {
       const stripped=extractWhen(statement,now,false)
       if (stripped.facts.length) match=personalMatch(knowledge,stripped.text)
+    }
+    if (!match && flex) {
+      for (const variant of flex.variants) {
+        match=personalMatch(knowledge,variant)
+        if (match) break
+      }
     }
     if (match?.ambiguous) return skip('Multiple personal patterns match. Check Words and patterns.')
     if (match) {
@@ -110,6 +167,13 @@ function inspectClause(raw,now,knowledge) {
     }
   }
   const recognized=intent(statement)
+  if (flex?.recognized?.action && (flex.canonical!==flex.original || !recognized)) {
+    const r=flex.recognized
+    const timing=extractWhen(text,now,r.kind==='dones')
+    corrections.push('Read as → '+flex.canonical)
+    const p=inspectAction(raw,now,r,r.action,[],corrections,{...timing,text:r.action},knowledge?.tags)
+    if (p) return [p]
+  }
   if (!recognized) return skip('No supported personal plan or completed action')
   if (!recognized.action) return skip('Missing action')
   const {action,kind}=recognized
@@ -208,7 +272,7 @@ export function interpret(text,now,source) {
     return result
   }
   for (const sentence of sentences(tokens,text)) {
-    for (const raw of splitClauses(sentence)) {
+    for (const raw of splitClauses(sentence,now,knowledge)) {
       if (raw.length>1200) {result.notes.push({reason:'Long sentence kept in Diary.'});continue}
       for (const part of inspectClause(raw,now,knowledge)) {
         if (part.kind) result.proposals.push(part)

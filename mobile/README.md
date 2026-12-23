@@ -1,4 +1,4 @@
-# Daybook 0.7.0
+# Daybook 0.7.1
 
 ## Personal words and patterns
 
@@ -28,9 +28,11 @@ Personal words can also extend existing plans. An activity can start an action a
 
 Session commands and Diary safeguards for questions, quotations, negatives and conditions take precedence. Explicit personal matches precede built-in intent rules. Overlapping personal matches leave the clause in Diary for inspection.
 
-## Pinned — flexible sentence order and paraphrases
+## Flexible sentence order
 
-A small wording change can lose a plan. Extend the interpreter so “I will study tomorrow from 14:00 to 16:00”, “Tomorrow from 14:00 to 16:00 I will study” and “From 14:00 to 16:00 tomorrow, studying is my plan” yield the same action and interval without separate personal patterns. Preserve negation, questions, who did what, and which time belongs to which action. Keep ambiguous cases for review. This broader coverage is pending.
+“I will study tomorrow from 14:00 to 16:00”, “Tomorrow from 14:00 to 16:00 I will study” and “From 14:00 to 16:00 tomorrow, studying is my plan” yield the same action and interval. Try “At the library tomorrow, I will study for two hours” or “My plan is to study at the library tomorrow for two hours”. A personal rule like “I will rehearse at {place} => todo Practise at {place}” also accepts a known place at the front.
+
+The interpreter keeps verb arguments in order. It moves recognized time, duration and place phrases within a single action and recognizes common plan expressions. Exact personal patterns take priority. Unfamiliar paraphrases, ambiguous modifiers and shared phrases across actions still need review.
 
 ## Daybook 0.6.3
 
