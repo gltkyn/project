@@ -1,6 +1,7 @@
 // Protocol operation -> ordered arguments, return value, visible effects.
 // The catalogue check compares every signature against the running registry.
 export const contracts={
+  'knowledge.save':['book payload','void','Validate and replace personal words and patterns'],
   'daily.save':['book payload now','Todos','Save a routine and generate due copies'],
   'daily.generate':['book now','Todos','Create due Todos and suggest free slots for today'],
   'question.answer':['book payload now','block or undefined','Resume a duration request by ID'],

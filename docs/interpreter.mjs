@@ -1,3 +1,4 @@
+import {compileKnowledge,personalMatch} from './knowledge.mjs'
 import {phrase,pastAction,planParts} from './phrases.mjs'
 import {tokenize} from './tokenize.mjs'
 import {tagTokens,lookupVerb} from './english.mjs'
@@ -78,7 +79,7 @@ function intent(text) {
     return {kind:'tasks',cue:ongoing[1],action:lookupVerb(ongoing[2]).lemma+ongoing[3],review:true}
   return pastAction(text)
 }
-function inspectClause(raw,now) {
+function inspectClause(raw,now,knowledge) {
   let text=raw.replaceAll('’',"'").trim().replace(/\s+/g,' ')
   const skip = reason => [{raw,reason}]
   if (text.includes('?') || /^(?:can|could|why|when|do|did|who|how|what|where|should|would|will)\b/i.test(text)) return skip('Question')
@@ -90,6 +91,24 @@ function inspectClause(raw,now) {
   text=text.replace(/\bther\s+e\b/gi,s=>{corrections.push(s+' → there');return 'there'})
     .replace(/\bfor an? (?=\d)/gi,s=>{corrections.push(s.trim()+' → for');return 'for '})
   const {leading,sharedDays,text:statement}=takeLeadingTimes(text)
+  if (knowledge?.rules.length) {
+    let match=personalMatch(knowledge,statement)
+    if (!match) {
+      const stripped=extractWhen(statement,now,false)
+      if (stripped.facts.length) match=personalMatch(knowledge,stripped.text)
+    }
+    if (match?.ambiguous) return skip('Multiple personal patterns match. Check Words and patterns.')
+    if (match) {
+      const {type,title,pattern,place}=match
+      const cue='Personal pattern · '+pattern
+      if (type==='location' || type==='activity') return skip(cue+' → '+type+' · '+title)
+      const kind=type==='todo'?'tasks':'dones'
+      const when=extractWhen([statement,...leading].join(' '),now,kind==='dones')
+      const proposal=inspectAction(raw,now,{kind,cue,personal:true},title,[],corrections,{...when,text:title})
+      if (place) proposal.location=place
+      return [proposal]
+    }
+  }
   const recognized=intent(statement)
   if (!recognized) return skip('No supported personal plan or completed action')
   if (!recognized.action) return skip('Missing action')
@@ -99,7 +118,7 @@ function inspectClause(raw,now) {
     // A leading day covers the whole plan. A single clock cannot start
     // every action at once.
     const dates=i===0 ? leading : sharedDays
-    return inspectAction(raw,now,recognized,piece,dates,corrections)
+    return inspectAction(raw,now,recognized,piece,dates,corrections,null,knowledge?.tags)
   })
   if (proposals.some(p=>!p)) return skip('Missing action')
   if (parts.length>1) {
@@ -116,13 +135,13 @@ function inspectClause(raw,now) {
   return proposals
 }
 
-function inspectAction(raw,now,{kind,cue,review},action,leading,corrections) {
+function inspectAction(raw,now,{kind,cue,review,personal},action,leading,corrections,timing,tags) {
   const evidence=[cue+' → '+(kind==='dones'?'Done':'Todo'),...corrections]
   if (kind==='tasks') action=action.replace(/^go gome\b/i,()=>{
     evidence.push('go gome → go home')
     return 'go home'
   })
-  const when=extractWhen([action,...leading].join(' '),now,kind==='dones')
+  const when=timing || extractWhen([action,...leading].join(' '),now,kind==='dones')
   const {date,start,end,minutes,facts,warnings}=when
   let title=when.text.replace(/[, ]+$/,'')
   if (!title) return
@@ -146,23 +165,42 @@ function inspectAction(raw,now,{kind,cue,review},action,leading,corrections) {
   if (/\b(?:tomorrow|yesterday|today|after|next|last|before)\b/i.test(title)) warnings.push('Check the date.')
   const word=title.match(/^[a-z]+/i)?.[0] || ''
   const v=lookupVerb(word)
-  if (kind==='dones' && ['past','ongoing','participle'].includes(v?.form)) title=v.lemma+title.slice(word.length)
+  if (!personal && kind==='dones' && ['past','ongoing','participle'].includes(v?.form)) title=v.lemma+title.slice(word.length)
   if (kind==='dones' && /^(?:finished|completed)/i.test(cue.replace(/^i(?:'ve| have)? (?:just )?/i,'')) && !v)
     title=(/completed/i.test(cue)?'Complete ':'Finish ')+title
-  if (kind==='tasks' && (!v || v.form!=='base') && !/^to-?do/i.test(cue)) warnings.push('Check the action word.')
+  let knownActivity=false
+  if (tags?.size) {
+    const lower=title.toLowerCase()
+    for (const [word,groups] of tags) {
+      if (groups.has('place') && (lower==='go to '+word || lower.endsWith(' at '+word) || lower.endsWith(' in '+word))) {
+        location=title.slice(-word.length)
+        evidence.push('Personal place → '+location)
+      }
+      if (groups.has('activity') && (lower===word || lower.startsWith(word+' '))) {
+        evidence.push('Personal activity → '+word)
+        knownActivity=true
+      }
+    }
+  }
+  if (!personal && !knownActivity && kind==='tasks' && (!v || v.form!=='base') && !/^to-?do/i.test(cue)) warnings.push('Check the action word.')
   if (kind==='dones' && /\b(?:every|often|usually|regularly|almost|nearly|trying)\b/i.test(action)) warnings.push('Check completion.')
   if (when.deadline) warnings.push('A deadline does not specify a start.')
   return {raw,kind,text:upper(title),...(travel && location && kind==="tasks"?{journey:location}:{}),date,start,end,minutes,location,evidence,warnings:[...new Set(warnings)]}
 }
 
 // Safe default for unusual or oversized notes. Diary always saves the original.
-export function interpret(text,now) {
+export function interpret(text,now,source) {
   const result={tokens:[],proposals:[],notes:[]}
   if (text.length>16000) {
     result.notes.push({reason:'Long note kept in Diary without analysis.'})
     return result
   }
   const tokens=tagTokens(tokenize(text))
+  const knowledge=source && compileKnowledge(source)
+  if (knowledge) for (const token of tokens) {
+    const tags=knowledge.tags.get(token.word)
+    if (tags) token.tag=[...tags].join(' · ')
+  }
   result.tokens=tokens
   // A multi-sentence quotation cannot safely be treated as personal intent.
   if (/["“”‘]/.test(text) || /(?:^|\s)'[^']+['’](?:[.,!?]|\s|$)/.test(text)) {
@@ -172,7 +210,7 @@ export function interpret(text,now) {
   for (const sentence of sentences(tokens,text)) {
     for (const raw of splitClauses(sentence)) {
       if (raw.length>1200) {result.notes.push({reason:'Long sentence kept in Diary.'});continue}
-      for (const part of inspectClause(raw,now)) {
+      for (const part of inspectClause(raw,now,knowledge)) {
         if (part.kind) result.proposals.push(part)
         else result.notes.push(part)
       }

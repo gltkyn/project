@@ -1,3 +1,4 @@
+import {compileKnowledge} from './knowledge.mjs'
 import {kinds,newLists,shelf} from './lists.mjs'
 import {normalizeTags} from './tags.mjs'
 import * as primitive from './primitives.mjs'
@@ -6,7 +7,7 @@ import {compileProtocols} from './protocol-engine.mjs'
 import {recordWorkflow} from './protocols.mjs'
 // All four views read one local book. Mutations run inside one IndexedDB transaction.
 export const ghostMinutes = 30
-export const empty = () => ({ format: 'daybook/1', ...newLists() })
+export const empty = () => ({ format: 'daybook/1', knowledge:{words:'',patterns:''}, ...newLists() })
 export const pad = n => String(n).padStart(2, '0')
 export function day(ms = Date.now()) {
   const d = new Date(ms)
@@ -152,6 +153,8 @@ export function validate(book) {
   const seen = new Set()
   check(book?.format === 'daybook/1')
   if (book.routines===undefined) book.routines=[]
+  if (book.knowledge===undefined) book.knowledge={words:'',patterns:''}
+  compileKnowledge(book.knowledge)
   for (const name of kinds) {
     check(Array.isArray(book[name]))
     for (const x of book[name]) {
