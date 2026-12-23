@@ -46,3 +46,31 @@ test('Shift+Enter allows a new line until release or blur',()=>{
   }
   assert.equal(count(),2)
 })
+
+test('A touch release inside Send saves once and a cancelled gesture never saves',()=>{
+  const {button,fire,count}=setup()
+  button.getBoundingClientRect=()=>({left:0,right:50,top:0,bottom:50})
+  const finger={identifier:1,clientX:20,clientY:20}
+  const start=()=>fire('touchstart',{touches:[finger]},button)
+  const end=()=>fire('touchend',{changedTouches:[finger],touches:[]},button)
+  start();fire('touchcancel',{},button);end()
+  start();finger.clientX=60;end()
+  assert.equal(count(),0)
+  start();finger.clientX=20;assert.equal(end(),true)
+  assert.equal(count(),1)
+  fire('click',{},button)
+  assert.equal(count(),2)
+})
+import {interpret} from '../../docs/interpreter.mjs'
+test('Phone diary wording preserves action names and dotted ranges',()=>{
+  const proposals=s=>interpret(s,new Date(2026,11,23,7)).proposals
+  const names=s=>proposals(s).map(x=>x.text)
+  const done='I did go home and bathed.'
+  assert.deepEqual(names(done),['Go home','Bath'])
+  assert.deepEqual(names(done),names('I need to go home and bath.'))
+  assert.ok(proposals(done).every(x=>x.kind==='dones'))
+  assert.deepEqual(names('I did not go home and bathed.'),[])
+  assert.deepEqual(names('I am ill today.'),[])
+  const [p]=proposals('Tomorrow from 14.00 to 16.00 ill study.')
+  assert.deepEqual([p.text,p.date,p.start,p.end],['Study','2026-12-24','14:00','16:00'])
+})

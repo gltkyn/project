@@ -48,6 +48,7 @@ function takeLeadingTimes(text) {
 function splitClauses(sentence,now,knowledge) {
   // Never detach something that may be inside a quote, question or condition.
   if (/[?"“”‘]/.test(sentence) || conditional.test(sentence)) return [sentence]
+  sentence=sentence.replace(/\b(from|between) ([01]?\d|2[0-3])\.([0-5]\d) (to|and) ([01]?\d|2[0-3])\.([0-5]\d)\b/gi,'$1 $2:$3 $4 $5:$6')
   const {leading,text}=takeLeadingTimes(sentence)
   // A comma after a fronted modifier does not start a second action.
   const front=text.match(/^((?:at|in|for)\b[^,]*),\s+(?=i\b)/i)
@@ -138,6 +139,22 @@ function inspectClause(raw,now,knowledge) {
   if (conditional.test(text)) return skip('Conditional or reported statement')
   text=text.replace(/[.!;,…]+$/,'').trim()
   const corrections=[]
+  // Expand coordinated completions only when both verb forms are clear.
+  const pair=text.match(/^I (did )?([a-z]+)([^,;]*?) and (?:then )?([a-z]+)$/i)
+  if (pair && !/\band\b/i.test(pair[3])) {
+    const a=lookupVerb(pair[2].toLowerCase()), b=lookupVerb(pair[4].toLowerCase())
+    if (a?.form===(pair[1]?'base':'past') && b?.form==='past' &&
+        ['go','work','study','walk','cook','clean','run'].includes(a.lemma) &&
+        ['bathe','work','study','walk','cook','clean','run','shower'].includes(b.lemma)) {
+      return [a.lemma+pair[3],b.lemma==='bathe'?'bath':b.lemma].flatMap(action=>
+        inspectClause('Done: '+action,now,knowledge).map(part=>({...part,raw})))
+    }
+  }
+  text=text.replace(/\bill (?=[a-z]+)/i,(word,index)=>{
+    if (!/(?:^|\s)from \d{1,2}:\d\d to \d{1,2}:\d\d\s*$/i.test(text.slice(0,index))) return word
+    corrections.push("ill → I'll")
+    return "I'll "
+  })
   text=text.replace(/\bther\s+e\b/gi,s=>{corrections.push(s+' → there');return 'there'})
     .replace(/\bfor an? (?=\d)/gi,s=>{corrections.push(s.trim()+' → for');return 'for '})
   const {leading,sharedDays,text:statement}=takeLeadingTimes(text)
