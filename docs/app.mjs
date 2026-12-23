@@ -1,3 +1,5 @@
+import {sky,colours,nearestBlock,trace} from './sky.mjs'
+import {gaps} from './spaces.mjs'
 import {compileKnowledge} from './knowledge.mjs'
 import {bindSend} from './composer.mjs'
 import {due,repeatAfter} from './daily.mjs'
@@ -119,6 +121,7 @@ function sections() {
 }
 function go(target,instant=false) {
   page = Math.max(0,Math.min(3,target))
+  if (current) queueCenter()
   if (page !== 1) writing.blur()
   if (page === 1 && !instant && !historyOpen && journal.scrollTop < journal.clientHeight*.5) journal.scrollTop = 0
   pages.style.transition = instant || reduce.matches ? 'none' : 'transform .19s cubic-bezier(.22,.72,.22,1)'
@@ -609,6 +612,130 @@ const strands=node('div','strands')
 $('#compose').before(strands)
 let showLinks=true
 try {showLinks=localStorage.getItem('daybook.links')!=='off'} catch {}
+const heavens=sky($('#night'),constellation)
+const skyButton=action('Sky',null,palette,'skyButton')
+const invitation=action('Review today’s spaces',null,()=>reviewSpaces(),'invitation')
+$('#greeting').prepend(skyButton)
+$('#compose').before(invitation)
+$('#greeting').addEventListener('click',e=>{
+  if (e.target!==$('#greeting')) return
+  const bounds=$('#night').getBoundingClientRect()
+  heavens.tap(e.clientX-bounds.left,e.clientY-bounds.top)
+})
+function palette() {
+  show('Space')
+  const {base,target,progress}=heavens.palette
+  form.append(node('p','',!base?'Choose your first sky. Later changes blend in over three accomplishments.':
+    target && progress<3?target+' · '+progress+' of 3 accomplishments':'Choose a new colour. It will appear over your next three accomplishments.'))
+  const choices=node('div','swatches')
+  for (const [name,tone] of Object.entries(colours)) {
+    const button=action(name,null,()=>{heavens.choose(name);sheet.close();nightly()})
+    button.style.background=tone
+    button.setAttribute('aria-pressed',name===(target||base))
+    choices.append(button)
+  }
+  form.append(choices,node('p','','Tap a star to follow its connections. Finish all Todos with the same tag to reveal a nebula.'))
+  const links=menu()
+  links('Review spaces','calendar',()=>reviewSpaces())
+  if (live().entries.length) links('Diary history','entries',()=>{sheet.close();diaryScroll(true)})
+}
+function constellation(id) {
+  const group=heavens.group(id)
+  if (!group.length) return
+  heavens.highlight(id)
+  show('Constellation')
+  const chart=node('div','chart')
+  form.append(chart)
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('aria-hidden','true')
+  chart.append(svg)
+  const buttons=new Map()
+  const pins=new Map()
+  for (const [i,{kind,record:r}] of group.entries()) {
+    const title=kind==='blocks'?blockLabel(r):relative(day(r.created))+' '+clock(r.created)
+    const button=action(names[kind]+' · '+r.text,null,()=>kind==='blocks'?jumpBlock(r):edit(kind,r),'point '+kind)
+    const pin=node('i','pin')
+    pins.set(r.id,pin)
+    button.style.setProperty('--reach',[38,34,29,40,35,30][i%6]+'%')
+    button.replaceChildren(pin,node('small','',names[kind]),node('span','',r.text),node('time','',title))
+    button.classList.toggle('selected',r.id===id)
+    button.classList.toggle('ghostPin',!!r.ghost)
+    chart.append(button)
+    buttons.set(r.id,button)
+  }
+  function draw() {
+    svg.replaceChildren()
+    if (!showLinks) return
+    const bounds=chart.getBoundingClientRect()
+    const positions=new Map()
+    for (const [key,pin] of pins) {
+      const rect=pin.getBoundingClientRect()
+      positions.set(key,[rect.left+rect.width/2-bounds.left,rect.top+rect.height/2-bounds.top])
+    }
+    const seen=new Set()
+    for (const {record,links} of group) {
+      seen.add(record.id)
+      for (const other of links) {
+        if (seen.has(other)) continue
+        const line=document.createElementNS(svg.namespaceURI,'line')
+        for (const [i,key] of [[1,record.id],[2,other]]) {
+          const [x,y]=positions.get(key)
+          line.setAttribute('x'+i,x)
+          line.setAttribute('y'+i,y)
+        }
+        if (record.ghost || buttons.get(other).classList.contains('ghostPin')) line.setAttribute('stroke-dasharray','4 5')
+        if (record.id===id || other===id) line.classList.add('lit')
+        svg.append(line)
+      }
+    }
+  }
+  const observer=new ResizeObserver(draw)
+  observer.observe(chart)
+  for (const button of buttons.values()) observer.observe(button)
+  if (group.length>4) buttons.get(id).scrollIntoView({block:'center'})
+  form.addEventListener('chartclose',()=>observer.disconnect(),{once:true})
+  draw()
+
+}
+function nightly() {
+  const now=new Date()
+  skyButton.textContent=heavens.palette.base?'Sky':'Choose sky'
+  let reviewed=false
+  try {reviewed=localStorage.getItem('daybook.reviewed')===day()} catch {}
+  invitation.hidden=now.getHours()<21 || reviewed || !gaps(live(),day(),+now).length
+}
+function reviewSpaces(key=day()) {
+  show('Review spaces')
+  if (key===day()) {
+    try {localStorage.setItem('daybook.reviewed',key)} catch {}
+    invitation.hidden=true
+  }
+  const dateField=field('Day','date',key)
+  dateField.max=day()
+  dateField.onchange=()=>{if (dateField.value && dateField.validity.valid) reviewSpaces(dateField.value)}
+  const open=gaps(live(),key,Date.now())
+  form.append(node('p','',open.length?'Choose a space to write about. You can shorten it or leave it blank. Ghost suggestions can move.':'No elapsed spaces on this day.'))
+  const links=menu()
+  for (const gap of open) {
+    const label=clock(gap.start)+'–'+(day(gap.end)===key?clock(gap.end):'24:00')
+    links(label,'feather',()=>{
+      show('Write in Diary')
+      form.append(node('p','',relative(key)+' · '+label))
+      const text=field('What happened?','text')
+      const start=field('From','time',clock(gap.start)),end=field('Until','time',clock(gap.end))
+      form.append(node('p','','Saves your words in Diary and logs this time in Done and Timeline.'))
+      submit('Save this space',()=>{
+        const wholeDay=start.value==='00:00' && end.value==='00:00' &&
+          day(gap.end)!==key && clock(gap.start)==='00:00'
+        const range=wholeDay ? gap : interval(key,start.value,end.value)
+        if (range.start<gap.start || range.end>gap.end) throw Error('Stay inside '+label+'.')
+        change('space:fill',{text:text.value,...range},'Space recorded')
+      })
+      text.focus()
+    },durationText((gap.end-gap.start)/60000))
+  }
+}
+
 function strandsFor(container,text,tasks) {
   container.replaceChildren()
   if (!showLinks) return
@@ -655,6 +782,7 @@ function show(title) {
   if (!current) return
   notice.hidden = true
   $('#sheetTitle').textContent = title
+  form.dispatchEvent(new Event("chartclose"))
   form.replaceChildren()
   form.onsubmit = e => e.preventDefault()
   if (!sheet.open) sheet.showModal()
@@ -739,6 +867,8 @@ $('#mode').onclick = () => {
   item('Also log in Done','dones',() => setMode('dones'),null,mode==='dones')
   item('Also add to Timeline','blocks',() => setMode('blocks'),'Create a Todo with a time block',mode==='blocks')
   item()
+  item('Review spaces','calendar',()=>reviewSpaces(),'Write about gaps in your day')
+  item('Space','entries',palette,'Sky colour and constellations')
   item('Search','entries',searchSheet,'Words, tags, places and dates')
   item('Diary history','entries',() => {
     sheet.close()
@@ -925,6 +1055,8 @@ function sourceLink(item) {
   if (duration) menu()('Duration from Diary','feather',()=>edit('entries',duration),duration.text)
 }
 function blockSources(block) {
+  if (showLinks && heavens.group(block.id).length>1)
+    menu()('Constellation','entries',()=>constellation(block.id))
   const item=index.itemFor(block)
   if (!item) return
   const kind=item.status==='Open'?'tasks':'dones'
@@ -1137,21 +1269,47 @@ function list(kind, records) {
     if (r.tags?.length) meta.append((meta.textContent?' · ':'')+r.tags.map(tag=>'#'+tag).join(' '))
     if (meta.textContent) item.append(meta)
     row.append(item)
+    if (showLinks && heavens.group(r.id).length>1) {
+      const star=action('Constellation for '+r.text,null,()=>constellation(r.id),'starLink')
+      star.textContent='✧'
+      row.append(star)
+    }
     if (tasks && b?.ghost) row.append(action('Edit suggested time for '+r.text,'calendar',()=>editBlock(b),'jump'))
     else if (b) row.append(action('Show '+b.text+' on Timeline','calendar',()=>jumpBlock(b),'jump'))
     else if (tasks) row.append(action('Schedule '+r.text,'calendar',() => editBlock(null,r.id,null,r.text)))
     frag.append(row)
-    if (kind==='entries' && linked.length && showLinks) {
-      const web=node('div','strands')
-      strandsFor(web,r.text,linked)
-      frag.append(web)
-    }
+
   }
   el.replaceChildren(frag)
 }
 const hours = $('#hours')
 const pixels = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hour'))
 const heightAt = time => (Number(time.slice(0,2))+Number(time.slice(3))/60)*pixels
+let centerFrame, centeredButton
+function queueCenter() {
+  if (centerFrame) return
+  centerFrame=requestAnimationFrame(()=>{
+    centerFrame=null
+    let next
+    if (page===0 && showLinks) {
+      const bounds=hours.getBoundingClientRect()
+      const view=document.body.getBoundingClientRect()
+      const rects=Array.from(hours.querySelectorAll('.block[id]'),button=>{
+        const {top,bottom}=button.getBoundingClientRect()
+        return {top,bottom,id:button}
+      })
+      next=nearestBlock(rects,(view.top+view.bottom)/2,bounds.top,bounds.bottom)
+    }
+    if (centeredButton!==next) {
+      centeredButton?.classList.remove('centered')
+      centeredButton=next
+      next?.classList.add('centered')
+    }
+    heavens.center(next?.id.slice(6))
+  })
+}
+hours.addEventListener('scroll',queueCenter,{passive:true})
+new ResizeObserver(queueCenter).observe(hours)
 function positionNow() {
   const marker = $('#present')
   if (!marker) return
@@ -1210,6 +1368,11 @@ function timeline() {
       enableDrag(btn,b)
       if (b.locationGhost) btn.append(node('small','place',placeLabel(b)))
     }
+    const group=heavens.group(b.id)
+    if (showLinks && group.length>1) {
+      btn.classList.add('connected')
+      btn.append(trace(group,b.id))
+    }
     grid.append(btn)
   }
   for (const t of live().tasks.filter(t=>t.status==='Open' && t.conflict && t.plannedDay===date)) {
@@ -1225,6 +1388,7 @@ function timeline() {
   marker.append(node('span'))
   grid.append(marker)
   hours.replaceChildren(grid)
+  queueCenter()
   hours.scrollTop = top
   positionNow()
 }
@@ -1241,6 +1405,8 @@ $('#next').onclick = () => setDate(shift(date,1))
 $('#now').onclick = () => setDate(day(),clock(Date.now()))
 function render() {
   const book = live()
+  heavens.update(book,showLinks)
+  nightly()
   index=coordinator.dispatch('blocks:connections',book)
   previewLinks()
   $('#history').hidden = !book.entries.length
@@ -1286,10 +1452,11 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.8.0 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.9.0 · Space · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return
+  nightly()
   if (!document.hidden && !busy && !sheet.open && notice.hidden && !writing.value && document.activeElement!==writing)
     runDaily()
   if (lastDay!==day()) {

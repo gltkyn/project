@@ -1,3 +1,4 @@
+import {fillGap} from './spaces.mjs'
 import {saveKnowledge} from './knowledge.mjs'
 // Second layer: bind registered functions to protocol steps once at startup.
 import {searchIndex} from './search.mjs'
@@ -28,6 +29,7 @@ function location(book,id,start,place) {
 export function functions(now=primitives.now) {
   return {
     ...model.recordOperations,
+    'space.fill':op(3,fillGap),
     'knowledge.save':op(2,saveKnowledge),
     'daily.save':op(3,saveRoutine),
     'daily.generate':op(2,generate),
@@ -72,7 +74,11 @@ export function functions(now=primitives.now) {
     'blocks.save':op(4,saveBlock),
     'blocks.freeSlot':op(4,suggestSlot),
     'session.cue':op(1,session.cue),
-    'session.observe':op(2,session.observe),
+    'session.observe':op(2,(book,entry)=>{
+      const block=session.observe(book,entry)
+      if (block) entry.blockId=block.id
+      return block
+    }),
     'session.control':op(4,session.controlSession),
     'session.review':op(4,session.reviewSession),
     'session.location':op(4,location),

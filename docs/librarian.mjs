@@ -98,6 +98,7 @@ export function reviewSession(book,id,now,answer) {
   if (!answer) {
     if (book.blocks.some(b=>b!==block && occupied(b).start<block.end && occupied(b).end>block.start))
       throw Error('The old plan is occupied. Move the other block before discarding.')
+    for (const entry of book.entries) if (entry.blockId===id) delete entry.blockId
     delete block.session
     return
   }

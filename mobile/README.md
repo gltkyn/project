@@ -1,4 +1,14 @@
-# Daybook 0.8.0
+# Daybook 0.9.0 · Space
+
+Tap a star on Diary, the star beside a saved row, or **Constellation** inside a linked block. Choose a glowing pin or its label on the full-screen constellation to open that record. White stars are entries, violet points are Todos, blue points are blocks, and green points are accomplishments. Dashes indicate a ghost. The **Connection lines** switch hides the connecting strokes.
+
+The sky is a view of local records. Rebuild it after each change by following entry, duration, session, completion report, task and block IDs. Each connected group shares one constellation. Editing a title preserves the relationship. Undo and restore rebuild it. A Todo with a completed tag contributes a cloud when every Todo bearing that tag is complete. The sky rotates once a day at a fixed radius. Reduced motion freezes rotation. New or selected connections stay bright for 3.5 seconds. On Timeline the visible block nearest the screen centre keeps its connections bright while other traces fade.
+
+**Choose sky** sets the initial colour immediately. Subsequent choices blend in over three new Done records. Sky preferences and the nightly invitation dismissal stay on this device.
+
+**Review spaces** is available from the feather menu or Sky. An in-app invitation appears from 21:00 local time until opened or the day ends. Select a day and an elapsed gap, shorten the times as needed, then write what happened. Saving explicitly logs the text in Diary and Done with a linked block. The Diary timestamp reflects when you wrote. The block reflects when the activity happened.
+
+The space:fill protocol rechecks availability inside the queued transaction. It clips occupied intervals to local day boundaries, ignores movable ghosts, and rejects overlapping or future time. It preserves the original words without requiring interpreter recognition. It does not infer a past Todo. Undo restores the previous book.
 
 ## Now
 

@@ -127,6 +127,8 @@ export function remove(book,kind,id,now=Date.now()) {
     book.blocks=book.blocks.filter(b=>b.taskId!==id || b.session || (!b.ghost && b.end<=now))
     for (const b of book.blocks) if (b.taskId===id) b.taskId=null
   }
+  if (kind==='blocks') for (const entry of book.entries)
+    if (entry.blockId===id) delete entry.blockId
   if (kind==='blocks' && item.taskId) {
     const task=find(book,'tasks',item.taskId)
     delete task.diaryManaged
@@ -223,6 +225,8 @@ export function validate(book) {
       check(entries.has(task.durationEntryId) && task.entryId!==task.durationEntryId && task.minutes && !task.diaryManaged)
     if (task.diaryManaged!==undefined) check(task.diaryManaged===true && task.entryId && task.status==='Open')
   }
+  const sessions=new Set(book.blocks.filter(b=>b.session).map(b=>b.id))
+  for (const e of book.entries) if (e.blockId!==undefined) check(sessions.has(e.blockId))
   const suggestions=new Set()
   for (const b of book.blocks) {
     if (b.locationGhost!==undefined) check(b.ghost && typeof b.locationGhost?.place==='string' && typeof b.locationGhost.provisional==='boolean')
