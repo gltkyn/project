@@ -1,8 +1,8 @@
-# Daybook 0.9.2 · Space
+# Daybook 0.9.3 · Space
 
 Scroll up through Diary history and swipe left from a linked entry. Follow its line onto the actual Todo, then swipe left from the Todo to reach its block on the right date. Swipe left again after completion to reach Done. Tap ✧ on a row to highlight its links in place. The linked completed Todos appear below the open list when connections are enabled. Tapping a sky star brings its record into view. On the swipe lines, white points mark entries, violet points mark Todos, blue points mark blocks, and green points mark accomplishments. Dashes indicate a ghost. The **Connection lines** switch hides the connecting strokes.
 
-The Diary sky starts empty. Done records, confirmed sessions and elapsed blocks linked to Done create stars. Notes, open plans and ghosts still have connections on the pages but add no sky decoration. Completing every Todo with the same tag reveals a faint nebula. The sky turns behind the screen once per sidereal day. Reduced motion freezes rotation. The bottom glow gently widens and brightens toward full moon, using a local estimate based on the mean lunar cycle.
+The Diary sky starts empty. New stars grow and brighten over eight seconds. Existing stars appear steadily on reload. Reduced motion skips the fade. Done records, confirmed sessions and elapsed blocks linked to Done create stars. Notes, open plans and ghosts still have connections on the pages but add no sky decoration. Completing every Todo with the same tag reveals a faint nebula. The sky turns behind the screen once per sidereal day. Reduced motion freezes rotation. The bottom glow gently widens and brightens toward full moon, using a local estimate based on the mean lunar cycle.
 
 **Feather → Space** sets the initial colour immediately. Subsequent choices blend in over three new Done records. Sky preferences and the nightly invitation dismissal stay on this device.
 

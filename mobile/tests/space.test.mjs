@@ -111,3 +111,22 @@ test('Moonlight opens and closes and the sky turns without radial drift',()=>{
   first.forEach((p,i)=>assert.ok(Math.abs(distance(p)-distance(later[i]))<.001))
   assert.deepEqual(starPosition('one',390,844,now,true),starPosition('one',390,844,0,true))
 })
+
+import {starBirths} from '../../docs/sky.mjs'
+test('Each new star eases in for eight seconds without replaying earlier stars',()=>{
+  const step=starBirths()
+  const frame=(time,ids,reduced=false)=>{
+    const stars=new Map(ids.map(id=>[id,{}]))
+    const busy=step(stars,time,reduced)
+    return [busy,...Array.from(stars.values(),n=>n.emergence)]
+  }
+  assert.deepEqual(frame(0,['old']),[false,1])
+  assert.deepEqual(frame(10,['old','a']),[true,1,0])
+  assert.deepEqual(frame(2010,['old','a']),[true,1,.15625])
+  assert.deepEqual(frame(4010,['old','a','b']),[true,1,.5,0])
+  assert.deepEqual(frame(8010,['a','b']),[true,1,.5])
+  assert.deepEqual(frame(12010,['a','b']),[false,1,1])
+  assert.deepEqual(frame(13000,['c'],true),[false,1])
+  assert.deepEqual(frame(14000,['c','d']),[true,1,0])
+  assert.deepEqual(frame(15000,['c']),[false,1])
+})

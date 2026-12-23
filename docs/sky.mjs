@@ -61,11 +61,30 @@ function horizon(ctx,w,h,phase) {
   ctx.restore()
 }
 
+// Only newly earned stars fade in. The first snapshot is existing history.
+export function starBirths() {
+  let known
+  const births=new Map()
+  return (stars,time,reduced=false)=>{
+    for (const id of births.keys()) if (!stars.has(id) || reduced) births.delete(id)
+    for (const [id,n] of stars) {
+      if (known && !known.has(id) && !reduced) births.set(id,time)
+      const start=births.get(id)
+      const t=start===undefined ? 1 : Math.min(1,Math.max(0,(time-start)/8000))
+      n.emergence=t*t*(3-2*t)
+      if (t===1) births.delete(id)
+    }
+    known=stars
+    return births.size>0
+  }
+}
+
 export function sky(canvas,select) {
   const ctx=canvas.getContext('2d'), motion=matchMedia('(prefers-reduced-motion: reduce)')
   let graph, lines, focus, prefs={}, cloudGroups, visible=[], progress=0
   try {prefs=JSON.parse(localStorage.getItem('daybook.sky'))||{}} catch {}
-  let selected, centered, timer
+  const emerge=starBirths()
+  let selected, centered, timer, frame
   function flash(id) {
     clearTimeout(timer)
     selected=id
@@ -73,11 +92,13 @@ export function sky(canvas,select) {
     paint()
   }
   function paint() {
+    clearTimeout(frame)
     if (!graph || document.hidden) return
     focus=graph.nodes.get(centered || selected)?.group
     const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,devicePixelRatio)
-    canvas.width=w*d;canvas.height=h*d
-    ctx.scale(d,d)
+    if (canvas.width!==Math.floor(w*d)) canvas.width=w*d
+    if (canvas.height!==Math.floor(h*d)) canvas.height=h*d
+    ctx.setTransform(d,0,0,d,0,0)
     ctx.fillStyle=colours[prefs.base]||colours.Ink
     ctx.fillRect(0,0,w,h)
     if (prefs.target) {
@@ -89,6 +110,7 @@ export function sky(canvas,select) {
     const now=Date.now()
     horizon(ctx,w,h,moonlight(now))
     const stars=historyStars(graph,now)
+    const changing=emerge(stars,performance.now(),motion.matches)
     visible=[]
     const clouds=new Set()
     for (const [id,n] of stars) {
@@ -111,8 +133,10 @@ export function sky(canvas,select) {
         cloud.addColorStop(0,'#9280fe22')
         cloud.addColorStop(.48,'#5366c813')
         cloud.addColorStop(1,'#5366c800')
+        ctx.globalAlpha=n.emergence
         ctx.fillStyle=cloud
         ctx.fillRect(n.x-radius,n.y-radius,radius*2,radius*2)
+        ctx.globalAlpha=1
       }
     }
     if (lines) for (const n of visible) {
@@ -120,28 +144,33 @@ export function sky(canvas,select) {
       for (const key of n.links) {
         const done=stars.get(key)
         if (done?.kind!=='dones') continue
+        ctx.globalAlpha=Math.min(n.emergence,done.emergence)
         ctx.strokeStyle=n.group===focus?'#efebff98':'#b6b0ff21'
         ctx.lineWidth=.8
         ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(done.x,done.y);ctx.stroke()
       }
     }
+    ctx.globalAlpha=1
     for (const n of visible) {
-      const {x,y,record}=n, lit=n.group===focus
+      const {x,y,record,emergence}=n, lit=n.group===focus
       const power=fraction('light:'+record.id)**3
-      const radius=lit?1.65:.48+.84*power
+      const radius=(lit?1.65:.48+.84*power)*(.32+.68*emergence)
       if (lit || power>.66) {
         const size=lit?9:5
         const halo=ctx.createRadialGradient(x,y,0,x,y,size)
         halo.addColorStop(0,'#bdaaff70')
         halo.addColorStop(1,'#8c7cff00')
+        ctx.globalAlpha=emergence*emergence
         ctx.fillStyle=halo
         ctx.fillRect(x-size,y-size,size*2,size*2)
       }
-      ctx.globalAlpha=lit?1:.38+.56*power
+      ctx.globalAlpha=emergence*(lit?1:.38+.56*power)
       ctx.fillStyle=n.kind==='dones'?'#e2dcff':'#b7c7ff'
       ctx.beginPath();ctx.arc(x,y,radius,0,tau);ctx.fill()
       ctx.globalAlpha=1
     }
+    // Stop repainting once every new point has settled.
+    if (changing) frame=setTimeout(paint,40)
   }
   new ResizeObserver(paint).observe(canvas)
   document.addEventListener('visibilitychange',paint)
@@ -149,13 +178,11 @@ export function sky(canvas,select) {
   setInterval(paint,30000)
   return {
     update(book,enabled) {
-      const previous=graph
       graph=skyGraph(book);lines=enabled
-      const fresh=previous && [...graph.nodes.values()].find(n=>n.links.length && !previous.nodes.has(n.record.id))
       const completed=completedTags(book)
       cloudGroups=new Set(graph.groups.filter(group=>group.some(n=>n.record.tags?.some(t=>completed.has(t)))))
       progress=prefs.target?Math.min(3,book.dones.filter(d=>d.created>prefs.at).length):0
-      flash(fresh?.record.id)
+      flash(null)
     },
     choose(name) {
       const base=progress===3?prefs.target:prefs.base
@@ -177,6 +204,7 @@ export function sky(canvas,select) {
     tap(x,y) {
       let best=22, match
       for (const n of visible) {
+        if (n.emergence<.1) continue
         const distance=Math.hypot(n.x-x,n.y-y)
         if (distance<best) {best=distance;match=n}
       }
