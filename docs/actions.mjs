@@ -38,7 +38,7 @@ function withoutPlaceholder(book,taskId) {
 }
 
 export function prepare(book,raw,created,entryId=null,now=created) {
-  const {tokens,proposals,notes}=interpret(raw,created)
+  const {tokens,proposals,notes}=interpret(raw,created,book.knowledge)
   // Use only the preceding diary entry, including when reopening an old note.
   const index=entryId ? book.entries.findIndex(e=>e.id===entryId) : -1
   const previous=book.entries[index+1]

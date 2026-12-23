@@ -1,10 +1,11 @@
+import {compileKnowledge} from './knowledge.mjs'
 import {bindSend} from './composer.mjs'
 import {due,repeatAfter} from './daily.mjs'
 import {matches,waiting} from './answers.mjs'
 import {history as readHistory,clearLog} from './coordinator.mjs'
 import {observations,assess,summary} from './activity.mjs'
 import {tagField} from './tag-field.mjs'
-import {pending,running,segments} from './librarian.mjs'
+import {pending,running,segments,cue} from './librarian.mjs'
 import {atHome,hasHome,rememberHome,forgetHome} from './home.mjs'
 import {openBook,refresh,coordinator,submit as submitEvent} from './coordinator.mjs'
 import {tokenizerName} from './tokenize.mjs'
@@ -662,6 +663,57 @@ sheet.onclick = e => {
   const r = sheet.getBoundingClientRect()
   if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) sheet.close()
 }
+function knowledgeEditor() {
+  show('Words and patterns')
+  form.append(node('p','','One line per word or pattern. Edit or delete lines here. Saved rules apply offline and are included in backups.'))
+  const words=field('Words · word = category','text',live().knowledge?.words)
+  words.placeholder='mosque = place\npraying = activity'
+  const patterns=field('Patterns · sentence => result','text',live().knowledge?.patterns)
+  patterns.placeholder='I am at {place} => location {place}\nI am {activity} => activity {activity}'
+  form.append(node('p','','Use {category} to match a word or phrase. Todo and Done follow normal Diary rules and may save automatically. Location and activity appear in Inspect words and actions.'))
+  const sample=field('Try a sentence · no records saved','text')
+  sample.rows=1
+  sample.placeholder='Add a visit to mosque tomorrow'
+  const result=node('p','')
+  result.setAttribute('role','status')
+  const data=()=>({words:words.value,patterns:patterns.value})
+  const test=()=>{
+    try {
+      const knowledge=data()
+      compileKnowledge(knowledge)
+      const text=sample.value.trim()
+      if (!text) { result.textContent='Rules are valid.'; return }
+      if (cue(text)) { result.textContent='This is a built-in session command.'; return }
+      const now=Date.now()
+      const {drafts,notes,automatic}=coordinator.dispatch('diary:preview',{...live(),knowledge},{text,created:now,now})
+      result.textContent=[
+        ...drafts.map(d=>[automatic?'Automatic':'Review',names[d.kind],d.text,d.date,d.start,d.evidence[0],...d.warnings].filter(Boolean).join(' · ')),
+        ...notes.map(n=>n.reason)
+      ].join(' / ') || 'No action detected.'
+    } catch(e) { result.textContent=e.message }
+  }
+  for (const input of [words,patterns,sample]) {
+    input.required=false
+    input.autocapitalize='off'
+    input.spellcheck=false
+    input.setAttribute('autocorrect','off')
+  }
+  const example=action('Try example',null,()=>{
+    words.value=words.placeholder
+    patterns.value=patterns.placeholder+'\nAdd a visit to {place} => todo Visit {place}'
+    sample.value=sample.placeholder
+    example.hidden=true
+    test()
+  },'ghost')
+  const update=()=>{example.hidden=!!(words.value || patterns.value || sample.value); result.textContent=''}
+  for (const input of [words,patterns,sample]) input.oninput=update
+  update()
+  form.append(example,action('Test sentence',null,test,'ghost'),result)
+  submit('Save knowledge',()=>{
+    try { compileKnowledge(data()) } catch(e) { result.textContent=e.message; return }
+    change('knowledge:save',data(),'Words and patterns saved')
+  })
+}
 function menu(container=null) {
   const list = container || node('div','menu')
   if (container) list.className='menu'
@@ -701,6 +753,7 @@ $('#mode').onclick = () => {
   },countLabel(missed.length,'open Todo'))
   const requests=live().entries.filter(e=>e.question || e.reviewParts).length
   item('Pending questions','tasks',()=>questions(),countLabel(requests,'Diary entry','Diary entries')+' · '+countLabel(waiting(live()).length,'Todo')+' without duration')
+  item('Words and patterns','entries',knowledgeEditor,'Teach the offline interpreter')
   item('Connection lines','entries',()=>{
     showLinks=!showLinks
     try {localStorage.setItem('daybook.links',showLinks?'on':'off')} catch {}
@@ -1227,7 +1280,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.6.3 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.7.0 · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return

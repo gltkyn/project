@@ -31,6 +31,7 @@ export const draftWorkflow = {
   result:ref('item')
 }
 export const workflows = {
+  'knowledge.save':event([step('knowledge.save',[book,payload])]),
   'record.insert':recordWorkflow,
   'draft.apply':draftWorkflow,
   'review.dismiss':event([step('review.dismiss',[book,payload])]),
@@ -135,6 +136,7 @@ export const workflows = {
   ])
 }
 export const events = {
+  'knowledge:save':'knowledge.save',
   'daily:save':'daily.save',
   'daily:generate':'daily.generate',
   'review:dismiss':'review.dismiss',

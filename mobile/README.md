@@ -1,4 +1,39 @@
-# Daybook 0.6.3
+# Daybook 0.7.0
+
+## Personal words and patterns
+
+Open the feather menu and choose **Words and patterns**. **Try example** fills an empty editor. **Test sentence** previews the current edits without recording anything. **Save knowledge** applies the lists locally. Edit or delete individual lines and save again to change them. A backup includes both lists. Restoring an older backup clears personal knowledge.
+
+In **Words**, give one word or phrase a category on each line.
+
+```text
+mosque = place
+Grand Mosque = place
+praying = activity
+oud = instrument
+```
+
+In **Patterns**, match a full clause and insert matched words into the result.
+
+```text
+I am at {place} => location {place}
+I am {activity} => activity {activity}
+Add a visit to {place} => todo Visit {place}
+Practised {instrument} => done Practise {instrument}
+```
+
+Try “Add a visit to Grand Mosque tomorrow for 30 minutes.” Check the date, Todo and tentative time. Open the original entry and choose **Inspect words and actions** to see the match. Location and activity results are observations shown there only. Todo and Done follow normal automatic creation and review. Saving rules alone does not rewrite records. Reopening an entry for inspection or review uses current knowledge.
+
+Personal words can also extend existing plans. An activity can start an action and a place can follow “at”, “in” or “go to”. Invent other categories freely and use them in patterns. Matching ignores case. Use each category once on the left. Use spaces around each placeholder. Each result starts with todo, done, location or activity. Use words, numbers, apostrophes and hyphens. Up to 1,000 word lines and 200 pattern lines, 240 characters per line and 64,000 per list.
+
+Session commands and Diary safeguards for questions, quotations, negatives and conditions take precedence. Explicit personal matches precede built-in intent rules. Overlapping personal matches leave the clause in Diary for inspection.
+
+## Pinned — flexible sentence order and paraphrases
+
+A small wording change can lose a plan. Extend the interpreter so “I will study tomorrow from 14:00 to 16:00”, “Tomorrow from 14:00 to 16:00 I will study” and “From 14:00 to 16:00 tomorrow, studying is my plan” yield the same action and interval without separate personal patterns. Preserve negation, questions, who did what, and which time belongs to which action. Keep ambiguous cases for review. This broader coverage is pending.
+
+## Daybook 0.6.3
+
 
 Choose **Repeat this Todo** on an open Todo to create a routine using its text, place, tags and duration. The original stays linked to its Diary entry. The first new copy comes after today and any existing scheduled dates for that Todo.
 
