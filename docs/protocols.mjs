@@ -100,7 +100,7 @@ export const workflows = {
     step('list.find',[ref('book.entries'),'id',p('id')],'source'),
     step('review.resolve',[ref('source'),null])
   ],'item'),
-  'todo.complete':event([step('todo.complete',[book,p('id')],'done')],'done'),
+  'todo.complete':event([step('clock.now',[],'now'),step('todo.complete',[book,p('id'),ref('now')],'done')],'done'),
   'todo.reopen':event([step('todo.reopen',[book,p('id')])]),
   'blocks.nextSuggestion':event([
     step('clock.now',[],'now'),
@@ -124,6 +124,10 @@ export const workflows = {
   'blocks.freeSlot':event([
     step('blocks.freeSlot',[book,p('date'),p('minutes'),p('now')],'slot')
   ],'slot'),
+  'session.control':event([
+    step('clock.now',[],'now'),
+    step('session.control',[book,p('id'),p('command'),ref('now')],'block')
+  ],'block'),
   'session.review':event([
     step('clock.now',[],'now'),
     step('session.review',[book,p('id'),ref('now'),p('answer')])
@@ -162,6 +166,7 @@ export const events = {
   'blocks:free-slot':'blocks.freeSlot',
   'timeline:save':'blocks.save',
   'timeline:free-slot':'blocks.freeSlot',
+  'session:control':'session.control',
   'session:review':'session.review',
   'session:location':'session.location',
   'library:restore':'library.restore'

@@ -126,7 +126,7 @@ function draftItem(book,entryId,{part,kind,text,matchId,durationFor}) {
   if (matchId && kind==='dones') {
     const task=find(book,'tasks',matchId)
     if (key(task.text)!==key(text)) throw Error('The matching Todo changed. Check its title.')
-    const item=complete(book,matchId)
+    const item=complete(book,matchId,find(book,'entries',entryId).created)
     Object.assign(item,{reportId:entryId,part})
     return item
   }

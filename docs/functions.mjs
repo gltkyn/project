@@ -63,7 +63,7 @@ export function functions(now=primitives.now) {
       entry,event:cue,analysis,auto:drafts?.[0],observed,item:items?.[0],items
     })),
     ...draftOperations,
-    'todo.complete':op(2,model.complete),
+    'todo.complete':op(3,model.complete),
     'todo.reopen':op(2,model.reopen),
     'blocks.nextSuggestion':op(3,nextSuggestion),
     'blocks.acceptSuggestion':op(3,acceptSuggestion),
@@ -73,6 +73,7 @@ export function functions(now=primitives.now) {
     'blocks.freeSlot':op(4,suggestSlot),
     'session.cue':op(1,session.cue),
     'session.observe':op(2,session.observe),
+    'session.control':op(4,session.controlSession),
     'session.review':op(4,session.reviewSession),
     'session.location':op(4,location),
     'library.restore':op(3,restore)

@@ -509,6 +509,8 @@ function sessionSheet(b) {
     form.append(row)
   }
   form.append(node('p','', 'Active time · '+(work?elapsed(work):'0m')))
+  if ((due || s.confirmed) && s.end<b.end)
+    form.append(node('p','slot','Finished '+elapsed(b.end-s.end)+' before the planned end · '+clock(s.end)))
   blockSources(b)
   if (due) {
     if (b.taskId && find(live(),'tasks',b.taskId).status==='Open')
@@ -516,6 +518,7 @@ function sessionSheet(b) {
     form.append(action('Edit times or location',null,()=>editSession(b),'ghost'))
     submit('Confirm',()=>answerSession(b,s),()=>answerSession(b,null),'Discard draft')
   } else if (!s.confirmed) {
+    form.append(action('Finish now',null,()=>change('session:control',{id:b.id,command:'finish'},'',sessionSheet),'primary'))
     form.append(action('Discard draft',null,()=>answerSession(b,null),'ghost'))
   } else {
     form.append(action('Remove time block',null,()=>change('record:remove',{kind:'blocks',id:b.id},'Block removed'),'ghost'))
@@ -1014,6 +1017,9 @@ function editBlock(record=null,taskId=null,hour=null,draft=null,taskTags) {
     ? stamp(date,pad(hour)+':00')
     : page === 0 && date!==day() ? stamp(date,'09:00') : Math.ceil(Date.now()/900000)*900000)
   show(record?.ghost?'Ghost block':id?'Edit time block':'New time block')
+  if (record && !record.doneId && record.start<=Date.now()+900000 && record.end>Date.now() &&
+      (!record.taskId || index.itemFor(record)?.status==='Open') && !running(live(),Date.now()))
+    form.append(action('Start now',null,()=>change('session:control',{id,command:'start'},'Started',locateSession),'ghost'))
   if (record?.locationGhost) form.append(node('p','slot',placeLabel(record)))
   if (record?.ghost) form.append(node('p','slot','Suggested free time. Confirm it, change it or remove just the time.'))
   const title = field('Activity','text',record?.text ?? draft ?? '')
@@ -1280,7 +1286,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.7.2 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.8.0 · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return
