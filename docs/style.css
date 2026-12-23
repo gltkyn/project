@@ -25,7 +25,7 @@ button.primary {font-weight:600; color:#18152f; background:var(--accent)}
 button.round {width:44px; height:44px; border-radius:50%}
 #night {position:absolute; inset:0; width:100%;height:100%; pointer-events:none;transition:opacity .3s}
 body.inside #night {opacity:.21}
-#pages {display:flex; height:100%; transform: translate3d(-100%,0,0); touch-action:pan-y pinch-zoom}
+#pages {display:flex; height:100%; transform: translate3d(0,0,0); touch-action:pan-y pinch-zoom}
 .page {height:100%; flex:0 0 100%; min-width:0}
 .scroll {overflow-y:auto; overscroll-behavior-y:contain; scrollbar-width:none; min-height:0}
 .scroll::-webkit-scrollbar {display:none}
@@ -239,47 +239,13 @@ body.inside #night {opacity:.35}
 .swatches button {min-height:60px;border:1px solid var(--line)}
 .swatches button[aria-pressed=true] {border-color:var(--accent)}
 .row .starLink {font-size:1.45rem;color:var(--accent)!important}
-dialog:has(.chart) {
-  width:min(720px,100%);max-width:100%;height:var(--view,100dvh);max-height:100%;
-  padding:0 max(18px,4%) calc(24px + var(--bottom));border:none;border-radius:0;
-  background:radial-gradient(ellipse at 16% 35%,#3e366633,transparent 60%),
-    radial-gradient(ellipse at 95% 70%,#18414f38,transparent 55%),#090917c9
-}
-dialog:has(.chart)::backdrop {background:#0708138c;backdrop-filter:blur(9px)}
-dialog:has(.chart) .heading {position:sticky;top:0;z-index:3;padding:calc(16px + var(--top)) 0 12px;background:linear-gradient(#0c0c1c 62%,transparent)}
-.chart {position:relative;display:flex;flex-direction:column;justify-content:space-evenly;gap:32px;
-  min-height:calc(var(--view,100dvh) - 150px - var(--top) - var(--bottom));padding:16px 0}
-.chart::before {content:'';position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(circle at 22px 48px,#d3daff77 .7px,transparent 1px) 0 0/93px 137px,
-    radial-gradient(circle at 53px 19px,#ccbaff44 .8px,transparent 1.3px) 0 0/71px 91px,
-    radial-gradient(circle at 39px 80px,#faedce99 .75px,transparent 1.1px) 0 0/157px 183px}
-.chart svg {fill:none;position:absolute;inset:0;width:100%;height:100%;stroke:#bab3ea99;stroke-width:1.2;pointer-events:none}
-.chart line.lit {stroke:#fff1c9;stroke-width:1.55;filter:drop-shadow(0 0 4px #ebc57e77)}
-.point {position:relative;display:grid;justify-content:stretch;gap:5px;text-align:left;
-  padding:10px 7px;width:var(--reach);background:#101021d9;--tone:#ffe7b8;scroll-margin:90px}
-.point:nth-of-type(even) {align-self:flex-end;text-align:right}
-.point.selected {background:#202038ec;box-shadow:0 0 28px #9182ce24}
-.point.tasks {--tone:#c5baff}
-.point.blocks {--tone:#93d4ff}
-.point.dones {--tone:#91edc7}
-.pin {position:absolute;right:-12px;top:50%;transform:translateY(-50%);width:9px;height:9px;border-radius:50%;background:white;
-  box-shadow:0 0 5px 2px var(--tone),0 0 17px 5px var(--tone);color:var(--tone)}
-.point:nth-of-type(even) .pin {left:-12px}
-.pin::before,.pin::after {content:'';position:absolute;inset:-11px 4px;background:linear-gradient(transparent,white,transparent)}
-.pin::after {transform:rotate(90deg)}
-.selected .pin {outline:1px solid var(--tone);outline-offset:9px}
-.point small {color:var(--tone);font-size:.68rem;letter-spacing:.09em;text-transform:uppercase}
-.point time {font-size:.74rem;color:#b7b5d0;overflow-wrap:anywhere}
-.point span {display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:.94rem}
-
-/* Keep links clear of the title, clock, session stripes and drag target. */
-#hours .block.connected {padding-right:60px}
-#hours .trace {position:absolute;right:6px;top:50%;transform:translateY(-50%);width:48px;height:20px;pointer-events:none;opacity:.19;transition:opacity 1.2s ease}
-#hours .trace line {stroke:#e8e3ff;stroke-width:1.6}
-#hours .roomy .trace {width:clamp(48px,16vw,82px);height:32px;right:10px}
-#hours .roomy.connected {padding-right:clamp(68px,22vw,104px)}
-#hours .centered .trace {opacity:1;transition-duration:.15s;filter:drop-shadow(0 0 3px #998dff80)}
 body.inside:has(#timeline:not([inert])) #night {opacity:.8}
+#threads {position:absolute;inset:0;width:400%;height:100%;pointer-events:none;z-index:1}
+#threads path {fill:none;stroke:#bdb4ff;stroke-width:1.2;opacity:.34;transition:opacity .6s}
+#threads path.bright {stroke:#fff2c9;stroke-width:1.6;opacity:1}
+#threads circle {filter:drop-shadow(0 0 3px #c7beff)}
+.completedMark {width:36px;color:#91edc7;text-align:center}
 @media (prefers-reduced-motion:reduce) {
-  #hours .trace {transition:none}
+  #threads path {transition:none}
 }
+.page .scroll {touch-action:pan-y pinch-zoom}

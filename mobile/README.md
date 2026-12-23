@@ -1,6 +1,6 @@
-# Daybook 0.9.0 · Space
+# Daybook 0.9.1 · Space
 
-Tap a star on Diary, the star beside a saved row, or **Constellation** inside a linked block. Choose a glowing pin or its label on the full-screen constellation to open that record. White stars are entries, violet points are Todos, blue points are blocks, and green points are accomplishments. Dashes indicate a ghost. The **Connection lines** switch hides the connecting strokes.
+Scroll up through Diary history and swipe left from a linked entry. Follow its line onto the actual Todo, then swipe left from the Todo to reach its block on the right date. Swipe left again after completion to reach Done. Tap ✧ on a row to highlight its links in place. The linked completed Todos appear below the open list when connections are enabled. Tapping a sky star brings its record into view. White stars are entries, violet points are Todos, blue points are blocks, and green points are accomplishments. Dashes indicate a ghost. The **Connection lines** switch hides the connecting strokes.
 
 The sky is a view of local records. Rebuild it after each change by following entry, duration, session, completion report, task and block IDs. Each connected group shares one constellation. Editing a title preserves the relationship. Undo and restore rebuild it. A Todo with a completed tag contributes a cloud when every Todo bearing that tag is complete. The sky rotates once a day at a fixed radius. Reduced motion freezes rotation. New or selected connections stay bright for 3.5 seconds. On Timeline the visible block nearest the screen centre keeps its connections bright while other traces fade.
 
@@ -92,13 +92,13 @@ See the [mobile catalogue](CATALOGUE.md) for functions, lists, tags, events and 
 
 Open a Diary entry, Todo, Done or Timeline block and enter comma-separated tags such as `home, reading`. Save to apply. Clear the field to remove all tags. Tags are case-sensitive and belong to that individual record. Existing backups without tags still work.
 
-A small, device-local web app. It starts on Diary, between Timeline and Done. Todo follows Done. Swipe sideways, use the four dots, or press Left and Right outside an editor. Scroll vertically within a page.
+A small, device-local web app. It starts on Diary. The order is Diary → Todo → Timeline → Done. Swipe sideways, use the four dots, or press Left and Right outside an editor. Scroll vertically within a page.
 
 ## Diary → Todo → Block → Timeline
 
 Write **I need to go to library tomorrow and work there for 4 hours.** Press Enter or tap Send. Diary keeps your words. The Librarian adds **Go to the library** and **Work at the library** to Todo and looks for four free hours tomorrow. With an empty day, Timeline shows a dashed **Ghost** from 09:00 to 13:00. Supply the travel duration separately to suggest a trip immediately before work.
 
-- Tap **Manage todos** in the brief notice to see the list. Tap the calendar beside a Todo to edit its ghost, or swipe from Diary to Timeline. The view is already on the new block. Tap the block to open the Todo or its original Diary entry.
+- Tap **Manage todos** in the brief notice to see the list. Tap the calendar beside a Todo to edit its ghost, or swipe twice from Diary to Timeline. The view is already on the new block. Tap the block to open the Todo or its original Diary entry.
 - Tap **Confirm time** to keep the slot, adjust the time before confirming, or choose **Remove time** to keep just the Todo. Starting a session also accepts the time.
 - **Undo** after an automatic change keeps the Diary entry and restores earlier plans, including any displaced ghosts.
 - Swipe up for Diary history. The calendar beside an entry, Todo or Done opens its time. Open the record for all linked blocks.
