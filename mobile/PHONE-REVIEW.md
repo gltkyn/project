@@ -10,7 +10,6 @@ Keep creation forms short and avoid asking for many inputs. Leave ordinary Diary
 - Librarian directs the tag manager. Connection lines deserve a separate design review.
 - Multiple selection. Time beside activity is low priority.
 - Timeline drag should scroll at the edges and retain ghost status on release. Double tap to confirm. Show conflicting candidates side by side until the user chooses.
-- Now should preserve a future plan as a draft. A three-hour plan finished after two hours keeps the original estimate and records two hours of actual work. Distinguish location evidence from activity completion. Elapsed time alone never establishes a fact.
 - Keep private records local. Require explicit exceptions for data sharing.
 
 Other unmentioned behaviour in the 17-section walkthrough is accepted provisionally.

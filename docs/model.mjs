@@ -70,9 +70,23 @@ const recordEngine=compileProtocols({workflows:{'record.insert':recordWorkflow},
 export function write(book, kind, text, entryId = null, part = null) {
   return recordEngine.run('record.insert',book,kind,text,entryId,part)
 }
-export function complete(book, id) {
+// Explicit evidence ends the draft reservation immediately. The original
+// block remains available for comparison and safe discard during review.
+export function stopSession(s,at) {
+  if (!s || s.confirmed || at<=s.start || at>=s.end) return false
+  const last=s.breaks.at(-1)
+  if (last && at<=(last.end ?? last.start)) return false
+  s.end=at
+  s.reservedUntil=at
+  return true
+}
+export function complete(book, id, at) {
   const task = find(book,'tasks',id)
   if (task.status !== 'Open') throw Error('Already completed.')
+  if (Number.isSafeInteger(at)) {
+    for (const block of book.blocks)
+      if (block.taskId===id) stopSession(block.session,at)
+  }
   task.status = 'Completed'
   delete task.diaryManaged
   book.blocks=book.blocks.filter(b=>b.taskId!==id || !b.ghost)
@@ -129,7 +143,7 @@ export function remove(book,kind,id,now=Date.now()) {
   }
   primitive.del(shelf(book,kind),'id',id)
 }
-// Keep the plan reserved until review. Confirmation frees unused time.
+// A draft reserves through its current finish. Older drafts may lack reservedUntil.
 export function occupied(block) {
   const s=block.session
   if (!s) return block

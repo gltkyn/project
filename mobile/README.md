@@ -1,4 +1,8 @@
-# Daybook 0.7.1
+# Daybook 0.8.0
+
+## Now
+
+Open a block during its planned time or up to 15 minutes early and tap **Start now**, or write “I started” in Diary. Tap the active strip or block and choose **Finish now**, or write “I finished”. A 09:00–12:00 plan finished at 11:00 immediately leaves 11:00–12:00 available. Review shows the original plan and actual time separately. Confirm to log Done. Completing the linked Todo during a session also stops it and logs Done once. Without a recorded start, Daybook does not infer hours worked.
 
 ## Personal words and patterns
 
@@ -151,7 +155,7 @@ The mobile Librarian runs on the phone. Use **Interpret Diary** or switch to **D
 - A named start such as **I started working** can match one unique activity within 24 hours. An early start keeps the planned duration and frees the old reservation. A bare **I started** matches one unfinished block in progress or starting within 15 minutes. No match, conflicts or several candidates leave the entry in Diary. Cues match the entire entry without regard to case or trailing periods and exclamation points. **Over** only ends a break. **I finished** ends the session early.
 - Tap the strip above the input or the block on Timeline to inspect it. Multiple breaks and overnight blocks work. A break left open lasts through the end. The clock advances the strip without writing repeated entries.
 - At the end, **Is this what happened?** opens in the app. If the phone suspends or closes Daybook, review is due on return. Writing or another open editor defers the question. Closing the question leaves **Review** available. No background or push notification is required.
-- Confirm the intervals, correct times and location, remove a break, or discard the draft. Confirmation records the actual intervals alongside the original plan and logs Done once, completing a linked Todo. Discarding keeps the diary and plan. An early finish releases the unused time on confirmation. Editing prior diary entries does not replay the session.
+- Confirm the intervals, correct times and location, remove a break, or discard the draft. Confirmation records the actual intervals alongside the original plan and logs Done once, completing a linked Todo. An explicit finish releases unused time immediately. Discard restores the plan only if its time is still free. Editing prior diary entries does not replay the session.
 - **Home location** is optional and off by default. While at home, tap the feather → Home location → Set current location as Home. This stores a reference in local device storage outside the backup. With permission, one position check at session start can suggest Home within 150 metres, requiring reported accuracy of 100 metres or better. No continuous tracking. Missing permission or a poor fix leaves location blank. **Forget Home** removes the reference. A recorded place label is part of the session backup.
 
 ## iPhone
@@ -221,4 +225,3 @@ The import protocol tells the Librarian when to ask, wait for a separate answer 
 ## Postponed ideas
 
 - **Phone and PC working together.** Let Daybook compare activity from both devices in one daily review. Keep the source of each observation visible and ask who used the device when the records conflict. Leave the sync method open.
-

@@ -151,15 +151,14 @@ test('Early starts occupy the suggestion window. Backups reject corrupt and over
   assert.throws(()=>validate(book))
 })
 
-test('Until confirmation the original interval is reserved. An early finish then frees the tail',()=>{
+test('Explicit early finish releases time before confirmation',()=>{
   const book=plan()
   const b=say(book,'17:54','I started')
   say(book,'19:00','I finished')
   const extra={start:at('19:00'),end:at('19:45'),text:'Read'}
-  assert.throws(()=>schedule(book,extra))
-  reviewSession(book,b.id,at('19:00'),b.session)
   schedule(book,extra)
+  reviewSession(book,b.id,at('19:00'),b.session)
+  assert.equal(book.blocks.length,2)
   validate(book)
   assert.equal(b.end,at('20:00'))
 })
-
