@@ -1,4 +1,5 @@
-import {sky,colours,nearestBlock,trace} from './sky.mjs'
+import {threads} from './threads.mjs'
+import {sky,colours,nearestBlock} from './sky.mjs'
 import {gaps} from './spaces.mjs'
 import {compileKnowledge} from './knowledge.mjs'
 import {bindSend} from './composer.mjs'
@@ -16,12 +17,14 @@ import {icon} from './icons.mjs'
 
 const $ = s => document.querySelector(s)
 const pages = $('#pages'), journal = $('#journal'), writing = $('#writing')
-const pageNames = Array.from(pages.children, el => el.getAttribute('aria-label'))
+const panels=Array.from(pages.children)
+const pageNames = panels.map(el => el.getAttribute('aria-label'))
+const diaryPage=pageNames.indexOf('Diary'), timelinePage=pageNames.indexOf('Timeline')
 const sheet = $('#sheet'), form = $('#details'), notice = $('#notice')
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const countLabel = (n, label, plural=label+'s') => n+' '+(n===1?label:plural)
 const names = {routines:'Routine',literal:'Diary only',entries:'Diary entry',tasks:'Todo',dones:'Done',blocks:'Time block'}
-let current, index, busy = false, page = 1, mode = 'entries', date = day(), toastTimer, historyOpen = false
+let current, index, busy = false, page = diaryPage, mode = 'entries', date = day(), toastTimer, historyOpen = false
 let lastDay = date, storageError = false
 const live = () => current.book
 const node = (tag,cls,text) => {
@@ -101,16 +104,16 @@ async function change(event,payload,message,after,keepDiary=false) {
   after?.(result)
   if (event!=='diary:submit') {
     const clash=live().tasks.find(t=>t.conflict && t.status==='Open' && !before.book.tasks.some(x=>x.id===t.id && x.conflict))
-    if (clash) toast('Time conflict · '+clash.text,'Timeline',()=>{go(0);setDate(clash.plannedDay,clash.plannedTime)})
+    if (clash) toast('Time conflict · '+clash.text,'Timeline',()=>{go(timelinePage);setDate(clash.plannedDay,clash.plannedTime)})
   }
 }
 
 // Navigation. Lock the gesture axis after the first intentional movement.
 // The browser keeps native vertical scrolling and selection inside text fields.
 function sections() {
-  historyOpen = page === 1 && journal.scrollTop > journal.clientHeight * .55
-  document.body.classList.toggle('inside',page !== 1 || historyOpen)
-  const area=page===1 && !historyOpen ? $('.writeArea') : document.body
+  historyOpen = page === diaryPage && journal.scrollTop > journal.clientHeight * .55
+  document.body.classList.toggle('inside',page !== diaryPage || historyOpen)
+  const area=page===diaryPage && !historyOpen ? $('.writeArea') : document.body
   if (notice.parentElement!==area) area.append(notice)
   for (const nav of document.querySelectorAll('nav')) {
     Array.from(nav.children).forEach((btn,i) => {
@@ -121,21 +124,24 @@ function sections() {
 }
 function go(target,instant=false) {
   page = Math.max(0,Math.min(3,target))
-  if (current) queueCenter()
-  if (page !== 1) writing.blur()
-  if (page === 1 && !instant && !historyOpen && journal.scrollTop < journal.clientHeight*.5) journal.scrollTop = 0
+  if (current) {
+    if (page!==timelinePage) thread.fade()
+    queueCenter()
+  }
+  if (page !== diaryPage) writing.blur()
+  if (page === diaryPage && !instant && !historyOpen && journal.scrollTop < journal.clientHeight*.5) journal.scrollTop = 0
   pages.style.transition = instant || reduce.matches ? 'none' : 'transform .19s cubic-bezier(.22,.72,.22,1)'
   pages.style.transform = 'translate3d('+(-page*100)+'%,0,0)'
-  Array.from(pages.children).forEach((el,i) => el.inert = i !== page)
+  panels.forEach((el,i) => el.inert = i !== page)
   sections()
 }
 function diaryScroll(history) {
-  go(1)
+  go(diaryPage)
   journal.scrollTo({top:history ? $('#greeting').offsetHeight : 0,behavior:reduce.matches?'instant':'smooth'})
 }
 for (const nav of document.querySelectorAll('nav')) {
   pageNames.forEach((name,i) => {
-    const btn = action(name,null,() => i === 1 ? diaryScroll(false) : go(i))
+    const btn = action(name,null,() => i === diaryPage ? diaryScroll(false) : go(i))
     btn.replaceChildren(node('i'))
     nav.append(btn)
   })
@@ -145,7 +151,7 @@ $('#backToWrite').onclick = () => diaryScroll(false)
 let drag
 pages.addEventListener('pointerdown', e => {
   if (!e.isPrimary || e.button || e.target.closest('input,textarea,select,#compose') || sheet.open) return
-  drag = {id:e.pointerId,x:e.clientX,y:e.clientY,at:e.timeStamp}
+  drag = {record:e.target.closest('[data-record]')?.dataset.record,id:e.pointerId,x:e.clientX,y:e.clientY,at:e.timeStamp}
 })
 pages.addEventListener('pointermove', e => {
   if (e.pointerId !== drag?.id) return
@@ -154,6 +160,7 @@ pages.addEventListener('pointermove', e => {
     if (Math.max(Math.abs(dx),Math.abs(dy)) < 9) return
     if (Math.abs(dx) < Math.abs(dy)*1.2) {drag = null; return}
     drag.active = true
+    if (current && (page!==diaryPage || historyOpen)) thread.start(page,drag.record)
     pages.setPointerCapture(e.pointerId)
     pages.style.transition = 'none'
   }
@@ -186,7 +193,7 @@ pages.addEventListener('wheel',e => {
   if (Date.now()-wheelLock > 350 && Math.abs(e.deltaX)>8) go(page+Math.sign(e.deltaX))
   wheelLock = Date.now()
 },{passive:false})
-go(1,true)
+go(diaryPage,true)
 
 // Diary is always persisted verbatim. Undoing an automatic action keeps its source.
 function blockLabel(block) {
@@ -201,7 +208,7 @@ function revealBlock(block) {
 }
 function jumpBlock(block) {
   if (sheet.open) sheet.close()
-  go(0)
+  go(timelinePage)
   $('#noticeLink').hidden=true
   revealBlock(block)
   document.getElementById('block-'+block.id)?.focus({preventScroll:true})
@@ -243,7 +250,7 @@ function saveDiary(raw) {
         link.textContent='Timeline'
         link.onclick=()=>{
           notice.hidden=true
-          go(0)
+          go(timelinePage)
           setDate(conflict.plannedDay,conflict.plannedTime)
         }
         return
@@ -446,7 +453,7 @@ function review(entry,analysis,index=0,inspecting=false) {
           (!entry.reviewParts || fresh.reviewParts?.includes(part.part)))
         if (i!==-1) return review(fresh,next,i)
       }
-      if (choice.bookTime) {go(0);setDate(choice.date,choice.start)}
+      if (choice.bookTime) {go(timelinePage);setDate(choice.date,choice.start)}
     })
   }
 }
@@ -612,7 +619,15 @@ const strands=node('div','strands')
 $('#compose').before(strands)
 let showLinks=true
 try {showLinks=localStorage.getItem('daybook.links')!=='off'} catch {}
-const heavens=sky($('#night'),constellation)
+const heavens=sky($('#night'),id=>{
+  const n=heavens.node(id)
+  if (n.kind==='blocks') return jumpBlock(n.record)
+  if (!showLinks) return edit(n.kind,n.record)
+  const target={entries:diaryPage,tasks:pageNames.indexOf('Todo'),dones:pageNames.indexOf('Done')}[n.kind]
+  go(target)
+  thread.follow(id,-1)
+})
+const thread=threads(pages,heavens,revealBlock)
 const skyButton=action('Sky',null,palette,'skyButton')
 const invitation=action('Review today’s spaces',null,()=>reviewSpaces(),'invitation')
 $('#greeting').prepend(skyButton)
@@ -638,64 +653,6 @@ function palette() {
   const links=menu()
   links('Review spaces','calendar',()=>reviewSpaces())
   if (live().entries.length) links('Diary history','entries',()=>{sheet.close();diaryScroll(true)})
-}
-function constellation(id) {
-  const group=heavens.group(id)
-  if (!group.length) return
-  heavens.highlight(id)
-  show('Constellation')
-  const chart=node('div','chart')
-  form.append(chart)
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
-  svg.setAttribute('aria-hidden','true')
-  chart.append(svg)
-  const buttons=new Map()
-  const pins=new Map()
-  for (const [i,{kind,record:r}] of group.entries()) {
-    const title=kind==='blocks'?blockLabel(r):relative(day(r.created))+' '+clock(r.created)
-    const button=action(names[kind]+' · '+r.text,null,()=>kind==='blocks'?jumpBlock(r):edit(kind,r),'point '+kind)
-    const pin=node('i','pin')
-    pins.set(r.id,pin)
-    button.style.setProperty('--reach',[38,34,29,40,35,30][i%6]+'%')
-    button.replaceChildren(pin,node('small','',names[kind]),node('span','',r.text),node('time','',title))
-    button.classList.toggle('selected',r.id===id)
-    button.classList.toggle('ghostPin',!!r.ghost)
-    chart.append(button)
-    buttons.set(r.id,button)
-  }
-  function draw() {
-    svg.replaceChildren()
-    if (!showLinks) return
-    const bounds=chart.getBoundingClientRect()
-    const positions=new Map()
-    for (const [key,pin] of pins) {
-      const rect=pin.getBoundingClientRect()
-      positions.set(key,[rect.left+rect.width/2-bounds.left,rect.top+rect.height/2-bounds.top])
-    }
-    const seen=new Set()
-    for (const {record,links} of group) {
-      seen.add(record.id)
-      for (const other of links) {
-        if (seen.has(other)) continue
-        const line=document.createElementNS(svg.namespaceURI,'line')
-        for (const [i,key] of [[1,record.id],[2,other]]) {
-          const [x,y]=positions.get(key)
-          line.setAttribute('x'+i,x)
-          line.setAttribute('y'+i,y)
-        }
-        if (record.ghost || buttons.get(other).classList.contains('ghostPin')) line.setAttribute('stroke-dasharray','4 5')
-        if (record.id===id || other===id) line.classList.add('lit')
-        svg.append(line)
-      }
-    }
-  }
-  const observer=new ResizeObserver(draw)
-  observer.observe(chart)
-  for (const button of buttons.values()) observer.observe(button)
-  if (group.length>4) buttons.get(id).scrollIntoView({block:'center'})
-  form.addEventListener('chartclose',()=>observer.disconnect(),{once:true})
-  draw()
-
 }
 function nightly() {
   const now=new Date()
@@ -782,7 +739,6 @@ function show(title) {
   if (!current) return
   notice.hidden = true
   $('#sheetTitle').textContent = title
-  form.dispatchEvent(new Event("chartclose"))
   form.replaceChildren()
   form.onsubmit = e => e.preventDefault()
   if (!sheet.open) sheet.showModal()
@@ -1055,8 +1011,6 @@ function sourceLink(item) {
   if (duration) menu()('Duration from Diary','feather',()=>edit('entries',duration),duration.text)
 }
 function blockSources(block) {
-  if (showLinks && heavens.group(block.id).length>1)
-    menu()('Constellation','entries',()=>constellation(block.id))
   const item=index.itemFor(block)
   if (!item) return
   const kind=item.status==='Open'?'tasks':'dones'
@@ -1139,7 +1093,7 @@ $('#newTodo').onclick = () => edit('tasks')
 $('#newDone').onclick = () => edit('dones')
 
 function editBlock(record=null,taskId=null,hour=null,draft=null,taskTags) {
-  const id = record?.id, fromDiary = mode==='blocks' && draft!=null && !taskId && page===1
+  const id = record?.id, fromDiary = mode==='blocks' && draft!=null && !taskId && page===diaryPage
   const fromTask = !!taskId && !id
   const task=fromTask && find(live(),'tasks',taskId)
   const planned=task?.plannedDay
@@ -1147,7 +1101,7 @@ function editBlock(record=null,taskId=null,hour=null,draft=null,taskTags) {
   const slot=(planned || task?.minutes) && !explicit && coordinator.dispatch('blocks:free-slot',live(),{date:planned,minutes:task.minutes||30,now:Date.now()})
   const start = record?.start ?? (explicit || slot?.start) ?? (planned ? stamp(planned,'09:00') : hour !== null
     ? stamp(date,pad(hour)+':00')
-    : page === 0 && date!==day() ? stamp(date,'09:00') : Math.ceil(Date.now()/900000)*900000)
+    : page === timelinePage && date!==day() ? stamp(date,'09:00') : Math.ceil(Date.now()/900000)*900000)
   show(record?.ghost?'Ghost block':id?'Edit time block':'New time block')
   if (record && !record.doneId && record.start<=Date.now()+900000 && record.end>Date.now() &&
       (!record.taskId || index.itemFor(record)?.status==='Open') && !running(live(),Date.now()))
@@ -1208,7 +1162,7 @@ function editBlock(record=null,taskId=null,hour=null,draft=null,taskTags) {
     change('blocks:save',{fromTask,fromDiary,taskId,taskTags,tags:tags(),text:title.value,diaryText:draft,
       block:{id,taskId:link.value,text:title.value,...range}},record?.ghost?'Time confirmed':id?'Block updated':link.value?'Block added':'Todo + block added',() => {
       if (fromDiary) { clearWriting(); writing.blur() }
-      go(0)
+      go(timelinePage)
       setDate(when.value,first.value)
     })
   },id && (() => change('record:remove',{kind:'blocks',id},record.taskId?'Block removed · Todo kept':'Block removed')),record?.ghost?'Remove time':'Remove')
@@ -1233,7 +1187,10 @@ function list(kind, records) {
     if (!tasks && last!==key) frag.append(node('h3','dayGroup',relative(key)))
     last=key
     const row = node('div','row')
-    if (tasks) row.append(action('Complete '+r.text,'circle',() => change('todo:complete',{id:r.id},'Moved to Done'),'check'))
+    if (tasks && r.status==='Completed') {
+      if (!frag.querySelector('.completedTitle')) frag.append(node('h3','dayGroup completedTitle','Completed'))
+      row.append(node('span','completedMark','✓'))
+    } else if (tasks) row.append(action('Complete '+r.text,'circle',() => change('todo:complete',{id:r.id},'Moved to Done'),'check'))
     if (dones && r.taskId) row.append(action('Reopen '+r.text,'dones',() => change('todo:reopen',{id:r.id},'Reopened in Todo'),'check checked'))
     const item = action('Edit '+r.text,null,() => edit(kind,r),'item')
     item.replaceChildren(node('span','',r.text))
@@ -1270,13 +1227,14 @@ function list(kind, records) {
     if (meta.textContent) item.append(meta)
     row.append(item)
     if (showLinks && heavens.group(r.id).length>1) {
-      const star=action('Constellation for '+r.text,null,()=>constellation(r.id),'starLink')
+      row.dataset.record=r.id
+      const star=action('Follow connections for '+r.text,null,()=>thread.follow(r.id,page),'starLink')
       star.textContent='✧'
       row.append(star)
     }
     if (tasks && b?.ghost) row.append(action('Edit suggested time for '+r.text,'calendar',()=>editBlock(b),'jump'))
     else if (b) row.append(action('Show '+b.text+' on Timeline','calendar',()=>jumpBlock(b),'jump'))
-    else if (tasks) row.append(action('Schedule '+r.text,'calendar',() => editBlock(null,r.id,null,r.text)))
+    else if (tasks && r.status==='Open') row.append(action('Schedule '+r.text,'calendar',() => editBlock(null,r.id,null,r.text)))
     frag.append(row)
 
   }
@@ -1291,7 +1249,7 @@ function queueCenter() {
   centerFrame=requestAnimationFrame(()=>{
     centerFrame=null
     let next
-    if (page===0 && showLinks) {
+    if (page===timelinePage && showLinks) {
       const bounds=hours.getBoundingClientRect()
       const view=document.body.getBoundingClientRect()
       const rects=Array.from(hours.querySelectorAll('.block[id]'),button=>{
@@ -1305,6 +1263,7 @@ function queueCenter() {
       centeredButton=next
       next?.classList.add('centered')
     }
+    if (page===timelinePage) thread.center(next?.dataset.record)
     heavens.center(next?.id.slice(6))
   })
 }
@@ -1370,8 +1329,7 @@ function timeline() {
     }
     const group=heavens.group(b.id)
     if (showLinks && group.length>1) {
-      btn.classList.add('connected')
-      btn.append(trace(group,b.id))
+      btn.dataset.record=b.id
     }
     grid.append(btn)
   }
@@ -1390,6 +1348,7 @@ function timeline() {
   hours.replaceChildren(grid)
   queueCenter()
   hours.scrollTop = top
+  thread.index(showLinks)
   positionNow()
 }
 function setDate(key,time) {
@@ -1411,7 +1370,9 @@ function render() {
   previewLinks()
   $('#history').hidden = !book.entries.length
   list('entries',book.entries)
-  list('tasks',book.tasks.filter(t => t.status==='Open'))
+  const todoRows=book.tasks.filter(t=>t.status==='Open')
+  if (showLinks) todoRows.push(...book.tasks.filter(t=>t.status==='Completed' && (t.entryId || index.blocksFor(t).length)))
+  list('tasks',todoRows)
   list('dones',book.dones)
   timeline()
   refreshSessions(false)
@@ -1452,7 +1413,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.9.0 · Space · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.9.1 · Space · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return
@@ -1638,17 +1599,19 @@ function enableDrag(btn,b) {
   let origin,delta
   btn.onpointerdown=e=>{
     if (!e.isPrimary) return
-    e.stopPropagation()
     btn.setPointerCapture(e.pointerId)
     origin=e.clientY
     delta=0
   }
   btn.onpointermove=e=>{
     if (origin==null) return
+    if (drag?.active) {btn.onpointercancel();return}
     delta=Math.round((e.clientY-origin)*4/pixels)*15
     btn.style.transform='translateY('+delta*pixels/60+'px)'
+    thread.refresh()
   }
-  btn.onpointercancel=()=>{origin=null;btn.style.transform=''}
+  btn.onpointercancel=()=>{origin=null;btn.style.transform='';thread.refresh()}
+  btn.onlostpointercapture=btn.onpointercancel
   btn.onpointerup=e=>{
     if (origin==null) return
     btn.onpointercancel()

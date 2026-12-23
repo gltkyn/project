@@ -110,6 +110,8 @@ export function sky(canvas,select) {
       paint()
     },
     get palette(){return {...prefs,progress}},
+    edges(){return graph.edges},
+    node(id){return graph.nodes.get(id)},
     group(id){return graph.nodes.get(id)?.group||[]},
     highlight:flash,
     center(id) {
@@ -138,37 +140,4 @@ export function nearestBlock(rects,center,top,bottom) {
     if (distance<best) {best=distance;result=rect.id}
   }
   return result
-}
-
-// The small drawing uses the same edges and colours as the full sky.
-export function trace(group,blockId) {
-  const ns='http://www.w3.org/2000/svg'
-  const svg=document.createElementNS(ns,'svg')
-  svg.setAttribute('aria-hidden','true')
-  svg.setAttribute('viewBox','0 0 72 24')
-  svg.classList.add('trace')
-  const points=new Map()
-  group.forEach(({record},i)=>{
-    points.set(record.id,[5+62*i/(group.length-1),[15,5,18,8][i%4]])
-  })
-  for (const {record,links} of group) for (const id of links) {
-    if (record.id>=id) continue
-    const line=document.createElementNS(ns,'line')
-    for (const [i,key] of [[1,record.id],[2,id]]) {
-      const [x,y]=points.get(key)
-      line.setAttribute('x'+i,x)
-      line.setAttribute('y'+i,y)
-    }
-    svg.append(line)
-  }
-  for (const {kind,record} of group) {
-    const circle=document.createElementNS(ns,'circle')
-    const [x,y]=points.get(record.id)
-    circle.setAttribute('cx',x)
-    circle.setAttribute('cy',y)
-    circle.setAttribute('r',record.id===blockId?3.6:2.4)
-    circle.setAttribute('fill',tones[kind])
-    svg.append(circle)
-  }
-  return svg
 }
