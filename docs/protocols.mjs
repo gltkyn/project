@@ -31,6 +31,7 @@ export const draftWorkflow = {
   result:ref('item')
 }
 export const workflows = {
+  'space.fill':event([step('clock.now',[],'now'),step('space.fill',[book,payload,ref('now')],'entry')],'entry'),
   'knowledge.save':event([step('knowledge.save',[book,payload])]),
   'record.insert':recordWorkflow,
   'draft.apply':draftWorkflow,
@@ -140,6 +141,7 @@ export const workflows = {
   ])
 }
 export const events = {
+  'space:fill':'space.fill',
   'knowledge:save':'knowledge.save',
   'daily:save':'daily.save',
   'daily:generate':'daily.generate',

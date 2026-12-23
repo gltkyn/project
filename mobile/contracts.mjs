@@ -1,6 +1,7 @@
 // Protocol operation -> ordered arguments, return value, visible effects.
 // The catalogue check compares every signature against the running registry.
 export const contracts={
+  'space.fill':['book payload now','entry','Record elapsed time in Diary, Done and Timeline'],
   'knowledge.save':['book payload','void','Validate and replace personal words and patterns'],
   'daily.save':['book payload now','Todos','Save a routine and generate due copies'],
   'daily.generate':['book now','Todos','Create due Todos and suggest free slots for today'],
@@ -48,7 +49,7 @@ export const contracts={
   'blocks.freeSlot':['book date minutes now','interval or null','Searches fixed day or seven dates'],
   'session.cue':['text','cue or undefined','Matches a session phrase'],
   'session.control':['book id command now','block','Starts or finishes the selected session without a Diary entry'],
-  'session.observe':['book entry','block or undefined','May update session or breaks'],
+  'session.observe':['book entry','block or undefined','Links successful Diary cues to the session block and updates session or breaks'],
   'session.review':['book id now answer','void','Discards or confirms and logs work'],
   'session.location':['book id start place','void','Updates matching active session']
 }

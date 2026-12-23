@@ -1,7 +1,7 @@
 // One descriptor per stored collection. Basic text insertion is opt-in.
 const timing=['part','plannedDay','plannedTime','minutes','location']
 export const lists = Object.freeze({
-  entries:{module:'Diary',fields:['question','reviewParts'],links:{},insert:{verbatim:true,linked:false,defaults:{}}},
+  entries:{module:'Diary',fields:['question','reviewParts'],links:{blockId:'blocks'},insert:{verbatim:true,linked:false,defaults:{}}},
   tasks:{module:'Todo',fields:['routineId','status','diaryManaged','trip','waitingSlot','conflict',...timing],links:{routineId:'routines',entryId:'entries',durationEntryId:'entries'},
     insert:{verbatim:false,linked:true,defaults:{status:'Open'}}},
   dones:{module:'Done',fields:timing,links:{entryId:'entries',reportId:'entries',taskId:'tasks'},
