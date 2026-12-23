@@ -108,7 +108,6 @@ async function change(event,payload,message,after,keepDiary=false) {
 function sections() {
   historyOpen = page === 1 && journal.scrollTop > journal.clientHeight * .55
   document.body.classList.toggle('inside',page !== 1 || historyOpen)
-  $('#footNav').hidden = page === 1 && !historyOpen
   const area=page===1 && !historyOpen ? $('.writeArea') : document.body
   if (notice.parentElement!==area) area.append(notice)
   for (const nav of document.querySelectorAll('nav')) {
@@ -122,7 +121,7 @@ function go(target,instant=false) {
   page = Math.max(0,Math.min(3,target))
   if (page !== 1) writing.blur()
   if (page === 1 && !instant && !historyOpen && journal.scrollTop < journal.clientHeight*.5) journal.scrollTop = 0
-  pages.style.transition = instant || reduce.matches ? 'none' : 'transform .31s cubic-bezier(.22,.72,.22,1)'
+  pages.style.transition = instant || reduce.matches ? 'none' : 'transform .19s cubic-bezier(.22,.72,.22,1)'
   pages.style.transform = 'translate3d('+(-page*100)+'%,0,0)'
   Array.from(pages.children).forEach((el,i) => el.inert = i !== page)
   sections()
@@ -142,7 +141,7 @@ journal.onscroll = sections
 $('#backToWrite').onclick = () => diaryScroll(false)
 let drag
 pages.addEventListener('pointerdown', e => {
-  if (!e.isPrimary || e.button || e.target.closest('input,textarea,select') || sheet.open) return
+  if (!e.isPrimary || e.button || e.target.closest('input,textarea,select,#compose') || sheet.open) return
   drag = {id:e.pointerId,x:e.clientX,y:e.clientY,at:e.timeStamp}
 })
 pages.addEventListener('pointermove', e => {
@@ -270,7 +269,7 @@ function saveDiary(raw) {
         toast('Saved to Diary','Review',()=>inspect(entry))
         return quietNotice()
       }
-      toast(analysis?'Saved to Diary':'Saved without interpretation','View',()=>{writing.blur();diaryScroll(true)})
+      toast(analysis?'Saved to Diary':'Saved without interpretation','Edit',()=>edit('entries',entry))
     },true)
 }
 function preview(entry) {
@@ -635,6 +634,7 @@ bindSend(writing,$('#send'),$('#compose'))
 $('#compose').onsubmit = e => {
   e.preventDefault()
   if (!writing.value.trim()) return writing.focus()
+  if (busy) return toast("Still saving. Your text is here. Tap Send again.")
   const raw = writing.value, kind = mode
   if (kind === 'entries') return saveDiary(raw)
   if (kind === 'blocks') return editBlock(null,null,null,raw)
@@ -730,7 +730,7 @@ function menu(container=null) {
 $('#mode').onclick = () => {
   show('Write in Diary')
   const item = menu()
-  item('Interpret Diary','feather',() => setMode('entries'),'Recognise plans and finished tasks offline',mode==='entries')
+  if (mode!=="entries") item("Back to Diary","feather",() => setMode("entries"))
   item('Diary only','entries',() => setMode('literal'),'Skip interpretation for this entry',mode==='literal')
   item('Also add to Todo','tasks',() => setMode('tasks'),null,mode==='tasks')
   item('Also log in Done','dones',() => setMode('dones'),null,mode==='dones')
@@ -1280,7 +1280,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.7.1 · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.7.2 · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return
