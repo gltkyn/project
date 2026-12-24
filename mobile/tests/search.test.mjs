@@ -34,6 +34,6 @@ test('One routine appears alongside its own copies, suggestions and completions'
   const kinds=()=>coordinator.dispatch('library:search',b)({query:'study'}).map(x=>x.kind).sort()
   assert.ok(kinds().includes('routines'))
   coordinator.dispatch('todo:complete',b,{id:t.id})
-  assert.deepEqual(kinds(),['dones','routines','tasks'])
+  assert.deepEqual(kinds(),[...Array(6).fill('blocks'),'dones','routines',...Array(7).fill('tasks')])
   validate(b)
 })

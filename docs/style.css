@@ -248,3 +248,5 @@ body.inside:has(#timeline:not([inert])) #night {opacity:.8}
   #threads path {transition:none}
 }
 .page .scroll {touch-action:pan-y pinch-zoom}
+
+.starterDaily {margin:24px 0; width:100%}

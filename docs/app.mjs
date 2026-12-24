@@ -3,7 +3,7 @@ import {sky,colours,nearestBlock} from './sky.mjs'
 import {gaps} from './spaces.mjs'
 import {compileKnowledge} from './knowledge.mjs'
 import {bindSend} from './composer.mjs'
-import {due,repeatAfter} from './daily.mjs'
+import {due,repeatAfter,starterRoutines} from './daily.mjs'
 import {matches,waiting} from './answers.mjs'
 import {history as readHistory,clearLog} from './coordinator.mjs'
 import {observations,assess,summary} from './activity.mjs'
@@ -19,7 +19,7 @@ const $ = s => document.querySelector(s)
 const pages = $('#pages'), journal = $('#journal'), writing = $('#writing')
 const panels=Array.from(pages.children)
 const pageNames = panels.map(el => el.getAttribute('aria-label'))
-const diaryPage=pageNames.indexOf('Diary'), timelinePage=pageNames.indexOf('Timeline')
+const diaryPage=pageNames.indexOf('Diary'), timelinePage=pageNames.indexOf('Timeline'), dailyPage=pageNames.indexOf('Daily')
 const sheet = $('#sheet'), form = $('#details'), notice = $('#notice')
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const countLabel = (n, label, plural=label+'s') => n+' '+(n===1?label:plural)
@@ -123,7 +123,7 @@ function sections() {
   }
 }
 function go(target,instant=false) {
-  page = Math.max(0,Math.min(3,target))
+  page = Math.max(0,Math.min(panels.length-1,target))
   if (current) {
     if (page!==timelinePage) thread.fade()
     queueCenter()
@@ -160,11 +160,11 @@ pages.addEventListener('pointermove', e => {
     if (Math.max(Math.abs(dx),Math.abs(dy)) < 9) return
     if (Math.abs(dx) < Math.abs(dy)*1.2) {drag = null; return}
     drag.active = true
-    if (current && (page!==diaryPage || historyOpen)) thread.start(page,drag.record)
+    if (current && page!==dailyPage && (page!==diaryPage || historyOpen)) thread.start(page,drag.record)
     pages.setPointerCapture(e.pointerId)
     pages.style.transition = 'none'
   }
-  const delta = (!page && dx>0) || (page===3 && dx<0) ? dx*.18 : dx
+  const delta = (!page && dx>0) || (page===panels.length-1 && dx<0) ? dx*.18 : dx
   pages.style.transform = 'translate3d(calc('+(-page*100)+'% + '+delta+'px),0,0)'
 })
 function release(e) {
@@ -828,7 +828,7 @@ $('#mode').onclick = () => {
     if (live().entries.length) diaryScroll(true)
     else toast('No entries yet.')
   })
-  item('Daily','calendar',routines,'Recurring Todos')
+  item('Daily','calendar',()=>{sheet.close();go(dailyPage)},'Recurring Todos')
   item('Tags','entries',browseTags,'Browse tagged records')
   const missed=index.ordered.filter(b=>b.ghost && b.end<=Date.now())
   if (missed.length) item('Past suggestions','calendar',()=>{
@@ -852,21 +852,57 @@ $('#mode').onclick = () => {
   item('Backup and restore','backup',backups)
 }
 const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+function dailyLabel(r) {
+  return r.everyDays ? (r.everyDays===1?'Every day':'Every '+r.everyDays+' days') :
+    r.weekdays.length===7?'Every day':r.weekdays.map(i=>weekdays[i]).join(', ')
+}
 function routines() {
-  show('Daily')
-  form.append(node('p','','Each selected day gets its own Todo when Daybook is open. Missed days are skipped.'))
-  const item=menu()
-  item('New routine','plus',()=>routineEditor())
-  for (const r of live().routines) {
-    const days=r.weekdays.length===7?'Every day':r.weekdays.map(i=>weekdays[i]).join(', ')
-    item(r.text,'calendar',()=>routineEditor(r),[r.paused && 'Paused',days,r.minutes && durationText(r.minutes),r.location].filter(Boolean).join(' · '))
+  const panel=$('#dailyList'), book=live(), today=day()
+  panel.replaceChildren()
+  for (const r of [...book.routines].reverse()) {
+    const row=node('div','row')
+    const button=action('Edit '+r.text,null,()=>routineEditor(r),'item')
+    button.replaceChildren(node('span','',r.text))
+    const copies=book.tasks.filter(t=>t.routineId===r.id && (t.routineDay||t.plannedDay||day(t.created))>=today)
+    const open=copies.filter(t=>t.status==='Open').length
+    const meta=[r.paused?'Paused':dailyLabel(r),r.minutes && durationText(r.minutes),r.location]
+    if (!r.paused) meta.push(open+' upcoming',r.lastDay>=today && 'Generated through '+niceDate(r.lastDay))
+    button.append(node('span','meta',meta.filter(Boolean).join(' · ')))
+    row.append(button)
+    panel.append(row)
+  }
+  if (!book.routines.length) {
+    const empty=node('div','empty')
+    empty.append(node('p','','No Dailies yet.'))
+    empty.append(action('Add a Daily',null,()=>routineEditor(),'ghost'))
+    panel.append(empty)
+  }
+  if (starterRoutines.some(p=>!book.routines.some(r=>r.presetKey===p.key || r.text.trim().toLowerCase()===p.text.toLowerCase()))) {
+    const button=action('Starter routines',null,starterSheet,'ghost starterDaily')
+    panel.append(button)
   }
 }
+function starterSheet() {
+  show('Starter routines')
+  form.append(node('p','','Add the following editable Dailies, starting today. No fixed times will be assumed.'))
+  for (const preset of starterRoutines)
+    form.append(node('p','slot',preset.text+' · '+(preset.everyDays===1?'Every day':'Every '+preset.everyDays+' days')))
+  submit('Add starter routines',()=>change('daily:starter',{},'Starter Dailies added',()=>go(dailyPage)))
+}
+$('#newDaily').onclick=()=>routineEditor()
 function routineEditor(r,source) {
   const defaults=r || source
-  show(r?'Edit routine':'New routine')
+  show(r?'Edit Daily':'New Daily')
   const title=field('Task','text',defaults?.text)
   title.rows=1
+  const repeat=field('Repeat','select')
+  repeat.append(new Option('Selected weekdays','weekdays'),new Option('Every N days','interval'))
+  repeat.value=r?.everyDays?'interval':'weekdays'
+  const every=field('Every (days)','number',r?.everyDays??1)
+  every.min=1
+  every.max=3650
+  every.step=1
+  const anchor=field('Starting date','date',r?.anchorDay ?? (source?repeatAfter(live(),source,Date.now()):day()))
   const days=node('fieldset','week')
   days.append(node('legend','','Repeat on'))
   const choices=[1,2,3,4,5,6,0].map(i=>{
@@ -875,6 +911,15 @@ function routineEditor(r,source) {
     return {i,box}
   })
   form.append(days)
+  function recurrenceFields() {
+    const interval=repeat.value==='interval'
+    every.parentElement.hidden=!interval
+    every.disabled=!interval
+    days.hidden=interval
+    for (const {box} of choices) box.disabled=interval
+  }
+  repeat.onchange=recurrenceFields
+  recurrenceFields()
   const minutes=field('Minutes (optional)','number',defaults?.minutes??'')
   minutes.required=false
   minutes.min=1
@@ -883,15 +928,18 @@ function routineEditor(r,source) {
   place.required=false
   place.rows=1
   const tags=tagField(field,defaults)
+  const suggestTime=toggle('Suggest ghost blocks',r?.suggestTime??true)
   const paused=toggle('Paused',r?.paused??false)
   const hint=source ? 'Keep this Todo. New copies start after '+repeatAfter(live(),source,Date.now())+'.' :
-    r?'Changes and removal leave existing Todos and their times alone.':'Starts today if selected. Times are suggestions.'
+    r?'Changes and removal leave existing Todos and their times alone.':'Up to seven occurrences within the next fourteen days. Times remain suggestions.'
   form.append(node('p','slot',hint))
   submit('Save',()=>change('daily:save',{
-    id:r?.id,sourceId:source?.id,text:title.value,weekdays:choices.filter(c=>c.box.checked).map(c=>c.i),
-    minutes:minutes.value?Number(minutes.value):null,location:place.value,tags:tags(),paused:paused.checked
-  },copies=>copies.length?'Routine saved · Added to Todo':'Routine saved'),
-  r && (()=>change('record:remove',{kind:'routines',id:r.id},'Routine removed')))
+    id:r?.id,sourceId:source?.id,text:title.value,
+    weekdays:repeat.value==='interval'?[0,1,2,3,4,5,6]:choices.filter(c=>c.box.checked).map(c=>c.i),
+    everyDays:repeat.value==='interval'?Number(every.value):null,anchorDay:anchor.value,
+    minutes:minutes.value?Number(minutes.value):null,location:place.value,tags:tags(),paused:paused.checked,suggestTime:suggestTime.checked
+  },copies=>copies.length?'Daily saved · '+countLabel(copies.length,'Todo')+' added':'Daily saved'),
+  r && (()=>change('record:remove',{kind:'routines',id:r.id},'Daily removed')))
 }
 
 function recordLink(link,kind,id,date) {
@@ -961,7 +1009,7 @@ function browseTags() {
 }
 
 async function runDaily() {
-  if (!live().routines.some(r=>due(r,Date.now()))) return
+  if (!live().routines.some(r=>due(live(),r,Date.now()))) return
   await change('daily:generate',{},'')
 }
 
@@ -1176,13 +1224,17 @@ function list(kind, records) {
     empty.append(action(tasks?'Add a todo':'Log an accomplishment',null,() => edit(kind),'ghost'))
     frag.append(empty)
   }
-  let last
+  let last, dailyGroup
   const ordered = tasks ? records : [...records].sort((a,b) =>
     (dones ? (b.plannedDay||day(b.created)).localeCompare(a.plannedDay||day(a.created)) : 0) || b.created-a.created)
   for (const r of ordered) {
-    const key = dones && r.plannedDay || day(r.created)
+    const key = (dones || tasks && r.routineId) && r.plannedDay || day(r.created)
     if (!tasks && last!==key) frag.append(node('h3','dayGroup',relative(key)))
     last=key
+    if (tasks && r.routineId && r.status==='Open' && key!==dailyGroup) {
+      frag.append(node('h3','dayGroup',relative(key)+' · Daily'))
+      dailyGroup=key
+    }
     const row = node('div','row')
     if (tasks && r.status==='Completed') {
       if (!frag.querySelector('.completedTitle')) frag.append(node('h3','dayGroup completedTitle','Completed'))
@@ -1367,10 +1419,12 @@ function render() {
   previewLinks()
   $('#history').hidden = !book.entries.length
   list('entries',book.entries)
-  const todoRows=book.tasks.filter(t=>t.status==='Open')
+  const todoRows=book.tasks.filter(t=>t.status==='Open' && !t.routineId)
+  todoRows.push(...book.tasks.filter(t=>t.status==='Open' && t.routineId).sort((a,b)=>(a.plannedDay||day(a.created)).localeCompare(b.plannedDay||day(b.created))))
   if (showLinks) todoRows.push(...book.tasks.filter(t=>t.status==='Completed' && (t.entryId || index.blocksFor(t).length)))
   list('tasks',todoRows)
   list('dones',book.dones)
+  routines()
   timeline()
   refreshSessions(false)
 }
@@ -1410,7 +1464,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.9.3 · Space · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.10.0 · Daily · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return

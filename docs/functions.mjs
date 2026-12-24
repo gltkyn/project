@@ -3,7 +3,7 @@ import {saveKnowledge} from './knowledge.mjs'
 // Second layer: bind registered functions to protocol steps once at startup.
 import {searchIndex} from './search.mjs'
 import {rememberReview,resolveReview,dismiss} from './reviews.mjs'
-import {generate,saveRoutine} from './daily.mjs'
+import {generate,saveRoutine,installStarter} from './daily.mjs'
 import {answer} from './answers.mjs'
 import * as primitives from './primitives.mjs'
 import * as model from './model.mjs'
@@ -33,6 +33,7 @@ export function functions(now=primitives.now) {
     'knowledge.save':op(2,saveKnowledge),
     'daily.save':op(3,saveRoutine),
     'daily.generate':op(2,generate),
+    'daily.starter':op(2,installStarter),
     'question.answer':op(3,answer),
     'question.ask':op(2,rememberReview),
     'review.dismiss':op(2,dismiss),

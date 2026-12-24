@@ -1,63 +1,84 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createCoordinator} from '../../docs/coordinator.mjs'
-import {empty,validate,stamp,clock} from '../../docs/model.mjs'
+import {empty,validate,stamp,clock,day} from '../../docs/model.mjs'
 import {differences} from '../../docs/storage.mjs'
+import {due,starterRoutines} from '../../docs/daily.mjs'
 
 const routine={text:'Read',minutes:25,weekdays:[1,2,3,4,5],tags:['books'],location:'Home'}
+const daily={...routine,weekdays:[0,1,2,3,4,5,6]}
+const dates=tasks=>tasks.map(t=>t.routineDay)
 function setup() {
   const book=empty()
   let at=stamp('2026-12-22','08:00')
   const c=createCoordinator({now:()=>at})
-  return {book,set:(day,time='08:00')=>at=stamp(day,time),fire:(event,payload={})=>{
+  return {book,set:(d,time='08:00')=>at=stamp(d,time),now:()=>at,fire:(event,payload={})=>{
     const result=c.dispatch(event,book,payload)
     validate(book)
     return result
   }}
 }
 
-test('Daily makes independent copies and preserves the date across completion and deletion',()=>{
-  const {book,set,fire}=setup()
-  const [first]=fire('daily:save',routine)
-  assert.equal(first.plannedDay,'2026-12-22')
+test('Daily fills seven upcoming occurrences and replenishes three as days pass',()=>{
+  const {book,set,now,fire}=setup()
+  const original=fire('daily:save',daily)
+  const [first,second]=original
+  assert.equal(original.length,7)
+  assert.deepEqual(dates(original),['2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-26','2026-12-27','2026-12-28'])
+  assert.equal(book.blocks.length,7)
   assert.equal(book.blocks[0].ghost,true)
   assert.equal(book.blocks[0].locationGhost.place,'home')
   first.tags.push('edited')
   fire('todo:complete',{id:first.id})
-  assert.deepEqual(fire('daily:generate'),[])
-  set('2026-12-23','00:00')
-  const [second]=fire('daily:generate')
-  assert.notEqual(second.id,first.id)
-  assert.deepEqual(second.tags,['books'])
-  assert.equal(second.status,'Open')
   fire('record:remove',{kind:'tasks',id:second.id})
+  assert.deepEqual(fire('daily:generate'),[])
+  assert.equal(due(book,book.routines[0],now()),false)
+  set('2026-12-25')
+  assert.equal(due(book,book.routines[0],now()),true)
+  const copies=fire('daily:generate')
+  assert.deepEqual(dates(copies),['2026-12-29','2026-12-30','2026-12-31'])
+  assert.ok(copies.every(t=>t.status==='Open' && t.tags.join()==='books'))
+  assert.ok(book.tasks.length>7)
   assert.deepEqual(fire('daily:generate'),[])
   set('2026-12-22')
   assert.deepEqual(fire('daily:generate'),[])
   assert.equal(book.dones.length,1)
 })
 
-test('Pause, resume, selected weekdays, no backfill, and removal keep existing Todos',()=>{
+test('Three-day interval and sparse weekdays obey the date horizon and skip ungenerated past dates',()=>{
   const {book,set,fire}=setup()
-  const [first]=fire('daily:save',routine)
+  const copies=fire('daily:save',{...daily,everyDays:3,suggestTime:false})
+  assert.deepEqual(dates(copies),['2026-12-22','2026-12-25','2026-12-28','2026-12-31','2027-01-03'])
+  const weekly=fire('daily:save',{...daily,text:'Laundry',weekdays:[2],suggestTime:false})
+  assert.deepEqual(dates(weekly),['2026-12-22','2026-12-29','2027-01-05'])
+  assert.equal(book.blocks.length,0)
+  set('2027-01-20')
+  const future=fire('daily:generate')
+  assert.ok(future.every(t=>t.routineDay>='2027-01-20' && t.routineDay<='2027-02-03'))
+  assert.equal(future.filter(t=>t.text==='Read').length,5)
+  assert.deepEqual(fire('daily:generate'),[])
+})
+
+test('Pause, resume, editing, removal and backwards clock preserve all existing copies',()=>{
+  const {book,set,fire}=setup()
+  const first=fire('daily:save',routine)
   const id=book.routines[0].id
   const edited={...routine,id,text:'Write'}
   fire('daily:save',{...edited,paused:true})
   set('2026-12-24')
   assert.deepEqual(fire('daily:generate'),[])
   set('2026-12-26')
-  assert.deepEqual(fire('daily:save',edited),[])
-  set('2026-12-28')
-  const [next]=fire('daily:generate')
-  assert.equal(next.text,'Write')
-  assert.equal(first.text,'Read')
+  const added=fire('daily:save',edited)
+  assert.ok(added.length>0 && added.every(t=>t.text==='Write'))
+  assert.ok(first.every(t=>t.text==='Read'))
+  const count=book.tasks.length, blocks=book.blocks.length
   fire('record:remove',{kind:'routines',id})
-  assert.equal(book.tasks.length,2)
-  assert.ok(book.tasks.every(t=>!t.routineId))
-  assert.equal(book.blocks.length,2)
+  assert.equal(book.tasks.length,count)
+  assert.ok(book.tasks.every(t=>!t.routineId && !t.routineDay))
+  assert.equal(book.blocks.length,blocks)
 })
 
-test('Daily respects occupied time and never reserves tomorrow for a late copy',()=>{
+test('Daily respects occupied time and leaves a late occurrence unscheduled',()=>{
   const {book,set,fire}=setup()
   fire('blocks:save',{block:{text:'Breakfast',start:stamp('2026-12-22','09:00'),end:stamp('2026-12-22','10:00')}})
   const [copy]=fire('daily:save',{...routine,minutes:null})
@@ -66,9 +87,11 @@ test('Daily respects occupied time and never reserves tomorrow for a late copy',
   assert.equal(block.end-block.start,1800000)
   assert.equal(copy.minutes,undefined)
   set('2026-12-23','22:00')
-  const [late]=fire('daily:generate')
+  const [late]=fire('daily:save',{...routine,text:'Late',minutes:25})
+  assert.equal(late.plannedDay,'2026-12-23')
   assert.equal(late.waitingSlot,true)
   assert.ok(!book.blocks.some(b=>b.taskId===late.id))
+  assert.ok(book.blocks.filter(b=>b.taskId && b.taskId!==copy.id).every(b=>day(b.start)===book.tasks.find(t=>t.id===b.taskId).plannedDay))
 })
 
 test('Routine journal, old backups, round trips and malformed input',()=>{
@@ -76,10 +99,12 @@ test('Routine journal, old backups, round trips and malformed input',()=>{
   const old=empty()
   delete old.routines
   assert.throws(()=>fire('daily:save',{...routine,weekdays:[]}))
+  assert.throws(()=>fire('daily:save',{...routine,everyDays:0}))
+  assert.throws(()=>fire('daily:save',{...routine,anchorDay:'2026-02-31'}))
   fire('daily:save',routine)
   assert.ok(differences(empty(),book).some(x=>x.kind==='routines'))
   const backup=JSON.parse(JSON.stringify(book))
-  for (const bad of [{lastDay:'2026-02-31'},{minutes:0},{paused:'no'},{weekdays:[7]}])
+  for (const bad of [{lastDay:'2026-02-31'},{minutes:0},{paused:'no'},{weekdays:[7]},{everyDays:-1},{anchorDay:'2026-02-31'}])
     assert.throws(()=>validate({...backup,routines:[{...backup.routines[0],...bad}]}))
   fire('library:restore',{data:old})
   assert.deepEqual(book,empty())
@@ -88,23 +113,60 @@ test('Routine journal, old backups, round trips and malformed input',()=>{
   assert.deepEqual(book,backup)
 })
 
-test('Repeat a Diary Todo after its scheduled date without duplicating it or moving its ghost',()=>{
-  const {book,fire,set}=setup()
+test('Repeat a Diary Todo after its scheduled date, preserving the original and its ghost',()=>{
+  const {book,fire}=setup()
   const {entry,item}=fire('diary:submit',{text:'I must read tomorrow for 25 minutes.'})
   const block=structuredClone(book.blocks[0])
   const input={...routine,sourceId:item.id}
-  assert.deepEqual(fire('daily:save',input),[])
+  const copies=fire('daily:save',input)
+  assert.equal(copies.length,6)
+  assert.equal(copies[0].plannedDay,'2026-12-24')
   assert.equal(item.entryId,entry.id)
   assert.equal(item.routineId,book.routines[0].id)
   assert.throws(()=>fire('daily:save',input))
   assert.equal(book.routines.length,1)
-  assert.deepEqual(book.blocks,[block])
-  set('2026-12-23')
+  assert.deepEqual(book.blocks.find(b=>b.id===block.id),block)
+  assert.ok(copies.every(t=>t.routineId===item.routineId && t.entryId===null && t.minutes===25))
+  assert.equal(book.tasks.length,7)
+})
+
+test('Starter routines are explicit, independent, idempotent, and leave times unassigned',()=>{
+  const {book,fire}=setup()
+  assert.equal(book.routines.length,0)
+  const copies=fire('daily:starter')
+  assert.equal(book.routines.length,starterRoutines.length)
+  assert.ok(copies.length>7)
+  assert.equal(book.blocks.length,0)
+  assert.deepEqual(dates(copies.filter(t=>t.text==='Work out')),dates(copies.filter(t=>t.text==='Bathe on workout day')))
+  assert.equal(copies.filter(t=>t.text.endsWith('prayer')).length,35)
+  assert.deepEqual(fire('daily:starter'),[])
+  assert.equal(book.routines.length,starterRoutines.length)
+})
+
+test('Existing weekday definitions migrate without duplicating their issued date',()=>{
+  const {book,fire}=setup()
+  const [first]=fire('daily:save',daily)
+  book.tasks=[first];book.blocks=book.blocks.filter(b=>b.taskId===first.id)
+  delete first.routineDay
+  const r=book.routines[0]
+  r.lastDay='2026-12-22'
+  delete r.anchorDay;delete r.everyDays;delete r.suggestTime
+  validate(book)
+  const added=fire('daily:generate')
+  assert.equal(added.length,6)
+  assert.equal(added[0].plannedDay,'2026-12-23')
+})
+
+test('Rescheduling a projected Todo preserves its occurrence identity and never issues it twice',()=>{
+  const {book,set,fire}=setup()
+  const [,second]=fire('daily:save',daily)
+  const original=second.routineDay
+  const ghost=book.blocks.find(b=>b.taskId===second.id)
+  fire('blocks:save',{block:{id:ghost.id,taskId:second.id,text:second.text,start:stamp('2026-12-30','10:00'),end:stamp('2026-12-30','10:25')}})
+  assert.equal(second.plannedDay,'2026-12-30')
+  assert.equal(second.routineDay,original)
   assert.deepEqual(fire('daily:generate'),[])
-  set('2026-12-24')
-  const [copy]=fire('daily:generate')
-  assert.equal(copy.routineId,item.routineId)
-  assert.equal(copy.entryId,null)
-  assert.equal(copy.minutes,25)
-  assert.equal(book.tasks.length,2)
+  set('2026-12-23')
+  assert.deepEqual(dates(fire('daily:generate')),['2026-12-29'])
+  assert.equal(book.tasks.filter(t=>t.routineDay===original).length,1)
 })

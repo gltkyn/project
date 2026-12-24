@@ -18,9 +18,9 @@ function setup() {
 
 test('Repeated names leave every Todo open until a specific copy is chosen',()=>{
   const {book,fire,say,next}=setup()
-  const [first]=fire('daily:save',{text:'Walk',weekdays:[2,3],minutes:30})
+  const [first,second]=fire('daily:save',{text:'Walk',weekdays:[2,3],minutes:30})
   next()
-  const [second]=fire('daily:generate')
+  fire('daily:generate')
   const {entry,analysis}=say('I walked.')
   const [draft]=analysis.drafts
   assert.deepEqual(draft.matchIds,[second.id,first.id])
@@ -32,8 +32,8 @@ test('Repeated names leave every Todo open until a specific copy is chosen',()=>
   assert.equal(done.taskId,first.id)
   assert.equal(first.status,'Completed')
   assert.equal(second.status,'Open')
-  assert.equal(book.blocks.length,1)
-  assert.equal(book.blocks[0].taskId,second.id)
+  assert.ok(book.blocks.some(b=>b.taskId===second.id))
+  assert.ok(!book.blocks.some(b=>b.taskId===first.id))
   assert.deepEqual(links(book,entry.id),[done])
 })
 test('Review can be resumed after backup, resolved per action, and dismissed without altering the Diary',()=>{
