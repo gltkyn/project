@@ -1,4 +1,4 @@
-# Daybook 0.10.0 · Daily
+# Daybook 0.10.1 · Diary to Daily
 
 Scroll up through Diary history and swipe left from a linked entry. Follow its line onto the actual Todo, then swipe left from the Todo to reach its block on the right date. Swipe left again after completion to reach Done. Tap ✧ on a row to highlight its links in place. The linked completed Todos appear below the open list when connections are enabled. Tapping a sky star brings its record into view. On the swipe lines, white points mark entries, violet points mark Todos, blue points mark blocks, and green points mark accomplishments. Dashes indicate a ghost. The **Connection lines** switch hides the connecting strokes.
 
@@ -72,6 +72,8 @@ Open **Search** from the feather menu. Combine words, places and exact single-wo
 **Pending questions** keeps new Diary actions that need review after the notice fades. Choose individual actions or keep the remaining text in Diary only. If multiple open Todos match a completion, choose the dated copy or log a separate Done. A dismissed action stays available through **Inspect words and actions**. Editing the source text clears obsolete requests.
 
 ## Daily and Tags
+
+Write a recurring plan directly in the Diary, for example `I need to work out every 3 days`, `Every three days, I need to work out`, `I will read every day for 30 minutes`, or `I need to clean every Monday`. A clear plan creates a Daily, not an extra standalone Todo. The original words stay in the Diary and the Daily links back to them. The Daily's ordinary generator produces dated Todos within the rolling limits. The default anchor is the entry's local date; an explicit starting date can override it. Uncertain, duplicate or fixed-clock recurring plans require review; unsupported recurrence units and historical habits stay in the Diary.
 
 Swipe to **Daily**, the fifth page, or choose Daily in the feather menu. Add a Daily by selecting weekdays or a calendar interval (every N days) and an anchor date. Each definition projects at most seven upcoming occurrences (today included), no later than fourteen calendar days from today. The Daily generator runs at startup and while the app is idle, replenishing the projection as days pass. It skips ungenerated past dates, retains existing Todos, and never reissues an already projected date. Each occurrence uses its own Todo ID and retains its original occurrence date even if rescheduled. Optional ghost blocks use the existing free-slot search; if no slot fits the Todo remains open. With no duration the ghost uses a 30-minute placeholder. Disable ghost suggestions to leave the time unspecified.
 

@@ -1,4 +1,4 @@
-import {day,shift,write,find} from './model.mjs'
+import {day,shift,write,find,linked} from './model.mjs'
 import {normalizeTags} from './tags.mjs'
 import {add,makeRecord,id} from './primitives.mjs'
 import {suggest} from './answers.mjs'
@@ -81,6 +81,18 @@ function storeRoutine(book,input,now) {
   if (previous) return Object.assign(previous,fields)
   const routine=add(book.routines,makeRecord(text,{...fields,lastDay},id(),now))
   if (source) Object.assign(source,{routineId:routine.id,routineDay:lastDay})
+  return routine
+}
+// Diary actions use the same validation and projection as the Daily editor.
+export function createDiaryRoutine(book,entryId,draft) {
+  const entry=find(book,'entries',entryId)
+  if (linked(book,entryId,draft.part)) throw Error('Already linked to this action.')
+  if (!draft.recurrence) throw Error('Choose a recurrence.')
+  const now=draft.now ?? Date.now()
+  const routine=storeRoutine(book,{...draft.recurrence,text:draft.text,minutes:draft.minutes,
+    location:draft.location,suggestTime:draft.suggestTime,tags:draft.tags,paused:draft.paused},now)
+  Object.assign(routine,{entryId:entry.id,part:draft.part})
+  generate(book,now)
   return routine
 }
 export function saveRoutine(book,input,now) {

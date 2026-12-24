@@ -121,6 +121,7 @@ export function connections(book) {
     if (!map.has(key)) map.set(key,[])
     map.get(key).push(value)
   }
+  for (const routine of book.routines) append(byEntry,routine.entryId,routine)
   for (const task of book.tasks) {
     const item=completions.get(task.id) || task
     append(byEntry,task.entryId,item)

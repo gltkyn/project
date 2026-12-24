@@ -6,7 +6,7 @@ export const lists = Object.freeze({
     insert:{verbatim:false,linked:true,defaults:{status:'Open'}}},
   dones:{module:'Done',fields:timing,links:{entryId:'entries',reportId:'entries',taskId:'tasks'},
     insert:{verbatim:false,linked:true,defaults:{taskId:null}}},
-  routines:{module:'Daily',fields:['weekdays','everyDays','anchorDay','lastDay','paused','minutes','location','suggestTime','presetKey'],links:{}},
+  routines:{module:'Daily',fields:['weekdays','everyDays','anchorDay','lastDay','paused','minutes','location','suggestTime','presetKey','part'],links:{entryId:'entries'}},
   blocks:{module:'Blocks',fields:['start','end','ghost','locationGhost','session'],links:{taskId:'tasks',doneId:'dones'}}
 })
 export const sharedFields=['id','text','created','tags']
