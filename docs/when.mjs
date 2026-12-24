@@ -8,6 +8,37 @@ const unitsWord='(?:one|two|three|four|five|six|seven|eight|nine)'
 const numberPhrase=tensWord+'(?:[- ]'+unitsWord+')?'
 const compoundNumber=new RegExp('\\b'+numberPhrase+'(?=\\s+(?:hours?|hrs?|minutes?|mins?|days?|weeks?)\\b)','gi')
 const countWord = '(?:\\d+|a|'+numberPhrase+'|'+Object.keys(numbers).join('|')+')'
+// Calendar recurrence is separate from a one-off date, delay or duration.
+export function extractRecurrence(text) {
+  const pattern=new RegExp('\\b(?:every (?:other day|day|week|weekday|weekend|'+weekdays.join('|')+'|'+countWord+' (?:days?|weeks?))|daily|weekly)\\b','gi')
+  const found=[...text.matchAll(pattern)].filter(m=>{
+    // Adjectives such as "the daily newspaper" are not recurrences.
+    if (!/^(daily|weekly)$/i.test(m[0])) return true
+    const before=text.slice(0,m.index).trim(),after=text.slice(m.index+m[0].length).trim()
+    return !/\b(?:the|a|an|my|your|our|their)\s*$/i.test(before) &&
+      (!before || !after || /^(?:[,;.!]|for\b|at\b|in\b|from\b|starting\b|today\b|tomorrow\b)/i.test(after))
+  })
+  if (found.length!==1) return found.length ? {unsupported:true} : null
+  const match=found[0], phrase=match[0].toLowerCase()
+  if (/^\s+of\b/i.test(text.slice(match.index+match[0].length))) return null
+  const remaining=(text.slice(0,match.index)+' '+text.slice(match.index+match[0].length)).replace(/\s+/g,' ').trim().replace(/^,\s*|\s+,/g,' ').trim()
+  if (/\b(?:every|except|until|twice|thrice|times a day)\b/i.test(remaining) || new RegExp('\\b(?:and|or) (?:'+weekdays.join('|')+')\\b','i').test(remaining)) return {unsupported:true}
+  let everyDays=null,days=[0,1,2,3,4,5,6]
+  if (phrase==='daily' || phrase==='every day') everyDays=1
+  else if (phrase==='weekly' || phrase==='every week') everyDays=7
+  else if (phrase==='every other day') everyDays=2
+  else if (phrase==='every weekday') days=[1,2,3,4,5]
+  else if (phrase==='every weekend') days=[0,6]
+  else if (weekdays.includes(phrase.slice(6))) days=[weekdays.indexOf(phrase.slice(6))]
+  else {
+    const amount=phrase.slice(6).replace(/ (days?|weeks?)$/,'')
+    const [ten,unit]=amount.split(/[- ]/)
+    const count=amount==='a'?1:numbers[amount]??(tens[ten] && unit?tens[ten]+numbers[unit]:Number(amount))
+    everyDays=count*(/weeks?$/.test(phrase)?7:1)
+    if (!Number.isInteger(everyDays) || everyDays<1 || everyDays>3650) return {unsupported:true}
+  }
+  return {text:remaining,phrase,everyDays,weekdays:days}
+}
 const span = countWord+' (?:days?|weeks?)'
 const dayPhrase = [
   'the day after tomorrow','the day before yesterday','today','tomorrow','tonight','yesterday',

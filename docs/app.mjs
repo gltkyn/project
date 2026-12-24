@@ -23,7 +23,7 @@ const diaryPage=pageNames.indexOf('Diary'), timelinePage=pageNames.indexOf('Time
 const sheet = $('#sheet'), form = $('#details'), notice = $('#notice')
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const countLabel = (n, label, plural=label+'s') => n+' '+(n===1?label:plural)
-const names = {routines:'Routine',literal:'Diary only',entries:'Diary entry',tasks:'Todo',dones:'Done',blocks:'Time block'}
+const names = {routines:'Daily',literal:'Diary only',entries:'Diary entry',tasks:'Todo',dones:'Done',blocks:'Time block'}
 let current, index, busy = false, page = diaryPage, mode = 'entries', date = day(), toastTimer, historyOpen = false
 let lastDay = date, storageError = false
 const live = () => current.book
@@ -216,6 +216,11 @@ function jumpBlock(block) {
 function captureMessage({auto,items}) {
   if (items?.some(t=>t.conflict)) return 'Time conflict · Review on Timeline'
   if (!auto) return ''
+  const dailyCount=items.filter(t=>t.weekdays).length
+  if (dailyCount) {
+    const todos=items.length-dailyCount
+    return countLabel(dailyCount,'Daily','Dailies')+' added'+(todos?' · '+countLabel(todos,'Todo')+' added':'')
+  }
   if (auto.kind==='tasks') {
     if (auto.durationFor) return 'Todo updated'
     return items.length===1?'Todo added':countLabel(items.length,'Todo')+' added'
@@ -261,7 +266,11 @@ function saveDiary(raw) {
         if (block) revealBlock(block)
         const link=$('#noticeLink')
         link.hidden=false
-        if (auto.kind==='tasks') {
+        if (items.some(t=>t.weekdays)) {
+          quietNotice()
+          link.textContent='Manage Daily'
+          link.onclick=()=>{notice.hidden=true;go(dailyPage)}
+        } else if (auto.kind==='tasks') {
           quietNotice()
           link.textContent='Manage todos'
           link.onclick=()=>{
@@ -330,6 +339,7 @@ function toggle(label,checked) {
 const durationText = n => [n>=60?Math.floor(n/60)+'h':'',n%60?n%60+'m':''].filter(Boolean).join(' ')
 function review(entry,analysis,index=0,inspecting=false) {
   const drafts=analysis.drafts,d=drafts[index]
+  if (d?.kind==='routines' && !d.used) return reviewDaily(entry,analysis,index,inspecting)
   show(!d?'Diary only':d.used?'Linked action':d.kind==='tasks'?'Review Todo':'Review Done')
   if (drafts.length>1) {
     const choices=node('div','choices')
@@ -890,9 +900,14 @@ function starterSheet() {
   submit('Add starter routines',()=>change('daily:starter',{},'Starter Dailies added',()=>go(dailyPage)))
 }
 $('#newDaily').onclick=()=>routineEditor()
-function routineEditor(r,source) {
+function reviewDaily(entry,analysis,index,inspecting) {
+  const draft=analysis.drafts[index]
+  const defaults={...draft.recurrence,text:draft.text,minutes:draft.minutes,location:draft.location}
+  routineEditor(defaults,null,{entry,analysis,index,inspecting})
+}
+function routineEditor(r,source,reviewing) {
   const defaults=r || source
-  show(r?'Edit Daily':'New Daily')
+  show(reviewing?'Review Daily':r?'Edit Daily':'New Daily')
   const title=field('Task','text',defaults?.text)
   title.rows=1
   const repeat=field('Repeat','select')
@@ -930,16 +945,38 @@ function routineEditor(r,source) {
   const tags=tagField(field,defaults)
   const suggestTime=toggle('Suggest ghost blocks',r?.suggestTime??true)
   const paused=toggle('Paused',r?.paused??false)
-  const hint=source ? 'Keep this Todo. New copies start after '+repeatAfter(live(),source,Date.now())+'.' :
+  const hint=reviewing ? 'The recurrence creates a Daily, not a one-off Todo. Times remain suggestions.' : source ? 'Keep this Todo. New copies start after '+repeatAfter(live(),source,Date.now())+'.' :
     r?'Changes and removal leave existing Todos and their times alone.':'Up to seven occurrences within the next fourteen days. Times remain suggestions.'
   form.append(node('p','slot',hint))
-  submit('Save',()=>change('daily:save',{
+  const payload=()=>({
     id:r?.id,sourceId:source?.id,text:title.value,
     weekdays:repeat.value==='interval'?[0,1,2,3,4,5,6]:choices.filter(c=>c.box.checked).map(c=>c.i),
     everyDays:repeat.value==='interval'?Number(every.value):null,anchorDay:anchor.value,
     minutes:minutes.value?Number(minutes.value):null,location:place.value,tags:tags(),paused:paused.checked,suggestTime:suggestTime.checked
-  },copies=>copies.length?'Daily saved · '+countLabel(copies.length,'Todo')+' added':'Daily saved'),
-  r && (()=>change('record:remove',{kind:'routines',id:r.id},'Daily removed')))
+  })
+  if (reviewing) {
+    const {entry,analysis,index,inspecting}=reviewing, d=analysis.drafts[index]
+    if (analysis.drafts.length>1) {
+      const choices=node('div','choices')
+      analysis.drafts.forEach((part,i)=>choices.append(action((part.used?'✓ ':'')+'Action '+(i+1),null,()=>review(entry,analysis,i,inspecting),i===index?'primary':'ghost')))
+      form.prepend(choices)
+    }
+    if (d.warnings.length) form.append(node('p','caution',d.warnings.join(' ')))
+    evidence(entry,analysis,d,inspecting)
+    submit('Add Daily',()=>{
+      const values=payload()
+      const draft={...d,...values,now:Date.now(),recurrence:{everyDays:values.everyDays,weekdays:values.weekdays,anchorDay:values.anchorDay}}
+      change('diary:approve',{entryId:entry.id,draft},'Daily added',()=>{
+        const fresh=find(live(),'entries',entry.id), next=preview(fresh)
+        const i=next.drafts.findIndex((part,j)=>j>index && !part.used && (!fresh.reviewParts || fresh.reviewParts.includes(part.part)))
+        if (i!==-1) review(fresh,next,i)
+      })
+    },()=>entry.reviewParts?.includes(d.part)?change('review:dismiss',{entryId:entry.id,part:d.part},'Kept in Diary'):sheet.close(),'Diary only')
+    return
+  }
+  if (r?.entryId) sourceLink(r)
+  submit('Save',()=>change('daily:save',payload(),copies=>copies.length?'Daily saved · '+countLabel(copies.length,'Todo')+' added':'Daily saved'),
+    r && (()=>change('record:remove',{kind:'routines',id:r.id},'Daily removed')))
 }
 
 function recordLink(link,kind,id,date) {
@@ -1041,6 +1078,7 @@ function submit(label,fn,del,removeLabel='Remove') {
 }
 function actionLinks(item,showItem=true) {
   const dest=menu()
+  if (item.weekdays) return dest('Open Daily','calendar',()=>routineEditor(item),item.text)
   if (showItem) {
     const kind=item.status==='Open'?'tasks':'dones'
     dest('Open '+names[kind],kind,()=>edit(kind,item),item.text)
@@ -1263,7 +1301,7 @@ function list(kind, records) {
         if (parts.length) meta.append((dones?' · ':'')+parts.join(' · '))
       }
     } else {
-      const dest = [...new Set(linked.map(x=>x.status==='Open'?'Todo':'Done'))].join(' · ')
+      const dest = [...new Set(linked.map(x=>x.weekdays?'Daily':x.status==='Open'?'Todo':'Done'))].join(' · ')
       if (dest) meta.append(' · '+dest)
       if (b) meta.append(' · '+blockLabel(b)+(blocks.length>1?' +'+(blocks.length-1):''))
     }
@@ -1464,7 +1502,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.10.0 · Daily · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.10.1 · Diary to Daily · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return

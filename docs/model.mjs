@@ -41,6 +41,7 @@ function add(book, kind, text, fields = {}) {
 // A manually linked entry owns the whole text. Interpreted actions own a clause.
 export function links(book,id) {
   return [
+    ...book.routines.filter(r=>r.entryId===id),
     ...book.tasks.filter(t=>t.entryId===id || t.durationEntryId===id),
     ...book.dones.filter(d=>d.reportId===id || (!d.taskId && d.entryId===id))
   ]
@@ -136,6 +137,7 @@ export function remove(book,kind,id,now=Date.now()) {
   }
   if (kind === 'dones') for (const b of book.blocks) if (b.doneId===id) b.doneId=null
   if (kind === 'entries') {
+    for (const r of book.routines) if (r.entryId===id) {delete r.entryId;delete r.part}
     for (const t of book.tasks) {
       if (t.entryId===id) delete t.diaryManaged
       if (t.durationEntryId===id) delete t.durationEntryId
@@ -189,6 +191,7 @@ export function validate(book) {
     check(Array.isArray(e.reviewParts) && e.reviewParts.length && !e.question &&
       e.reviewParts.every((n,i)=>Number.isSafeInteger(n) && n>=0 && (!i || n>e.reviewParts[i-1])))
   const validDate=value=>typeof value==='string' && /^\d{4}-\d\d-\d\d$/.test(value) && day(new Date(value+'T12:00'))===value
+  const entryIds=new Set(book.entries.map(e=>e.id))
   const routines=new Set()
   for (const r of book.routines) {
     check(Array.isArray(r.tags) && typeof r.paused==='boolean' && typeof r.location==='string')
@@ -200,6 +203,8 @@ export function validate(book) {
     check(r.everyDays==null || Number.isInteger(r.everyDays) && r.everyDays>=1 && r.everyDays<=3650 && validDate(r.anchorDay))
     check(r.anchorDay===undefined || validDate(r.anchorDay))
     check(r.suggestTime===undefined || typeof r.suggestTime==='boolean')
+    check(r.entryId===undefined || entryIds.has(r.entryId))
+    check(r.part===undefined || r.entryId && Number.isSafeInteger(r.part) && r.part>=0)
     check(r.presetKey===undefined || typeof r.presetKey==='string')
     routines.add(r.id)
   }

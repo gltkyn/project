@@ -170,3 +170,106 @@ test('Rescheduling a projected Todo preserves its occurrence identity and never 
   assert.deepEqual(dates(fire('daily:generate')),['2026-12-29'])
   assert.equal(book.tasks.filter(t=>t.routineDay===original).length,1)
 })
+
+test('Diary recurring plan creates one linked Daily, five projected copies and no standalone Todo',()=>{
+  const {book,fire}=setup()
+  const text='i need to work out every 3 days'
+  const {entry,item,auto}=fire('diary:submit',{text})
+  assert.equal(entry.text,text)
+  assert.equal(auto.kind,'routines')
+  assert.equal(item,book.routines[0])
+  assert.equal(item.entryId,entry.id)
+  assert.equal(item.part,0)
+  assert.equal(item.text,'Work out')
+  assert.equal(item.everyDays,3)
+  assert.equal(item.anchorDay,'2026-12-22')
+  assert.deepEqual(dates([...book.tasks].reverse()),['2026-12-22','2026-12-25','2026-12-28','2026-12-31','2027-01-03'])
+  assert.ok(book.tasks.every(t=>t.routineId===item.id))
+  assert.deepEqual(fire('blocks:connections').itemsFor(entry),[item])
+  assert.equal(fire('blocks:connections').sourceFor(item),entry)
+  const preview=fire('diary:preview',{text,created:entry.created,entryId:entry.id,now:entry.created})
+  assert.equal(preview.drafts[0].used,true)
+  assert.throws(()=>fire('diary:approve',{entryId:entry.id,draft:preview.drafts[0]}),/Already linked/)
+  assert.deepEqual(fire('daily:generate'),[])
+})
+
+test('Diary recurring wording can be inverted, textual, weekday-based, or anchored tomorrow',()=>{
+  for (const [text,expected,anchor,weekdays] of [
+    ['Every three days, I need to work out',3,'2026-12-22'],
+    ['I will read every day for 30 minutes',1,'2026-12-22'],
+    ['I need to work out every other day',2,'2026-12-22'],
+    ['I need to work out every 3 days starting tomorrow',3,'2026-12-23'],
+    ['I need to work out every Monday',null,'2026-12-22',[1]],
+    ['I will read weekly',7,'2026-12-22'],
+    ['I will read every weekday',null,'2026-12-22',[1,2,3,4,5]]
+  ]) {
+    const {book,fire}=setup()
+    const result=fire('diary:submit',{text})
+    assert.equal(result.auto?.kind,'routines',text)
+    const r=book.routines[0]
+    assert.equal(r.everyDays,expected,text)
+    assert.equal(r.anchorDay,anchor,text)
+    if (weekdays) assert.deepEqual(r.weekdays,weekdays,text)
+    if (text.includes('30 minutes')) assert.equal(r.minutes,30)
+    assert.ok(book.tasks.every(t=>t.routineId===r.id))
+  }
+})
+
+test('Unsupported periods, past routines, questions and negative statements never create a Daily',()=>{
+  for (const text of [
+    'I need to work out every 3 hours',
+    'I worked out every 3 days',
+    'Do I need to work out every 3 days?',
+    'I must not work out every 3 days',
+    'I need to work out every Monday and Tuesday',
+    'I need to work out every 0 days',
+    'I need to work out every day except Sunday'
+  ]) {
+    const {book,fire}=setup()
+    fire('diary:submit',{text})
+    assert.equal(book.routines.length,0,text)
+    assert.equal(book.tasks.length,0,text)
+    assert.equal(book.dones.length,0,text)
+    assert.equal(book.entries[0].text,text)
+  }
+  const {book,fire}=setup()
+  const {analysis}=fire('diary:submit',{text:'I will read the daily newspaper'})
+  assert.equal(book.routines.length,0)
+  assert.equal(analysis.drafts[0].text,'Read the daily newspaper')
+})
+
+test('Uncertain and duplicate recurring plans require review; approval creates exactly one Daily',()=>{
+  const {book,fire}=setup()
+  const {entry,analysis}=fire('diary:submit',{text:'I want to work out every 3 days'})
+  assert.deepEqual(entry.reviewParts,[0])
+  assert.equal(book.tasks.length,0)
+  assert.equal(analysis.drafts[0].kind,'routines')
+  const r=fire('diary:approve',{entryId:entry.id,draft:analysis.drafts[0]})
+  assert.equal(r,book.routines[0])
+  assert.equal(entry.reviewParts,undefined)
+  const duplicate=fire('diary:submit',{text:'I need to work out every 3 days'})
+  assert.equal(duplicate.auto,undefined)
+  assert.match(duplicate.analysis.drafts[0].warnings.join(' '),/already exists/)
+  assert.equal(book.routines.length,1)
+  const fixed=fire('diary:submit',{text:'I need to read every day at 8 am'})
+  assert.equal(fixed.auto,undefined)
+  assert.match(fixed.analysis.drafts[0].warnings.join(' '),/Fixed recurring clock/)
+})
+
+test('Daily links survive backup and support undo, source deletion and independent mixed clauses',()=>{
+  const {book,fire}=setup()
+  const prior=structuredClone(book)
+  const {entry,items}=fire('diary:submit',{text:'I need to work out every 3 days and I need to buy milk.'})
+  assert.equal(items.length,2)
+  assert.equal(book.routines.length,1)
+  assert.equal(book.tasks.filter(t=>!t.routineId).length,1)
+  const backup=JSON.parse(JSON.stringify(book))
+  validate(backup)
+  fire('record:remove',{kind:'entries',id:entry.id})
+  assert.equal(book.routines[0].entryId,undefined)
+  assert.equal(book.tasks.length,6)
+  fire('library:restore',{data:prior,preserveEntry:entry})
+  assert.equal(book.routines.length,0)
+  assert.equal(book.tasks.length,0)
+  assert.equal(book.entries[0].text,entry.text)
+})

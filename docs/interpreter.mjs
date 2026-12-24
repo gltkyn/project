@@ -2,7 +2,8 @@ import {compileKnowledge,personalMatch} from './knowledge.mjs'
 import {phrase,pastAction,planParts} from './phrases.mjs'
 import {tokenize} from './tokenize.mjs'
 import {tagTokens,lookupVerb} from './english.mjs'
-import {extractWhen,dateLead,clockLead} from './when.mjs'
+import {day} from './model.mjs'
+import {extractWhen,dateLead,clockLead,extractRecurrence} from './when.mjs'
 
 const first = /^(?:i (?:need to|have to|must|plan to|intend to|am going to|will|shall|'?ve got to)|i'm going to|i've got to|i'll|remind me to|need to|have to|must|remember to)(?:\s+|$)/i
 const tentative = /^(?:i (?:want to|hope to|would like to|might|may|could|should|can|am planning to)|i'd like to|i'm planning to|maybe i(?:'ll| will| should| could)?)\s+/i
@@ -49,6 +50,8 @@ function splitClauses(sentence,now,knowledge) {
   // Never detach something that may be inside a quote, question or condition.
   if (/[?"“”‘]/.test(sentence) || conditional.test(sentence)) return [sentence]
   sentence=sentence.replace(/\b(from|between) ([01]?\d|2[0-3])\.([0-5]\d) (to|and) ([01]?\d|2[0-3])\.([0-5]\d)\b/gi,'$1 $2:$3 $4 $5:$6')
+  const frontRepeat=sentence.match(/^([^,]+),\s+(?=i\b)/i)
+  if (frontRepeat && extractRecurrence(frontRepeat[1])?.text==='') sentence=frontRepeat[1]+' '+sentence.slice(frontRepeat[0].length)
   const {leading,text}=takeLeadingTimes(sentence)
   // A comma after a fronted modifier does not start a second action.
   const front=text.match(/^((?:at|in|for)\b[^,]*),\s+(?=i\b)/i)
@@ -138,6 +141,25 @@ function inspectClause(raw,now,knowledge) {
   if (negative.test(text)) return skip('Negative or cancelled statement')
   if (conditional.test(text)) return skip('Conditional or reported statement')
   text=text.replace(/[.!;,…]+$/,'').trim()
+  const recurrence=extractRecurrence(text)
+  if (recurrence?.unsupported) return skip('Unsupported or ambiguous recurrence; kept in Diary.')
+  if (recurrence) {
+    const stripped=recurrence.text.replace(/\bstarting (?=today\b|tomorrow\b|\d{4}-\d\d?-\d\d?\b)/i,'')
+    const parts=inspectClause(stripped,now,knowledge)
+    if (!parts.some(p=>p.kind==='tasks')) return skip('No recurring plan detected; kept in Diary.')
+    if (parts.some(p=>p.kind!=='tasks')) return skip('Check which action repeats.')
+    return parts.map(p=>{
+      const warnings=[...p.warnings]
+      if (parts.length>1) warnings.push('Check which actions repeat.')
+      if (p.start || p.end) warnings.push('Fixed recurring clock times are not supported. Review the Daily; its times are suggestions.')
+      if (p.journey) warnings.push('Review recurring travel and activity as separate Dailies.')
+      return {...p,raw,kind:'routines',journey:null,recurrence:{everyDays:recurrence.everyDays,weekdays:recurrence.weekdays,anchorDay:p.date||day(now)},
+        evidence:[...p.evidence.map(e=>e.replace(/ → Todo$/,' → Daily')),recurrence.phrase+' → recurring Daily'],warnings}
+    })
+  }
+  // Unrecognized recurring periods must not be mistaken for a one-off plan.
+  if (/\bevery (?:\d+ |[a-z]+ )?(?:hours?|minutes?|months?|years?)\b|\b(?:twice|thrice|\d+ times) (?:a|per) (?:day|week)\b|\bmonthly\b|\byearly\b/i.test(text))
+    return skip('Unsupported recurrence; kept in Diary.')
   const corrections=[]
   // Expand coordinated completions only when both verb forms are clear.
   const pair=text.match(/^I (did )?([a-z]+)([^,;]*?) and (?:then )?([a-z]+)$/i)

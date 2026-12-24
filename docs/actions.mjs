@@ -1,3 +1,4 @@
+import {createDiaryRoutine} from './daily.mjs'
 import {suggest,clarification} from './answers.mjs'
 import {freeSlot,suggestSlot,propose,conflicts,placeBlock} from './blocks.mjs'
 export {freeSlot,suggestSlot} from './blocks.mjs'
@@ -65,6 +66,12 @@ export function prepare(book,raw,created,entryId=null,now=created) {
       minutes:null,start:null,end:null,location:null})
   }
   const drafts=proposals.map((p,part)=>{
+    if (p.kind==='routines') {
+      const used=!!entryId && linked(book,entryId,part)
+      const warnings=[...p.warnings]
+      if (book.routines.some(r=>key(r.text)===key(p.text))) warnings.push('A Daily with this name already exists.')
+      return {...p,part,used,now,warnings,clear:!used && !warnings.length,bookTime:false,proposed:false,matchIds:[],matchId:null}
+    }
     const matches=book.tasks.filter(t=>t.id!==p.durationFor && t.status==='Open' && key(t.text)===key(p.text) &&
       (p.kind!=='dones' || !t.routineId || (t.plannedDay || t.routineDay || day(t.created))<=(p.date || day(created))))
     const match=matches.length===1 && p.kind==='dones' ? matches[0] : null
@@ -99,7 +106,7 @@ export function prepare(book,raw,created,entryId=null,now=created) {
   })
   const only=drafts.length===1 && drafts[0]
   const distinct=new Set(drafts.map(d=>key(d.text))).size===drafts.length
-  const tasks=distinct && drafts.length>0 && drafts.every(d=>d.kind==='tasks' && d.clear)
+  const tasks=distinct && drafts.length>0 && drafts.every(d=>(d.kind==='tasks' || d.kind==='routines') && d.clear)
   const done=only && only.kind==='dones' && only.clear && !only.warnings.length &&
     (!only.minutes || only.bookTime)
   return {tokens,drafts,notes,question:!drafts.length && clarification(raw,created),automatic:!!(!entryId && (tasks || done))}
@@ -114,7 +121,9 @@ function checkDraft(book,entryId,draft) {
   find(book,'entries',entryId)
   if (linked(book,entryId,draft.part)) throw Error('Already linked to this action.')
 }
-function draftItem(book,entryId,{part,kind,text,matchId,durationFor}) {
+function draftItem(book,entryId,draft) {
+  const {part,kind,text,matchId,durationFor}=draft
+  if (kind==='routines') return createDiaryRoutine(book,entryId,draft)
   if (durationFor) {
     const task=find(book,'tasks',durationFor)
     if (kind!=='tasks' || !task.diaryManaged || task.text!==text || task.minutes || task.durationEntryId)
@@ -144,6 +153,7 @@ function draftItem(book,entryId,{part,kind,text,matchId,durationFor}) {
   return item
 }
 function draftDetails(item,draft) {
+  if (draft.kind==='routines') return null
   const {bookTime,start,end,location}=draft
   delete item.waitingSlot
   if (draft.trip) item.trip=true
