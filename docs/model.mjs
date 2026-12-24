@@ -5,7 +5,7 @@ import * as primitive from './primitives.mjs'
 import {recordTypes} from './record-types.mjs'
 import {compileProtocols} from './protocol-engine.mjs'
 import {recordWorkflow} from './protocols.mjs'
-// All four views read one local book. Mutations run inside one IndexedDB transaction.
+// All views read one local book. Mutations run inside one IndexedDB transaction.
 export const ghostMinutes = 30
 export const empty = () => ({ format: 'daybook/1', knowledge:{words:'',patterns:''}, ...newLists() })
 export const pad = n => String(n).padStart(2, '0')
@@ -120,7 +120,7 @@ export function remove(book,kind,id,now=Date.now()) {
   const item = find(book,kind,id)
   if (kind === 'dones' && item.taskId) return reopen(book,id)
   if (kind==='routines') for (const task of book.tasks)
-    if (task.routineId===id) delete task.routineId
+    if (task.routineId===id) {delete task.routineId;delete task.routineDay}
   if (kind === 'tasks') {
     if (item.status !== 'Open') throw Error('Reopen this Todo first.')
     // Preserve existing history and sessions, release future plans.
@@ -188,6 +188,7 @@ export function validate(book) {
   for (const e of book.entries) if (e.reviewParts!==undefined)
     check(Array.isArray(e.reviewParts) && e.reviewParts.length && !e.question &&
       e.reviewParts.every((n,i)=>Number.isSafeInteger(n) && n>=0 && (!i || n>e.reviewParts[i-1])))
+  const validDate=value=>typeof value==='string' && /^\d{4}-\d\d-\d\d$/.test(value) && day(new Date(value+'T12:00'))===value
   const routines=new Set()
   for (const r of book.routines) {
     check(Array.isArray(r.tags) && typeof r.paused==='boolean' && typeof r.location==='string')
@@ -196,6 +197,10 @@ export function validate(book) {
       r.weekdays.every(n=>Number.isInteger(n) && n>=0 && n<7))
     check(r.lastDay==='' || typeof r.lastDay==='string' && /^\d{4}-\d\d-\d\d$/.test(r.lastDay) &&
       day(new Date(r.lastDay+'T12:00'))===r.lastDay)
+    check(r.everyDays==null || Number.isInteger(r.everyDays) && r.everyDays>=1 && r.everyDays<=3650 && validDate(r.anchorDay))
+    check(r.anchorDay===undefined || validDate(r.anchorDay))
+    check(r.suggestTime===undefined || typeof r.suggestTime==='boolean')
+    check(r.presetKey===undefined || typeof r.presetKey==='string')
     routines.add(r.id)
   }
   const tasks = new Map(book.tasks.map(t => [t.id,t]))
@@ -218,6 +223,7 @@ export function validate(book) {
   }
   for (const task of book.tasks) {
     check(task.routineId===undefined || routines.has(task.routineId))
+    check(task.routineDay===undefined || routines.has(task.routineId) && validDate(task.routineDay))
     check(task.status === (completed.has(task.id) ? 'Completed' : 'Open'))
     for (const key of ['trip','waitingSlot','conflict']) check(task[key]===undefined || typeof task[key]==='boolean')
     if (task.conflict) check(task.plannedDay && task.plannedTime && task.minutes)

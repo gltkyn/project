@@ -1,4 +1,4 @@
-# Daybook 0.9.3 · Space
+# Daybook 0.10.0 · Daily
 
 Scroll up through Diary history and swipe left from a linked entry. Follow its line onto the actual Todo, then swipe left from the Todo to reach its block on the right date. Swipe left again after completion to reach Done. Tap ✧ on a row to highlight its links in place. The linked completed Todos appear below the open list when connections are enabled. Tapping a sky star brings its record into view. On the swipe lines, white points mark entries, violet points mark Todos, blue points mark blocks, and green points mark accomplishments. Dashes indicate a ghost. The **Connection lines** switch hides the connecting strokes.
 
@@ -73,9 +73,9 @@ Open **Search** from the feather menu. Combine words, places and exact single-wo
 
 ## Daily and Tags
 
-Open the feather menu and choose **Daily → New routine**. Pick weekdays, optionally add minutes, place and tags, then save. Each selected local date gets one separate Todo when the app opens or is idle. Missed dates are skipped. With no duration the ghost uses 30 minutes and the Todo still needs a duration. If today is full the Todo stays open.
+Swipe to **Daily**, the fifth page, or choose Daily in the feather menu. Add a Daily by selecting weekdays or a calendar interval (every N days) and an anchor date. Each definition projects at most seven upcoming occurrences (today included), no later than fourteen calendar days from today. The Daily generator runs at startup and while the app is idle, replenishing the projection as days pass. It skips ungenerated past dates, retains existing Todos, and never reissues an already projected date. Each occurrence uses its own Todo ID and retains its original occurrence date even if rescheduled. Optional ghost blocks use the existing free-slot search; if no slot fits the Todo remains open. With no duration the ghost uses a 30-minute placeholder. Disable ghost suggestions to leave the time unspecified.
 
-Completing or removing a copy leaves the routine in place. Editing, pausing or removing the routine preserves existing copies. Open a generated Todo and tap **Edit routine** to change future copies. Backups include routine definitions and the last date issued.
+Completing or removing a copy leaves the Daily in place. Editing, pausing or removing the Daily preserves already-issued copies; changes affect only new copies. Open a generated Todo and tap **Edit routine** to change future copies. Backups include the recurrence, anchor and issuance cursor. The optional starter set includes five named prayers, the user's water goal, workout every three days, bathing on workout days, cleaning every two days, and morning/evening toothbrushing. Starter tasks have no assumed time; bathing shares the workout cadence rather than tracking actual workout completion.
 
 Choose **Tags** in the feather menu to open tagged Diary entries, Todos, Dones, routines and blocks. Tags on generated Todos are independent copies.
 
@@ -92,7 +92,7 @@ See the [mobile catalogue](CATALOGUE.md) for functions, lists, tags, events and 
 
 Open a Diary entry, Todo, Done or Timeline block and enter comma-separated tags such as `home, reading`. Save to apply. Clear the field to remove all tags. Tags are case-sensitive and belong to that individual record. Existing backups without tags still work.
 
-A small, device-local web app. It starts on Diary. The order is Diary → Todo → Timeline → Done. Swipe sideways, use the four dots, or press Left and Right outside an editor. Scroll vertically within a page.
+A small, device-local web app. It starts on Diary. The order is Diary → Todo → Timeline → Done → Daily. Swipe sideways, use the five dots, or press Left and Right outside an editor. Scroll vertically within a page.
 
 ## Diary → Todo → Block → Timeline
 

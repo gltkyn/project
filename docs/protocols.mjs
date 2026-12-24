@@ -81,6 +81,10 @@ export const workflows = {
     step('clock.now',[],'now'),
     step('daily.save',[book,payload,ref('now')],'copies')
   ],'copies'),
+  'daily.starter':event([
+    step('clock.now',[],'now'),
+    step('daily.starter',[book,ref('now')],'copies')
+  ],'copies'),
   'daily.generate':event([
     step('clock.now',[],'now'),
     step('daily.generate',[book,ref('now')],'copies')
@@ -145,6 +149,7 @@ export const events = {
   'knowledge:save':'knowledge.save',
   'daily:save':'daily.save',
   'daily:generate':'daily.generate',
+  'daily:starter':'daily.starter',
   'review:dismiss':'review.dismiss',
   'question:answer':'question.answer',
   'diary:submit':'diary.capture',

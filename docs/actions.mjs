@@ -65,7 +65,8 @@ export function prepare(book,raw,created,entryId=null,now=created) {
       minutes:null,start:null,end:null,location:null})
   }
   const drafts=proposals.map((p,part)=>{
-    const matches=book.tasks.filter(t=>t.id!==p.durationFor && t.status==='Open' && key(t.text)===key(p.text))
+    const matches=book.tasks.filter(t=>t.id!==p.durationFor && t.status==='Open' && key(t.text)===key(p.text) &&
+      (p.kind!=='dones' || !t.routineId || (t.plannedDay || t.routineDay || day(t.created))<=(p.date || day(created))))
     const match=matches.length===1 && p.kind==='dones' ? matches[0] : null
     const warnings=[...p.warnings]
     const used=!!entryId && linked(book,entryId,part)
