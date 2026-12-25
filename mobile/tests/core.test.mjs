@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {empty,stamp,clock,validate,schedule,occupied} from '../../docs/model.mjs'
-import {createCoordinator,openBook,submit,history,clearLog} from '../../docs/coordinator.mjs'
-import {enqueue} from '../../docs/storage.mjs'
+import {createCoordinator,executeEvent,openBook,submit,history,clearLog} from '../../docs/coordinator.mjs'
+import {enqueue,advance} from '../../docs/storage.mjs'
+import {events,workflows} from '../../docs/protocols.mjs'
 import {reconsider} from '../../docs/blocks.mjs'
 import activities from '../../docs/activities.mjs'
 const date='2026-12-22'
@@ -168,4 +169,41 @@ test('A day and clock range before the intent schedule one linked study block',(
     assert.equal(block.start,stamp('2026-12-23','14:00'))
     assert.equal(block.end,stamp('2026-12-23','16:00'))
   }
+})
+
+
+test('Derived trigger actions share the durable transaction, including failure and recovery',async()=>{
+  memoryStore()
+  const initial=await openBook()
+  const task=(await submit(initial,'record:add',{kind:'tasks',text:'Read'}))
+  const schema={
+    sources:['record:changed'],targets:['record.add'],
+    definitions:[{
+      id:'followup',on:'record:changed',run:'record.add',
+      when:[{ref:'payload.before.status',op:'eq',value:'Open'},{ref:'payload.after.status',op:'eq',value:'Completed'}],
+      payload:{kind:'tasks',text:'Follow-up'}
+    }]
+  }
+  const invalid={...schema,definitions:[...schema.definitions,{
+    ...schema.definitions[0],id:'failing',payload:{kind:'not-a-shelf',text:'x'}
+  }]}
+  const execute=triggers=>(book,event,payload,at,trace,id)=>executeEvent(book,event,payload,at,trace,id,{workflows,events,triggers})
+  const job={event:'todo:complete',payload:{id:task.result.id},at:at('12:00')}
+  await enqueue(task.current,{...job,id:'failure'})
+  const failure=await advance(execute(invalid))
+  assert.ok(failure.error)
+  assert.equal(failure.current.revision,task.current.revision)
+  assert.equal(failure.current.book.tasks.length,1)
+  assert.equal(failure.current.book.tasks[0].status,'Open')
+  assert.equal(failure.current.book.dones.length,0)
+  await enqueue(failure.current,{...job,id:'success'})
+  const success=await advance(execute(schema))
+  assert.equal(success.error,undefined)
+  assert.equal(success.current.book.tasks.filter(t=>t.text==='Follow-up').length,1)
+  assert.equal(success.current.book.dones.length,1)
+  assert.equal(await advance(execute(schema)),undefined)
+  assert.equal((await openBook()).book.tasks.filter(t=>t.text==='Follow-up').length,1)
+  const log=await history('log')
+  assert.ok(log.find(x=>x.id==='success').steps.includes('trigger:followup'))
+  assert.equal(log.find(x=>x.id==='failure').status,'failed')
 })

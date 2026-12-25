@@ -39,3 +39,11 @@ export const triggers = {
 ```
 
 Conditions are ANDed and support exists, eq, contains (array membership), lt/lte/gt/gte (finite numbers). Unknown fields do not satisfy comparisons. References can start at event, payload, result or book. Bindings are copied; missing bound values fail the transaction. Trigger actions run in declaration order; all matching and bindings read the same post-primary state. Targets are workflows, not newly dispatched events. This is intentionally one-hop until causal chains are designed. No triggers are enabled yet.
+
+## Implemented derived source (checkpoint 2)
+
+The generic `record:changed` event producer compares registered lists before and after a durable mutation. The event payload contains `kind`, `id`, `before`, `after`, `operation` (create/update/remove), `origin` and `eventId`. Position metadata is included when present. Each event ID is deterministically formed from the submission ID, event name, kind and record ID. No derived events are synthesized from restore or undo. Read-only UI dispatch does not run the derived-event producer. This captures actual transitions rather than guessing what the source UI button meant.
+
+For Todo completion use a trigger condition on payload.kind = tasks, payload.before.status = Open and payload.after.status = Completed. All other list types can reuse this source, without a new trigger-engine case. This also catches confirmed Diary actions and reviewed sessions. Completing an already completed task fails in its normal protocol; reopening is not completion.
+
+Derived actions execute in the same storage transaction as the original mutation, so an action failure discards all record changes from that submission. The storage transaction double verifies rollback, history, traces and recovery without duplicate follow-up. The existing FIFO queue consumes the job atomically with effects. There is one derived batch, not an unlimited chain; additional effects do not recursively produce events yet. A primary route can have immediate actions, and the change batch observes its resulting state. Actual triggers remain disabled in the shipped configuration on this branch.

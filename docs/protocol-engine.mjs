@@ -17,7 +17,7 @@ function valueReader(spec, known) {
   // Literal and reference are the only argument types; copy structured literals on each call.
   return () => spec && typeof spec === 'object' ? structuredClone(spec) : spec
 }
-export function compileProtocols({workflows,events,triggers}, operations, trace) {
+export function compileProtocols({workflows,events,triggers,derivedSources=[]}, operations, trace) {
   const compiled = new Map(), compiling = new Set()
   function compile(name) {
     if (compiled.has(name)) return compiled.get(name)
@@ -76,7 +76,16 @@ export function compileProtocols({workflows,events,triggers}, operations, trace)
     routes.set(event,compile(name))
   }
   const eventWorkflows=new Set(Object.keys(workflows).filter(name=>workflows[name].inputs.join(',')==='book,payload'))
-  const planTriggers=compileTriggers(triggers, new Set(routes.keys()),eventWorkflows)
+  if (!Array.isArray(derivedSources) || !derivedSources.every(name=>safe(name)&&!routes.has(name)) ||
+      new Set(derivedSources).size!==derivedSources.length) throw Error('Invalid derived trigger sources.')
+  const derived=new Set(derivedSources)
+  const planTriggers=compileTriggers(triggers, new Set([...routes.keys(),...derived]),eventWorkflows)
+  function executePlans(book,plans) {
+    for (const action of plans) {
+      trace?.push('trigger:'+action.id)
+      compiled.get(action.run)(book,action.payload)
+    }
+  }
   return Object.freeze({
     run(name,...args) {
       if (!compiled.has(name)) throw Error('Unknown workflow: '+name)
@@ -86,11 +95,21 @@ export function compileProtocols({workflows,events,triggers}, operations, trace)
       const run=routes.get(event)
       if (!run) throw Error('Unknown event: '+event)
       const result=run(book,payload)
-      for (const action of planTriggers(event,book,payload,result)) {
-        trace?.push('trigger:'+action.id)
-        compiled.get(action.run)(book,action.payload)
-      }
+      executePlans(book,planTriggers(event,book,payload,result))
       return result
+    },
+    hasDerivedTriggers:(triggers?.definitions??[]).some(spec=>derived.has(spec.on)),
+    // Called only by the Librarian in its mutation transaction. Plan the
+    // whole batch from one post-primary state, then execute; no recursive scan.
+    dispatchDerived(book,batch) {
+      const plans=[]
+      for (const {event,payload} of batch) {
+        if (!derived.has(event)) throw Error('Unknown derived event: '+event)
+        const matches=planTriggers(event,book,payload,undefined)
+        if (matches.length) trace?.push('derived:'+event+':'+payload.eventId)
+        plans.push(...matches)
+      }
+      executePlans(book,plans)
     }
   })
 }

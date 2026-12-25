@@ -1,4 +1,5 @@
-import {kinds} from './lists.mjs'
+import {differences} from './changes.mjs'
+export {differences} from './changes.mjs'
 import {empty,validate} from './model.mjs'
 
 let db
@@ -50,26 +51,6 @@ export function enqueue(current,job) {
   })
 }
 
-export function differences(before,after) {
-  const changes=[]
-  for (const kind of kinds) {
-    const prior=new Map(before[kind].map(x=>[x.id,x]))
-    const next=new Map(after[kind].map(x=>[x.id,x]))
-    for (const id of new Set([...prior.keys(),...next.keys()])) {
-      const a=prior.get(id),b=next.get(id)
-      if (JSON.stringify(a)!==JSON.stringify(b))
-        changes.push({kind,id,before:a??null,after:b??null})
-    }
-    // Keep positions only for changed records. Prepending a Diary line
-    // shouldn't append the entire list of historical IDs to the journal.
-    for (const change of changes.filter(c=>c.kind===kind)) {
-      if (change.before) change.from=before[kind].findIndex(x=>x.id===change.id)
-      if (change.after) change.to=after[kind].findIndex(x=>x.id===change.id)
-    }
-  }
-  return changes
-}
-
 // The protocol is one atomic step. A crash commits either all effects and
 // dequeue together, or none. Waiting continuations live on the source records.
 export function advance(dispatch) {
@@ -84,7 +65,7 @@ export function advance(dispatch) {
     try {
       state.book.routines??=[]
       book.routines??=[]
-      result=dispatch(book,event,payload,at,steps)
+      result=dispatch(book,event,payload,at,steps,id)
       validate(book)
     } catch(e) { error=e.message || 'Could not process event.' }
     if (!error) {
