@@ -21,3 +21,21 @@ This branch starts from Daybook 0.10.1 (codex/daybook-diary-to-daily-0101, 1b1c9
 - Do not rewrite the Diary or manufacture emotion, personal opinions or judgments.
 - Keep groups/tags, timely opportunities, time budgets, Columns and question filtering as future UI scope; no separate movie-list app.
 - Do not merge or publish unfinished work.
+
+## Implemented configuration shape (checkpoint 1)
+
+In docs/triggers.mjs, sources and targets explicitly allow registered dispatch names and two-input workflow names respectively. Example (illustrative, not activated):
+
+```js
+export const triggers = {
+  sources: ['example:received'],
+  targets: ['example.handle'],
+  definitions: [{
+    id: 'example-ready', on: 'example:received', run: 'example.handle',
+    when: [{ref: 'result.ready', op: 'eq', value: true}],
+    payload: {recordId: {ref: 'result.id'}}
+  }]
+}
+```
+
+Conditions are ANDed and support exists, eq, contains (array membership), lt/lte/gt/gte (finite numbers). Unknown fields do not satisfy comparisons. References can start at event, payload, result or book. Bindings are copied; missing bound values fail the transaction. Trigger actions run in declaration order; all matching and bindings read the same post-primary state. Targets are workflows, not newly dispatched events. This is intentionally one-hop until causal chains are designed. No triggers are enabled yet.

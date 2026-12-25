@@ -1,12 +1,13 @@
 import {functions} from './functions.mjs'
 import {compileProtocols} from './protocol-engine.mjs'
 import {workflows,events} from './protocols.mjs'
+import {triggers} from './triggers.mjs'
 export {access as refresh,history,clearLog} from "./storage.mjs"
 import {access,advance,connect,enqueue} from "./storage.mjs"
 import {suggest} from "./answers.mjs"
 import {reconsider} from "./blocks.mjs"
 
-export function createCoordinator({now,trace,configuration={workflows,events}}={}) {
+export function createCoordinator({now,trace,configuration={workflows,events,triggers}}={}) {
   return compileProtocols(configuration,functions(now),trace)
 }
 export const coordinator=createCoordinator()

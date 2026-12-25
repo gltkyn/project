@@ -1,3 +1,4 @@
+import {compileTriggers} from './trigger-engine.mjs'
 // Compile the data once, then dispatch directly to established sequences.
 // No eval, dynamic imports, or lookup of executable code from user data.
 const own = (object, key) => object != null && Object.hasOwn(object,key)
@@ -16,7 +17,7 @@ function valueReader(spec, known) {
   // Literal and reference are the only argument types; copy structured literals on each call.
   return () => spec && typeof spec === 'object' ? structuredClone(spec) : spec
 }
-export function compileProtocols({workflows,events}, operations, trace) {
+export function compileProtocols({workflows,events,triggers}, operations, trace) {
   const compiled = new Map(), compiling = new Set()
   function compile(name) {
     if (compiled.has(name)) return compiled.get(name)
@@ -74,6 +75,8 @@ export function compileProtocols({workflows,events}, operations, trace) {
         workflows[name].inputs.join(',')!=='book,payload') throw Error('Invalid event route: '+event)
     routes.set(event,compile(name))
   }
+  const eventWorkflows=new Set(Object.keys(workflows).filter(name=>workflows[name].inputs.join(',')==='book,payload'))
+  const planTriggers=compileTriggers(triggers, new Set(routes.keys()),eventWorkflows)
   return Object.freeze({
     run(name,...args) {
       if (!compiled.has(name)) throw Error('Unknown workflow: '+name)
@@ -82,7 +85,12 @@ export function compileProtocols({workflows,events}, operations, trace) {
     dispatch(event,book,payload={}) {
       const run=routes.get(event)
       if (!run) throw Error('Unknown event: '+event)
-      return run(book,payload)
+      const result=run(book,payload)
+      for (const action of planTriggers(event,book,payload,result)) {
+        trace?.push('trigger:'+action.id)
+        compiled.get(action.run)(book,action.payload)
+      }
+      return result
     }
   })
 }
