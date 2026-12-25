@@ -100,16 +100,25 @@ export function compileProtocols({workflows,events,triggers,derivedSources=[]}, 
     },
     hasDerivedTriggers:(triggers?.definitions??[]).some(spec=>derived.has(spec.on)),
     // Called only by the Librarian in its mutation transaction. Plan the
-    // whole batch from one post-primary state, then execute; no recursive scan.
-    dispatchDerived(book,batch) {
-      const plans=[]
+    // whole batch from one post-primary state, then execute. The caller may
+    // derive the next wave; the protocol engine never recurses.
+    dispatchDerived(book,batch,remaining=256) {
+      const plans=[], invocations=new Set()
+      if (!Number.isSafeInteger(remaining) || remaining<0) throw Error('Invalid trigger action limit.')
       for (const {event,payload} of batch) {
         if (!derived.has(event)) throw Error('Unknown derived event: '+event)
         const matches=planTriggers(event,book,payload,undefined)
         if (matches.length) trace?.push('derived:'+event+':'+payload.eventId)
-        plans.push(...matches)
+        for (const match of matches) {
+          const invocation=JSON.stringify([payload.eventId,match.id])
+          if (invocations.has(invocation)) throw Error('Duplicate trigger invocation.')
+          invocations.add(invocation)
+          plans.push(match)
+        }
       }
+      if (plans.length>remaining) throw Error('Trigger cascade action limit exceeded.')
       executePlans(book,plans)
+      return plans.length
     }
   })
 }

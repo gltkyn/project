@@ -89,3 +89,33 @@ test('Restore, plain query dispatch and direct submission of a derived name cann
   assert.throws(()=>engine.dispatch('record:changed',book,{}),/Unknown event/)
   assert.equal(followups(book).length,0)
 })
+
+test('A triggered record can trigger a different workflow in the next wave',()=>{
+  const book=empty(),trace=[]
+  const chained={...config,triggers:{...config.triggers,definitions:[
+    ...config.triggers.definitions,{
+      id:'next',on:'record:changed',run:'record.add',
+      when:[{ref:'payload.kind',op:'eq',value:'tasks'},{ref:'payload.operation',op:'eq',value:'create'},
+        {ref:'payload.after.text',op:'eq',value:'Follow-up'}],
+      payload:{kind:'tasks',text:'Second follow-up'}
+    }
+  ]}}
+  const task=write(book,'tasks','Read')
+  executeEvent(book,'todo:complete',{id:task.id},now,trace,'chain',chained)
+  assert.equal(book.tasks.filter(t=>t.text==='Follow-up').length,1)
+  assert.equal(book.tasks.filter(t=>t.text==='Second follow-up').length,1)
+  assert.deepEqual(trace.filter(t=>t.startsWith('trigger:')),['trigger:completion-test','trigger:next'])
+  validate(book)
+})
+
+test('No-op triggered workflows do not start another wave',()=>{
+  const book=empty(),trace=[]
+  const inert={...config,triggers:{sources:['record:changed'],targets:['tags.set'],definitions:[{
+    id:'no-op',on:'record:changed',run:'tags.set',
+    when:[{ref:'payload.kind',op:'eq',value:'tasks'},{ref:'payload.after.tags',op:'contains',value:'ready'}],
+    payload:{kind:'tasks',id:{ref:'payload.id'},tags:['ready']}
+  }]}}
+  executeEvent(book,'record:add',{kind:'tasks',text:'Read',tags:['ready']},now,trace,'inert',inert)
+  assert.deepEqual(trace.filter(t=>t.startsWith('trigger:')),['trigger:no-op'])
+  validate(book)
+})

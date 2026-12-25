@@ -2,7 +2,7 @@ import {functions} from './functions.mjs'
 import {compileProtocols} from './protocol-engine.mjs'
 import {workflows,events} from './protocols.mjs'
 import {triggers} from './triggers.mjs'
-import {changeEvents,recordEvents} from './changes.mjs'
+import {changeEvents,drainRecordEvents} from './changes.mjs'
 import {validate} from './model.mjs'
 export {access as refresh,history,clearLog} from "./storage.mjs"
 import {access,advance,connect,enqueue} from "./storage.mjs"
@@ -26,8 +26,8 @@ export function executeEvent(book,event,payload,at,trace,jobId,configuration) {
     }
   }
   if (before) {
-    validate(book)
-    engine.dispatchDerived(book,recordEvents(before,book,event,jobId))
+    drainRecordEvents(before,book,event,jobId,
+      (batch,remaining)=>engine.dispatchDerived(book,batch,remaining),validate)
   }
   return result
 }

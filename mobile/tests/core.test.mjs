@@ -207,3 +207,22 @@ test('Derived trigger actions share the durable transaction, including failure a
   assert.ok(log.find(x=>x.id==='success').steps.includes('trigger:followup'))
   assert.equal(log.find(x=>x.id==='failure').status,'failed')
 })
+
+test('A cyclic trigger configuration hits a bounded limit and commits no partial cascade',async()=>{
+  memoryStore()
+  const initial=await openBook()
+  const triggers={
+    sources:['record:changed'],targets:['record.add'],
+    definitions:[{id:'cycle',on:'record:changed',run:'record.add',
+      when:[{ref:'payload.kind',op:'eq',value:'tasks'},{ref:'payload.operation',op:'eq',value:'create'}],
+      payload:{kind:'tasks',text:'Cycle'}}]
+  }
+  await enqueue(initial,{id:'cycle-job',event:'record:add',at:at('08:00'),payload:{kind:'tasks',text:'Start'}})
+  const failure=await advance((book,event,payload,at,trace,id)=>
+    executeEvent(book,event,payload,at,trace,id,{workflows,events,triggers}))
+  assert.match(failure.error,/Trigger cascade action limit/)
+  assert.equal(failure.current.book.tasks.length,0)
+  assert.equal(failure.current.revision,initial.revision)
+  assert.equal((await openBook()).book.tasks.length,0)
+  assert.equal((await history('log')).find(rec=>rec.id==='cycle-job').status,'failed')
+})
