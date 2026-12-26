@@ -1,0 +1,41 @@
+name: Daybook
+options:
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Daybook:
+    type: application
+    platform: iOS
+    sources: [Daybook]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gltkyn.daybook
+        PRODUCT_NAME: Daybook
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Daybook
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+  DaybookTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: Daybook
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.gltkyn.daybook.tests
+schemes:
+  Daybook:
+    build:
+      targets:
+        Daybook: all
+        DaybookTests: [test]
+    test:
+      targets: [DaybookTests]

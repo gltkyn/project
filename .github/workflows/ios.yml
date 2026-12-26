@@ -1,0 +1,53 @@
+name: Daybook native iOS
+on:
+  push:
+    branches: [codex/native-ios]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare Xcode project
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          cd ios
+          xcodegen generate
+      - name: Build unsigned device application
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/Daybook.xcodeproj -scheme Daybook \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/daybook-device" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          APP="$RUNNER_TEMP/daybook-device/Build/Products/Release-iphoneos/Daybook.app"
+          test -x "$APP/Daybook"
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$APP" "$RUNNER_TEMP/ipa/Payload/Daybook.app"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry Daybook.ipa Payload)
+          unzip -t "$RUNNER_TEMP/ipa/Daybook.ipa"
+      - name: Publish unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Daybook-unsigned-IPA
+          path: ${{ runner.temp }}/ipa/Daybook.ipa
+          if-no-files-found: error
+      - name: Run native diary tests
+        run: |
+          set -euo pipefail
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import sys,json; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for key,items in d.items() if "iOS" in key for x in items if x["name"].startswith("iPhone")))')"
+          xcodebuild -project ios/Daybook.xcodeproj -scheme Daybook \
+            -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" \
+            -derivedDataPath "$RUNNER_TEMP/daybook-tests" \
+            CODE_SIGNING_ALLOWED=NO test
