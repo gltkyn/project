@@ -1,3 +1,4 @@
+import {activityKey,percentReport,remainingMinutes} from './progress.mjs'
 import {createDiaryRoutine} from './daily.mjs'
 import {suggest,clarification} from './answers.mjs'
 import {freeSlot,suggestSlot,propose,conflicts,placeBlock} from './blocks.mjs'
@@ -40,6 +41,16 @@ function withoutPlaceholder(book,taskId) {
 
 export function prepare(book,raw,created,entryId=null,now=created) {
   const {tokens,proposals,notes}=interpret(raw,created,book.knowledge)
+  const progress=percentReport(raw)
+  if (progress) {
+    const matches=book.tasks.filter(t=>(t.status==='Open' || entryId && t.progressReports?.some(r=>r.entryId===entryId)) && activityKey(t.text)===activityKey(progress.name) &&
+      (!t.routineId || (t.routineDay||t.plannedDay)<=day(created)))
+    if (matches.length!==1) return {tokens,drafts:[],notes:[{reason:'Progress saved in Diary; no unique open Todo.'}],automatic:false}
+    const task=matches[0], used=!!entryId && linked(book,entryId,null)
+    const draft={kind:'tasks',text:task.text,progressFor:task.id,percent:progress.percent,part:0,raw,used,
+      warnings:[],evidence:[raw+' → '+progress.percent+'% reported'],clear:!used,bookTime:false,matchIds:[],matchId:null,now}
+    return {tokens,drafts:[draft],notes:[],automatic:!entryId}
+  }
   // Use only the preceding diary entry, including when reopening an old note.
   const index=entryId ? book.entries.findIndex(e=>e.id===entryId) : -1
   const previous=book.entries[index+1]
@@ -72,14 +83,18 @@ export function prepare(book,raw,created,entryId=null,now=created) {
       if (book.routines.some(r=>key(r.text)===key(p.text))) warnings.push('A Daily with this name already exists.')
       return {...p,part,used,now,warnings,clear:!used && !warnings.length,bookTime:false,proposed:false,matchIds:[],matchId:null}
     }
-    const matches=book.tasks.filter(t=>t.id!==p.durationFor && t.status==='Open' && key(t.text)===key(p.text) &&
+    const matches=book.tasks.filter(t=>t.id!==p.durationFor && t.status==='Open' && (key(t.text)===key(p.text) || p.kind==='dones' && t.progressReports?.length && activityKey(t.text)===activityKey(p.text)) &&
       (p.kind!=='dones' || !t.routineId || (t.plannedDay || t.routineDay || day(t.created))<=(p.date || day(created))))
     const match=matches.length===1 && p.kind==='dones' ? matches[0] : null
     const warnings=[...p.warnings]
     const used=!!entryId && linked(book,entryId,part)
     // Intent and availability are independent. A busy day does not make
     // an otherwise unambiguous Todo uncertain.
-    const clear=!p.warnings.length && !matches.length && !used
+    const explicitFinish=/^i(?: have|'ve)?(?: just)? (?:finished|completed) /i.test(p.raw)
+    const closesProgress=explicitFinish && match?.progressReports?.length && !remainingMinutes(book,match)
+    const clear=!p.warnings.length && (!matches.length || closesProgress) && !used
+    if (match?.requiredMinutes && remainingMinutes(book,match))
+      warnings.push('The promised time is not yet fulfilled.')
     const conflict=!!(p.date && p.start && p.end && conflicts(book,interval(p.date,p.start,p.end)))
     if (p.kind==='tasks' && p.start && !p.end) warnings.push('Choose an end time to add a block.')
     let alternative=null
@@ -101,7 +116,7 @@ export function prepare(book,raw,created,entryId=null,now=created) {
     }
     const start=suggested?clock(suggested.start):p.start
     const end=suggested?clock(suggested.end):p.end
-    return {...p,warnings,clear,conflict,part,used,start,end,alternative,suggestedDay:suggested?day(suggested.start):null,proposed:!!suggested,matchIds,matchId:match?.id||null,
+    return {...p,text:match && match.progressReports?.length ? match.text:p.text,warnings,clear,conflict,part,used,start,end,alternative,suggestedDay:suggested?day(suggested.start):null,proposed:!!suggested,matchIds,matchId:match?.id||null,
       bookTime:!!(start && end && !conflict)}
   })
   const only=drafts.length===1 && drafts[0]
@@ -113,7 +128,7 @@ export function prepare(book,raw,created,entryId=null,now=created) {
 }
 
 export function automaticDrafts(analysis,now) {
-  if (analysis?.automatic) return analysis.drafts.map(d=>({...d,now,ghost:d.proposed || (d.kind==='tasks' && !d.trip && !d.start)}))
+  if (analysis?.automatic) return analysis.drafts.map(d=>({...d,now,ghost:!d.progressFor && (d.proposed || (d.kind==='tasks' && !d.trip && !d.start))}))
 }
 
 // Domain operations for the reusable diary-to-record protocol.
@@ -124,6 +139,20 @@ function checkDraft(book,entryId,draft) {
 function draftItem(book,entryId,draft) {
   const {part,kind,text,matchId,durationFor}=draft
   if (kind==='routines') return createDiaryRoutine(book,entryId,draft)
+  if (draft.progressFor) {
+    const task=find(book,'tasks',draft.progressFor), report=percentReport(find(book,'entries',entryId).text)
+    if (task.status!=='Open' || !report || report.percent!==draft.percent || activityKey(task.text)!==activityKey(report.name))
+      throw Error('Check the Todo and progress report.')
+    task.progressReports??=[]
+    task.progressReports.push({entryId,percent:report.percent})
+    task.progressReports.sort((a,b)=>find(book,'entries',a.entryId).created-find(book,'entries',b.entryId).created)
+    delete task.diaryManaged
+    if (task.progressReports.at(-1).percent===100 && !remainingMinutes(book,task)) {
+      const done=complete(book,task.id,find(book,'entries',entryId).created)
+      return done
+    }
+    return task
+  }
   if (durationFor) {
     const task=find(book,'tasks',durationFor)
     if (kind!=='tasks' || !task.diaryManaged || task.text!==text || task.minutes || task.durationEntryId)
@@ -153,8 +182,12 @@ function draftItem(book,entryId,draft) {
   return item
 }
 function draftDetails(item,draft) {
-  if (draft.kind==='routines') return null
+  if (draft.kind==='routines' || draft.progressFor) return null
   const {bookTime,start,end,location}=draft
+  if (draft.kind==='tasks') {
+    if (draft.requiredMinutes) item.requiredMinutes=draft.requiredMinutes
+    else delete item.requiredMinutes
+  }
   delete item.waitingSlot
   if (draft.trip) item.trip=true
   if (draft.kind==='tasks' && draft.conflict && !bookTime && draft.start && draft.date && draft.minutes) item.conflict=true
@@ -199,6 +232,7 @@ export function captureDrafts(book,entryId,drafts) {
   // Place known durations before placeholders, preserving order within each group.
   const priority=d=>!d.ghost ? 0 : d.minutes ? 1 : 2
   for (const draft of [...drafts].sort((a,b)=>priority(a)-priority(b))) {
+    if (draft.progressFor) {items[draft.part]=applyDraft(book,entryId,draft);continue}
     if (draft.ghost) {
       positionGhost(withoutPlaceholder(book,draft.durationFor),draft)
     } else if (draft.bookTime && conflicts(book,interval(draft.date,draft.start,draft.end))) {

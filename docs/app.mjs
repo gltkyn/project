@@ -1,3 +1,4 @@
+import {remainingMinutes,workedMs} from './progress.mjs'
 import {threads} from './threads.mjs'
 import {sky,colours,nearestBlock} from './sky.mjs'
 import {gaps} from './spaces.mjs'
@@ -222,6 +223,7 @@ function captureMessage({auto,items}) {
     return countLabel(dailyCount,'Daily','Dailies')+' added'+(todos?' · '+countLabel(todos,'Todo')+' added':'')
   }
   if (auto.kind==='tasks') {
+    if (auto.progressFor) return 'Progress saved · '+auto.percent+'%'
     if (auto.durationFor) return 'Todo updated'
     return items.length===1?'Todo added':countLabel(items.length,'Todo')+' added'
   }
@@ -356,6 +358,12 @@ function review(entry,analysis,index=0,inspecting=false) {
     form.append(action('Close',null,()=>sheet.close(),'primary'))
     return
   }
+  if (d.progressFor) {
+    form.append(node('p','',d.text+' · '+d.percent+'% reported'))
+    evidence(entry,analysis,d,inspecting)
+    submit('Link progress',()=>change('diary:approve',{entryId:entry.id,draft:d},'Progress saved'))
+    return
+  }
   const title=field(d.kind==='tasks'?'Task':'Accomplishment','text',d.text)
   title.rows=1
   const match=d.matchIds.length ? field('Complete a Todo','select') : null
@@ -482,17 +490,17 @@ function paintSession(el,s,from,to,now,vertical=false) {
 const elapsed = ms => ms<60000 ? '<1m' : durationText(Math.round(ms/60000))
 function sessionLabel(s) {
   const dates=day(s.start)===day(s.end) ? '' : ' → '+relative(day(s.end))
-  return clock(s.start)+'–'+clock(s.end)+dates
+  return clock(s.start)+'–'+(s.openEnded?'…':clock(s.end)+dates)
 }
 function sessionButton(b,now) {
-  const s=b.session, due=now>=s.end
+  const s=b.session, due=!s.openEnded && now>=s.end
   const pause=s.breaks.at(-1)
   const label=due?'Review':pause?.end===null?'Break':'In progress'
   const button=action(label+' · '+b.text,null,()=>sessionSheet(b),'session')
   const title=node('span','sessionTitle')
   title.append(node('b','',b.text+(s.location?' · '+s.location:'')),node('span','',label))
   const strip=node('span','paint')
-  paintSession(strip,s,s.start,s.end,now)
+  if (!s.openEnded || s.end-s.start>=60000) paintSession(strip,s,s.start,s.end,now)
   button.replaceChildren(title,strip)
   return button
 }
@@ -501,7 +509,7 @@ let sessionTimer
 function refreshSessions(prompt=true) {
   const now=Date.now(), active=running(live(),now), waiting=pending(live(),now)
   clearTimeout(sessionTimer)
-  if (active) sessionTimer=setTimeout(tick,Math.min(2147483647,active.session.end-now))
+  if (active && !active.session.openEnded) sessionTimer=setTimeout(tick,Math.min(2147483647,active.session.end-now))
   const area=$('#sessions')
   const due=!active && live().blocks.find(b=>b.ghost && b.start<=now && now<b.end)
   area.hidden=!active && !waiting.length && !due
@@ -515,11 +523,11 @@ function refreshSessions(prompt=true) {
   if (next) sessionSheet(next)
 }
 function sessionSheet(b) {
-  const s=b.session, now=Date.now(), due=!s.confirmed && now>=s.end
+  const s=b.session, now=Date.now(), due=!s.confirmed && !s.openEnded && now>=s.end
   if (due) prompted.set(b.id,s.start)
   show(due?'Is this what happened?':s.confirmed?'Confirmed time':'In progress')
   form.append(node('p','',b.text+' · '+relative(day(s.start))+(s.location?' · '+s.location:'')),
-    node('p','slot','Planned '+sessionLabel(b)))
+    node('p','slot',s.openEnded?'Started '+clock(s.start):s.confirmed && !b.taskId?'Recorded '+sessionLabel(s):'Planned '+sessionLabel(b)))
   let work=0
   for (const part of segments(s,now)) {
     const row=node('div','sessionRow')
@@ -528,13 +536,18 @@ function sessionSheet(b) {
       node('time','',sessionLabel(part)),node('small','',elapsed(part.end-part.start)))
     form.append(row)
   }
-  form.append(node('p','', 'Active time · '+(work?elapsed(work):'0m')))
+  if (!s.openEnded || work>=60000) form.append(node('p','', (s.openEnded?'Recorded so far · ':'Active time · ')+(work?elapsed(work):'0m')))
   if ((due || s.confirmed) && s.end<b.end)
     form.append(node('p','slot','Finished '+elapsed(b.end-s.end)+' before the planned end · '+clock(s.end)))
   blockSources(b)
   if (due) {
-    if (b.taskId && find(live(),'tasks',b.taskId).status==='Open')
-      form.append(node('p','slot','Confirming will complete the linked Todo.'))
+    if (b.taskId && find(live(),'tasks',b.taskId).status==='Open') {
+      const task=find(live(),'tasks',b.taskId)
+      const remaining=Math.max(0,(task.requiredMinutes||0)*60000-workedMs(live(),task.id)-work)
+      const partial=task.progressReports?.length && task.progressReports.at(-1).percent<100
+      form.append(node('p','slot',remaining?'Confirming records this session · '+durationText(Math.ceil(remaining/60000))+' of promised time remains.':
+        partial?'Confirming records this session; your Todo remains open.':'Confirming will complete the linked Todo.'))
+    }
     form.append(action('Edit times or location',null,()=>editSession(b),'ghost'))
     submit('Confirm',()=>answerSession(b,s),()=>answerSession(b,null),'Discard draft')
   } else if (!s.confirmed) {
@@ -596,7 +609,7 @@ async function locateSession(block) {
   try {
     if (!await atHome() || busy || sheet.open) return
     const latest=live().blocks.find(b=>b.id===block.id)?.session
-    if (!latest || latest.start!==block.session.start || latest.confirmed || latest.end<=Date.now()) return
+    if (!latest || latest.start!==block.session.start || latest.confirmed || (!latest.openEnded && latest.end<=Date.now())) return
     busy=true
     try {
       current=(await submitEvent(current,'session:location',{id:block.id,start:block.session.start,location:'Home'})).current
@@ -777,7 +790,7 @@ function knowledgeEditor() {
       compileKnowledge(knowledge)
       const text=sample.value.trim()
       if (!text) { result.textContent='Rules are valid.'; return }
-      if (cue(text)) { result.textContent='This is a built-in session command.'; return }
+      if (cue(text,live(),Date.now())) { result.textContent='This is a built-in session command.'; return }
       const now=Date.now()
       const {drafts,notes,automatic}=coordinator.dispatch('diary:preview',{...live(),knowledge},{text,created:now,now})
       result.textContent=[
@@ -1095,10 +1108,13 @@ function sourceLink(item) {
 }
 function blockSources(block) {
   const item=index.itemFor(block)
-  if (!item) return
-  const kind=item.status==='Open'?'tasks':'dones'
-  menu()('Open '+names[kind],kind,()=>edit(kind,item),item.text)
-  sourceLink(item)
+  if (item) {
+    const kind=item.status==='Open'?'tasks':'dones'
+    menu()('Open '+names[kind],kind,()=>edit(kind,item),item.text)
+    sourceLink(item)
+  }
+  for (const entry of live().entries.filter(e=>e.blockId===block.id))
+    menu()(clock(entry.created)+' · Diary','feather',()=>edit('entries',entry),entry.text)
 }
 function suggestTime(taskId,existing) {
   const editor=form.querySelectorAll('input,textarea,select')
@@ -1126,6 +1142,10 @@ function edit(kind,record) {
     if (linkedItems.length===1 && linkedItems[0].diaryManaged)
       form.append(node('p','slot','A clear change to this plan updates the linked Todo and its time.'))
     for (const linked of linkedItems) actionLinks(linked)
+    if (record.blockId) {
+      const b=live().blocks.find(b=>b.id===record.blockId)
+      if (b) menu()('Show on Timeline','calendar',()=>jumpBlock(b),blockLabel(b))
+    }
     const item=menu()
     item('Inspect words and actions','feather',()=>{
       if (input.value!==record.text) return report(Error('Save your changes before inspecting this entry.'))
@@ -1156,6 +1176,12 @@ function edit(kind,record) {
         form.append(node('p','','Removing this Todo also removes its upcoming blocks.'))
     }
     if (linkedDone) form.append(node('p','','Editing updates the linked Todo and its blocks. Reopening returns it to Todo.'))
+    if (kind==='tasks' && record.progressReports?.length) {
+      for (const report of record.progressReports) {
+        const entry=find(live(),'entries',report.entryId)
+        menu()(report.percent+'% reported','feather',()=>edit('entries',entry),entry.text)
+      }
+    }
     if (record.reportId) {
       const report=find(live(),'entries',record.reportId)
       menu()('Finished in Diary','feather',()=>edit('entries',report),report.text)
@@ -1305,6 +1331,15 @@ function list(kind, records) {
       if (dest) meta.append(' · '+dest)
       if (b) meta.append(' · '+blockLabel(b)+(blocks.length>1?' +'+(blocks.length-1):''))
     }
+    if (!tasks && !dones && r.blockId) {
+      const block=live().blocks.find(b=>b.id===r.blockId)
+      if (block && !blocks.includes(block)) meta.append(' · '+blockLabel(block))
+    }
+    if (tasks && r.status==='Open' && r.progressReports?.length) meta.append((meta.textContent?' · ':'')+r.progressReports.at(-1).percent+'% reported')
+    if (tasks && r.requiredMinutes) {
+      const remaining=remainingMinutes(live(),r)
+      meta.append((meta.textContent?' · ':'')+(remaining?durationText(remaining)+' promised time remaining':'Promised time fulfilled'))
+    }
     if (tasks && r.routineId) meta.append((meta.textContent?' · ':'')+'Daily')
     if (r.question) meta.append(' · Choose Todo')
     if (r.reviewParts) meta.append(' · Review')
@@ -1387,12 +1422,12 @@ function timeline() {
     const first = span.start < zero ? '00:00' : clock(span.start)
     const last = span.end >= tomorrow ? '24:00' : clock(span.end)
     const done = b.doneId || b.taskId && index.itemFor(b)?.status!=='Open'
-    const label = first+'–'+last
+    const label = first+'–'+(b.session?.openEnded?'…':last)
     const s=b.session
     let state=done?'✓ ':b.ghost?'Ghost · ':''
     if (s) {
       if (s.confirmed) state='✓ '
-      else if (now>=s.end) state='Review · '
+      else if (!s.openEnded && now>=s.end) state='Review · '
       else state=s.breaks.at(-1)?.end===null?'Break · ':'Now · '
     }
     const text=state+b.text+(s?.location?' · '+s.location:'')
@@ -1406,7 +1441,7 @@ function timeline() {
     btn.replaceChildren(node('span','',title),node('small','',detail))
     if (s) {
       btn.classList.add('recording')
-      paintSession(btn,s,Math.max(zero,s.start),Math.min(tomorrow,s.end),now,true)
+      if (heightAt(last)>heightAt(first)) paintSession(btn,s,Math.max(zero,s.start),Math.min(tomorrow,s.end),now,true)
     }
     btn.style.top = heightAt(first)+'px'
     btn.style.height = Math.max(23,heightAt(last)-heightAt(first)-2)+'px'
@@ -1502,7 +1537,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.10.1 · Diary to Daily · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.12.0 · Progress & Living Diary · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return

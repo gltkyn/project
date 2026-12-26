@@ -1,3 +1,4 @@
+import {progressLike} from './progress.mjs'
 import {compileKnowledge,personalMatch} from './knowledge.mjs'
 import {phrase,pastAction,planParts} from './phrases.mjs'
 import {tokenize} from './tokenize.mjs'
@@ -5,7 +6,7 @@ import {tagTokens,lookupVerb} from './english.mjs'
 import {day} from './model.mjs'
 import {extractWhen,dateLead,clockLead,extractRecurrence} from './when.mjs'
 
-const first = /^(?:i (?:need to|have to|must|plan to|intend to|am going to|will|shall|'?ve got to)|i'm going to|i've got to|i'll|remind me to|need to|have to|must|remember to)(?:\s+|$)/i
+const first = /^(?:i (?:promise to|need to|have to|must|plan to|intend to|am going to|will|shall|'?ve got to)|i'm going to|i've got to|i'll|remind me to|need to|have to|must|remember to)(?:\s+|$)/i
 const tentative = /^(?:i (?:want to|hope to|would like to|might|may|could|should|can|am planning to)|i'd like to|i'm planning to|maybe i(?:'ll| will| should| could)?)\s+/i
 const done = /^(?:i (?:have |just )?(?:finished|completed)(?: doing)?|i've (?:just )?(?:finished|completed))(?:\s+|$)/i
 const negative = /\b(?:no|not|never|cannot|neither|nor|hardly|without|mustn't|won't|can't|don't|didn't|isn't|wasn't|aren't|shouldn't|couldn't|haven't|hadn't|wouldn't|wont|cant|dont|didnt|havent|forgot|failed|stopped|cancelled|canceled|avoided|skip(?:ped)?)\b/i
@@ -138,6 +139,7 @@ function inspectClause(raw,now,knowledge) {
   const skip = reason => [{raw,reason}]
   if (text.includes('?') || /^(?:can|could|why|when|do|did|who|how|what|where|should|would|will)\b/i.test(text)) return skip('Question')
   if (/["“”‘]|(?:^|\s)'|'(?:\s|$)/.test(text)) return skip('Quoted text')
+  if (progressLike(text) && !first.test(text) && !tentative.test(text)) return skip('Partial report; kept as progress evidence, not a completed action.')
   if (negative.test(text)) return skip('Negative or cancelled statement')
   if (conditional.test(text)) return skip('Conditional or reported statement')
   text=text.replace(/[.!;,…]+$/,'').trim()
@@ -288,7 +290,8 @@ function inspectAction(raw,now,{kind,cue,review,personal},action,leading,correct
   if (!personal && !knownActivity && kind==='tasks' && (!v || v.form!=='base') && !/^to-?do/i.test(cue)) warnings.push('Check the action word.')
   if (kind==='dones' && /\b(?:every|often|usually|regularly|almost|nearly|trying)\b/i.test(action)) warnings.push('Check completion.')
   if (when.deadline) warnings.push('A deadline does not specify a start.')
-  return {raw,kind,text:upper(title),...(travel && location && kind==="tasks"?{journey:location}:{}),date,start,end,minutes,location,evidence,warnings:[...new Set(warnings)]}
+  const requiredMinutes=kind==='tasks' && minutes && /^(?:i (?:will|promise to)|i'll)$/i.test(cue) && /\bfor\b/i.test(raw) ? minutes : undefined
+  return {raw,kind,text:upper(title),...(requiredMinutes?{requiredMinutes}:{}),...(travel && location && kind==="tasks"?{journey:location}:{}),date,start,end,minutes,location,evidence,warnings:[...new Set(warnings)]}
 }
 
 // Safe default for unusual or oversized notes. Diary always saves the original.

@@ -126,6 +126,7 @@ export function connections(book) {
     const item=completions.get(task.id) || task
     append(byEntry,task.entryId,item)
     append(byEntry,task.durationEntryId,item)
+    for (const report of task.progressReports||[]) append(byEntry,report.entryId,item)
   }
   for (const done of book.dones) {
     if (!done.taskId) append(byEntry,done.entryId,done)
@@ -147,7 +148,7 @@ export function connections(book) {
 export function nextSuggestion(book,taskId,now) {
   const task=find(book,'tasks',taskId)
   if (task.status!=='Open' || task.trip || task.plannedTime) return null
-  const own=book.blocks.filter(b=>b.taskId===taskId)
+  const own=book.blocks.filter(b=>b.taskId===taskId && !b.session?.confirmed)
   if (own.some(b=>!b.ghost)) return null
   // A trip immediately before the activity needs to move with it. Until
   // both can be previewed together, leave these paired plans to the editor.
@@ -168,7 +169,7 @@ export function acceptSuggestion(book,{taskId,start,end},now) {
   if (!slot || slot.start!==start || slot.end!==end)
     throw Error('The free time changed. Reopen the Todo for a new suggestion.')
   const task=find(book,'tasks',taskId)
-  const prior=book.blocks.find(b=>b.taskId===taskId)
+  const prior=book.blocks.find(b=>b.taskId===taskId && b.ghost)
   const block=placeBlock(book,{id:prior?.id,taskId,text:task.text,start,end},now,true)
   delete block.locationGhost
   if (slot.locationGhost) block.locationGhost=slot.locationGhost

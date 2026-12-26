@@ -24,7 +24,7 @@ function restore(book,data,preserveEntry) {
 }
 function location(book,id,start,place) {
   const s=model.find(book,'blocks',id).session
-  if (s && !s.confirmed && s.start===start && s.end>primitives.now()) primitives.update(s,{location:place})
+  if (s && !s.confirmed && s.start===start && (s.openEnded || s.end>primitives.now())) primitives.update(s,{location:place})
 }
 export function functions(now=primitives.now) {
   return {
@@ -74,7 +74,7 @@ export function functions(now=primitives.now) {
     'blocks.needsTodo':op(1,needsTodo),
     'blocks.save':op(4,saveBlock),
     'blocks.freeSlot':op(4,suggestSlot),
-    'session.cue':op(1,session.cue),
+    'session.cue':op(3,session.cue),
     'session.observe':op(2,(book,entry)=>{
       const block=session.observe(book,entry)
       if (block) entry.blockId=block.id

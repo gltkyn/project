@@ -1,3 +1,4 @@
+import {remainingMinutes} from './progress.mjs'
 import {compileKnowledge} from './knowledge.mjs'
 import {kinds,newLists,shelf} from './lists.mjs'
 import {normalizeTags} from './tags.mjs'
@@ -42,12 +43,12 @@ function add(book, kind, text, fields = {}) {
 export function links(book,id) {
   return [
     ...book.routines.filter(r=>r.entryId===id),
-    ...book.tasks.filter(t=>t.entryId===id || t.durationEntryId===id),
+    ...book.tasks.filter(t=>t.entryId===id || t.durationEntryId===id || t.progressReports?.some(r=>r.entryId===id)),
     ...book.dones.filter(d=>d.reportId===id || (!d.taskId && d.entryId===id))
   ]
 }
 export function linked(book,entryId,part) {
-  return links(book,entryId).some(x => part==null || x.part==null || x.part===part)
+  return links(book,entryId).some(x => x.progressReports?.some(r=>r.entryId===entryId) || part==null || x.part==null || x.part===part)
 }
 function describeWrite(book, kind, text, entryId, part) {
   if (entryId) {
@@ -84,6 +85,7 @@ export function stopSession(s,at) {
 export function complete(book, id, at) {
   const task = find(book,'tasks',id)
   if (task.status !== 'Open') throw Error('Already completed.')
+  if (remainingMinutes(book,task)) throw Error('The promised duration is not yet fulfilled.')
   if (Number.isSafeInteger(at)) {
     for (const block of book.blocks)
       if (block.taskId===id) stopSession(block.session,at)
@@ -141,6 +143,7 @@ export function remove(book,kind,id,now=Date.now()) {
     for (const t of book.tasks) {
       if (t.entryId===id) delete t.diaryManaged
       if (t.durationEntryId===id) delete t.durationEntryId
+      if (t.progressReports) t.progressReports=t.progressReports.filter(r=>r.entryId!==id)
     }
     for (const d of book.dones) if (d.reportId===id) d.reportId=null
     for (const x of [...book.tasks,...book.dones]) if (x.entryId === id) x.entryId = null
@@ -227,6 +230,11 @@ export function validate(book) {
     completed.add(task.id)
   }
   for (const task of book.tasks) {
+    check(task.requiredMinutes===undefined || Number.isSafeInteger(task.requiredMinutes) && task.requiredMinutes>0 && task.requiredMinutes<1440)
+    if (task.progressReports!==undefined) {
+      check(Array.isArray(task.progressReports) && new Set(task.progressReports.map(r=>r.entryId)).size===task.progressReports.length)
+      for (const r of task.progressReports) check(entries.has(r.entryId) && Number.isFinite(r.percent) && r.percent>=0 && r.percent<=100)
+    }
     check(task.routineId===undefined || routines.has(task.routineId))
     check(task.routineDay===undefined || routines.has(task.routineId) && validDate(task.routineDay))
     check(task.status === (completed.has(task.id) ? 'Completed' : 'Open'))
@@ -236,6 +244,7 @@ export function validate(book) {
       check(entries.has(task.durationEntryId) && task.entryId!==task.durationEntryId && task.minutes && !task.diaryManaged)
     if (task.diaryManaged!==undefined) check(task.diaryManaged===true && task.entryId && task.status==='Open')
   }
+  check(book.blocks.filter(b=>b.session?.openEnded).length<=1)
   const sessions=new Set(book.blocks.filter(b=>b.session).map(b=>b.id))
   for (const e of book.entries) if (e.blockId!==undefined) check(sessions.has(e.blockId))
   const suggestions=new Set()
@@ -249,6 +258,7 @@ export function validate(book) {
     }
     if (b.session!==undefined) {
       check(validSession(b.session))
+      if (b.session.openEnded) check(!b.taskId && !b.doneId && b.start===b.session.start && b.end===b.session.end && b.session.reservedUntil===b.end)
       if (b.session.reservedUntil!==undefined)
         check(validTime(b.session.reservedUntil) && b.session.reservedUntil>=b.session.end && b.session.reservedUntil<=b.end)
       if (!b.session.confirmed) check(!b.doneId && b.session.start<b.end && b.session.end<=b.end)
@@ -267,6 +277,7 @@ export function validate(book) {
 export function validSession(s) {
   if (!s || !validTime(s.start) || !validTime(s.end) || s.end<=s.start ||
       typeof s.confirmed!=='boolean' || typeof s.location!=='string' || !Array.isArray(s.breaks)) return false
+  if (s.openEnded!==undefined && (s.openEnded!==true || s.confirmed)) return false
   let cursor=s.start
   for (const b of s.breaks) {
     if (!b || !validTime(b.start) || b.start<=cursor || b.start>=s.end ||

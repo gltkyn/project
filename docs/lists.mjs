@@ -2,7 +2,7 @@
 const timing=['part','plannedDay','plannedTime','minutes','location']
 export const lists = Object.freeze({
   entries:{module:'Diary',fields:['question','reviewParts'],links:{blockId:'blocks'},insert:{verbatim:true,linked:false,defaults:{}}},
-  tasks:{module:'Todo',fields:['routineId','routineDay','status','diaryManaged','trip','waitingSlot','conflict',...timing],links:{routineId:'routines',entryId:'entries',durationEntryId:'entries'},
+  tasks:{module:'Todo',fields:['routineId','routineDay','status','diaryManaged','trip','waitingSlot','conflict','requiredMinutes','progressReports',...timing],links:{routineId:'routines',entryId:'entries',durationEntryId:'entries'},
     insert:{verbatim:false,linked:true,defaults:{status:'Open'}}},
   dones:{module:'Done',fields:timing,links:{entryId:'entries',reportId:'entries',taskId:'tasks'},
     insert:{verbatim:false,linked:true,defaults:{taskId:null}}},
