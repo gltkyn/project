@@ -1,3 +1,5 @@
+import {ready,unfinishedPrerequisites,reaches} from './readiness.mjs'
+import {pendingSuggestions,available,workoutBathTag} from './suggestions.mjs'
 import {remainingMinutes,workedMs} from './progress.mjs'
 import {threads} from './threads.mjs'
 import {sky,colours,nearestBlock} from './sky.mjs'
@@ -24,7 +26,7 @@ const diaryPage=pageNames.indexOf('Diary'), timelinePage=pageNames.indexOf('Time
 const sheet = $('#sheet'), form = $('#details'), notice = $('#notice')
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const countLabel = (n, label, plural=label+'s') => n+' '+(n===1?label:plural)
-const names = {routines:'Daily',literal:'Diary only',entries:'Diary entry',tasks:'Todo',dones:'Done',blocks:'Time block'}
+const names = {suggestions:'Suggestion',routines:'Daily',literal:'Diary only',entries:'Diary entry',tasks:'Todo',dones:'Done',blocks:'Time block'}
 let current, index, busy = false, page = diaryPage, mode = 'entries', date = day(), toastTimer, historyOpen = false
 let lastDay = date, storageError = false
 const live = () => current.book
@@ -852,6 +854,7 @@ $('#mode').onclick = () => {
     else toast('No entries yet.')
   })
   item('Daily','calendar',()=>{sheet.close();go(dailyPage)},'Recurring Todos')
+  item('Suggestions','tasks',suggestionsSheet,countLabel(pendingSuggestions(live()).length,'available suggestion'))
   item('Tags','entries',browseTags,'Browse tagged records')
   const missed=index.ordered.filter(b=>b.ghost && b.end<=Date.now())
   if (missed.length) item('Past suggestions','calendar',()=>{
@@ -900,6 +903,14 @@ function routines() {
     empty.append(action('Add a Daily',null,()=>routineEditor(),'ghost'))
     panel.append(empty)
   }
+  const workout=book.routines.find(r=>r.presetKey==='workout')
+  if (workout && (!workout.tags?.includes(workoutBathTag) || book.routines.some(r=>r.presetKey==='bath' && !r.paused))) {
+    panel.append(action('Link bathing to workouts',null,()=>{
+      show('Bathing after workouts')
+      form.append(node('p','','Suggest bathing after a workout is completed. Pause the independent starter bathing routine; existing Todos and history remain.'))
+      submit('Enable',()=>change('daily:workoutBath',{},'Workout dependency enabled'))
+    },'ghost'))
+  }
   if (starterRoutines.some(p=>!book.routines.some(r=>r.presetKey===p.key || r.text.trim().toLowerCase()===p.text.toLowerCase()))) {
     const button=action('Starter routines',null,starterSheet,'ghost starterDaily')
     panel.append(button)
@@ -910,6 +921,7 @@ function starterSheet() {
   form.append(node('p','','Add the following editable Dailies, starting today. No fixed times will be assumed.'))
   for (const preset of starterRoutines)
     form.append(node('p','slot',preset.text+' · '+(preset.everyDays===1?'Every day':'Every '+preset.everyDays+' days')))
+  form.append(node('p','','Bathing is suggested after a completed workout, not on a separate interval.'))
   submit('Add starter routines',()=>change('daily:starter',{},'Starter Dailies added',()=>go(dailyPage)))
 }
 $('#newDaily').onclick=()=>routineEditor()
@@ -996,7 +1008,8 @@ function recordLink(link,kind,id,date) {
   const record=find(live(),kind,id)
   const detail=[names[kind],record.status,record.ghost && 'Ghost',relative(date || day(record.start??record.created))]
   const label=record.text.length>160?record.text.slice(0,157)+'…':record.text
-  link(label,kind==='routines'?'calendar':kind,()=>{
+  link(label,kind==='routines'?'calendar':kind==='suggestions'?'tasks':kind,()=>{
+    if (kind==='suggestions') return suggestionSheet(record)
     if (kind==='routines') return routineEditor(record)
     if (kind==='blocks') return record.session ? sessionSheet(record) : editBlock(record)
     edit(kind,record)
@@ -1012,7 +1025,7 @@ function searchSheet() {
   const filters=node('div','dual')
   const type=field('Show','select')
   type.append(new Option('All records',''))
-  for (const k of ['entries','tasks','dones','routines','blocks']) type.append(new Option(names[k],k))
+  for (const k of ['entries','tasks','dones','routines','blocks','suggestions']) type.append(new Option(names[k],k))
   const date=field('Date','date')
   date.required=false
   filters.append(type.parentElement,date.parentElement)
@@ -1130,6 +1143,43 @@ function suggestTime(taskId,existing) {
   },time+' · Stays tentative')
 }
 
+function suggestionsSheet() {
+  show('Suggestions')
+  const records=pendingSuggestions(live())
+  if (!records.length) form.append(node('p','','No suggestions waiting.'))
+  const item=menu()
+  for (const suggestion of records) item(suggestion.text,'tasks',()=>suggestionSheet(suggestion),suggestion.sourceText)
+}
+function suggestionSheet(record) {
+  show('Suggestion')
+  form.append(node('p','',record.text))
+  form.append(node('p','slot','Source: '+record.sourceText))
+  if (live()[record.sourceKind]?.some(r=>r.id===record.sourceId))
+    recordLink(menu(),record.sourceKind,record.sourceId)
+  if (record.acceptedTaskId && live().tasks.some(t=>t.id===record.acceptedTaskId))
+    recordLink(menu(),'tasks',record.acceptedTaskId)
+  if (available(live(),record)) submit('Add to Todo',()=>change('suggestion:answer',{id:record.id,accept:true},'Added to Todo',suggestionsSheet),
+    ()=>change('suggestion:answer',{id:record.id,accept:false},'Dismissed',suggestionsSheet),'Dismiss')
+  else form.append(node('p','slot',record.state==='Pending'?'Waiting for source':record.state))
+}
+function preparationSheet(task) {
+  show('Preparation')
+  form.append(node('p','',task.text))
+  for (const id of task.prerequisiteIds||[]) {
+    const prep=find(live(),'tasks',id)
+    recordLink(menu(),'tasks',id)
+    form.append(action('Unlink '+prep.text,null,()=>change('dependency:remove',{taskId:task.id,prerequisiteId:id},'Preparation unlinked',()=>preparationSheet(find(live(),'tasks',task.id))),'ghost'))
+  }
+  const input=field('New preparation Todo','text')
+  input.rows=1
+  const existing=field('Or link an existing Todo','select')
+  existing.append(new Option('Choose Todo',''))
+  for (const prep of live().tasks.filter(t=>!task.prerequisiteIds?.includes(t.id) && !reaches(live(),t.id,task.id)))
+    existing.append(new Option(prep.text,prep.id))
+  input.required=false
+  submit('Link preparation',()=>change('dependency:add',{taskId:task.id,prerequisiteId:existing.value||undefined,text:input.value.trim()||undefined},'Preparation linked',()=>preparationSheet(find(live(),'tasks',task.id))))
+}
+
 function edit(kind,record) {
   const id = record?.id
   show((id?'Edit ':'New ')+names[kind].toLowerCase())
@@ -1161,16 +1211,19 @@ function edit(kind,record) {
       const done=live().dones.find(d=>d.taskId===id)
       menu()('Open Done','dones',()=>edit('dones',done),'Reopen this Todo from Done')
     } else if (kind==='tasks') {
-      suggestTime(record.id,blocks.some(b=>b.ghost))
+      const unmet=unfinishedPrerequisites(live(),record).length
+      menu()('Preparation','tasks',()=>preparationSheet(record),unmet?countLabel(unmet,'unfinished prerequisite'):countLabel(record.prerequisiteIds?.length||0,'linked Todo'))
+      if (record.suggestionId) recordLink(menu(),'suggestions',record.suggestionId)
+      if (!unmet) suggestTime(record.id,blocks.some(b=>b.ghost))
       if (record.routineId) menu()('Edit routine','calendar',()=>routineEditor(find(live(),'routines',record.routineId)))
       else if (!record.trip) menu()('Repeat this Todo','calendar',()=>{
         if (input.value!==record.text || JSON.stringify(tags())!==JSON.stringify(record.tags??[]))
           return report(Error('Save your edits before repeating this Todo.'))
         routineEditor(null,record)
       })
-      if (blocks.some(b=>b.ghost && b.start<=Date.now())) menu()('Mark done','dones',()=>change('todo:complete',{id},'Moved to Done'))
+      if (!unmet && blocks.some(b=>b.ghost && b.start<=Date.now())) menu()('Mark done','dones',()=>change('todo:complete',{id},'Moved to Done'))
       if (waiting(live()).includes(record)) menu()('Set duration','calendar',()=>durationSheet(record))
-      if (!blocks.some(b=>b.ghost))
+      if (!unmet && !blocks.some(b=>b.ghost))
         menu()(blocks.length?'Add another time':'Schedule on Timeline','calendar',() => editBlock(null,id,null,input.value,tags()))
       if (blocks.some(b=>!b.session && (b.ghost || b.end>Date.now())))
         form.append(node('p','','Removing this Todo also removes its upcoming blocks.'))
@@ -1281,6 +1334,8 @@ function list(kind, records) {
   const el = $('#'+kind)
   const frag = document.createDocumentFragment()
   const tasks = kind==='tasks', dones = kind==='dones'
+  if (tasks && pendingSuggestions(live()).length)
+    frag.append(action(countLabel(pendingSuggestions(live()).length,'suggestion'),null,suggestionsSheet,'ghost'))
   if (!records.length && (tasks || dones)) {
     const empty = node('div','empty')
     empty.innerHTML = icon(kind)
@@ -1303,7 +1358,7 @@ function list(kind, records) {
     if (tasks && r.status==='Completed') {
       if (!frag.querySelector('.completedTitle')) frag.append(node('h3','dayGroup completedTitle','Completed'))
       row.append(node('span','completedMark','✓'))
-    } else if (tasks) row.append(action('Complete '+r.text,'circle',() => change('todo:complete',{id:r.id},'Moved to Done'),'check'))
+    } else if (tasks && ready(live(),r)) row.append(action('Complete '+r.text,'circle',() => change('todo:complete',{id:r.id},'Moved to Done'),'check'))
     if (dones && r.taskId) row.append(action('Reopen '+r.text,'dones',() => change('todo:reopen',{id:r.id},'Reopened in Todo'),'check checked'))
     const item = action('Edit '+r.text,null,() => edit(kind,r),'item')
     item.replaceChildren(node('span','',r.text))
@@ -1340,6 +1395,7 @@ function list(kind, records) {
       const remaining=remainingMinutes(live(),r)
       meta.append((meta.textContent?' · ':'')+(remaining?durationText(remaining)+' promised time remaining':'Promised time fulfilled'))
     }
+    if (tasks && r.status==='Open' && !ready(live(),r)) meta.append((meta.textContent?' · ':'')+'Waiting for '+unfinishedPrerequisites(live(),r).map(id=>find(live(),'tasks',id).text).join(', '))
     if (tasks && r.routineId) meta.append((meta.textContent?' · ':'')+'Daily')
     if (r.question) meta.append(' · Choose Todo')
     if (r.reviewParts) meta.append(' · Review')
@@ -1356,7 +1412,7 @@ function list(kind, records) {
     }
     if (tasks && b?.ghost) row.append(action('Edit suggested time for '+r.text,'calendar',()=>editBlock(b),'jump'))
     else if (b) row.append(action('Show '+b.text+' on Timeline','calendar',()=>jumpBlock(b),'jump'))
-    else if (tasks && r.status==='Open') row.append(action('Schedule '+r.text,'calendar',() => editBlock(null,r.id,null,r.text)))
+    else if (tasks && r.status==='Open' && ready(live(),r)) row.append(action('Schedule '+r.text,'calendar',() => editBlock(null,r.id,null,r.text)))
     frag.append(row)
 
   }
@@ -1537,7 +1593,7 @@ function backups() {
   const status = node('p','','Checking offline availability…')
   form.append(status)
   status.textContent = navigator.serviceWorker?.controller ? 'Offline copy active.' : 'Offline copy not active. Open online and reload to check again.'
-  form.append(node('p','','Daybook 0.12.0 · Progress & Living Diary · Offline interpreter · '+tokenizerName))
+  form.append(node('p','','Daybook 0.13.0 · Triggers & Preparation · Offline interpreter · '+tokenizerName))
 }
 function tick() {
   if (!current) return

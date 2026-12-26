@@ -1,3 +1,4 @@
+import {ready} from './readiness.mjs'
 import {find,stamp,day,occupied} from './model.mjs'
 import {propose,placeBlock,conflicts} from './blocks.mjs'
 import {followUpMinutes} from './when.mjs'
@@ -19,6 +20,7 @@ export function matches(text,task) {
 }
 
 export function suggest(book,t,now) {
+  if (!ready(book,t)) return
   let slot
   if (t.trip && t.entryId) {
     const work=book.tasks.find(x=>x.entryId===t.entryId && !x.trip && x.location && t.text==='Go to '+x.location && x.status==='Open')

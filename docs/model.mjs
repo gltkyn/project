@@ -1,3 +1,4 @@
+import {ready,reaches} from './readiness.mjs'
 import {remainingMinutes} from './progress.mjs'
 import {compileKnowledge} from './knowledge.mjs'
 import {kinds,newLists,shelf} from './lists.mjs'
@@ -85,6 +86,7 @@ export function stopSession(s,at) {
 export function complete(book, id, at) {
   const task = find(book,'tasks',id)
   if (task.status !== 'Open') throw Error('Already completed.')
+  if (!ready(book,task)) throw Error('Complete the preparation Todos first.')
   if (remainingMinutes(book,task)) throw Error('The promised duration is not yet fulfilled.')
   if (Number.isSafeInteger(at)) {
     for (const block of book.blocks)
@@ -121,10 +123,12 @@ export function rename(book, kind, id, text) {
 }
 export function remove(book,kind,id,now=Date.now()) {
   const item = find(book,kind,id)
+  if (kind==='suggestions') throw Error('Resolve suggestions with Accept or Dismiss.')
   if (kind === 'dones' && item.taskId) return reopen(book,id)
   if (kind==='routines') for (const task of book.tasks)
     if (task.routineId===id) {delete task.routineId;delete task.routineDay}
   if (kind === 'tasks') {
+    if (book.tasks.some(t=>t.prerequisiteIds?.includes(id))) throw Error('Unlink this preparation Todo before removing it.')
     if (item.status !== 'Open') throw Error('Reopen this Todo first.')
     // Preserve existing history and sessions, release future plans.
     book.blocks=book.blocks.filter(b=>b.taskId!==id || b.session || (!b.ghost && b.end<=now))
@@ -174,6 +178,7 @@ export function validate(book) {
   const seen = new Set()
   check(book?.format === 'daybook/1')
   if (book.routines===undefined) book.routines=[]
+  if (book.suggestions===undefined) book.suggestions=[]
   if (book.knowledge===undefined) book.knowledge={words:'',patterns:''}
   compileKnowledge(book.knowledge)
   for (const name of kinds) {
@@ -214,6 +219,17 @@ export function validate(book) {
   const tasks = new Map(book.tasks.map(t => [t.id,t]))
   const entries = new Set(book.entries.map(e => e.id))
   const completed = new Set()
+  const priorOffers=new Set()
+  for (const s of book.suggestions) {
+    check(typeof s.ruleId==='string' && s.ruleId && kinds.includes(s.sourceKind) &&
+      typeof s.sourceId==='string' && /^[a-f0-9-]{36}$/.test(s.sourceId) &&
+      typeof s.sourceText==='string' && ['Pending','Accepted','Dismissed'].includes(s.state) &&
+      (s.requiredStatus===null || typeof s.requiredStatus==='string'))
+    const key=JSON.stringify([s.ruleId,s.sourceKind,s.sourceId])
+    check(!priorOffers.has(key));priorOffers.add(key)
+    check(s.state==='Accepted' ? typeof s.acceptedTaskId==='string' && /^[a-f0-9-]{36}$/.test(s.acceptedTaskId) : s.acceptedTaskId===undefined)
+    if (tasks.has(s.acceptedTaskId)) check(tasks.get(s.acceptedTaskId).suggestionId===s.id)
+  }
   for (const x of [...book.tasks,...book.dones]) {
     check(x.entryId === null || entries.has(x.entryId))
     check(x.part==null || Number.isSafeInteger(x.part) && x.part>=0)
@@ -230,6 +246,12 @@ export function validate(book) {
     completed.add(task.id)
   }
   for (const task of book.tasks) {
+    if (task.prerequisiteIds!==undefined) {
+      check(Array.isArray(task.prerequisiteIds) && new Set(task.prerequisiteIds).size===task.prerequisiteIds.length &&
+        task.prerequisiteIds.every(id=>tasks.has(id) && !reaches(book,id,task.id)))
+    }
+    if (task.suggestionId!==undefined)
+      check(book.suggestions.some(s=>s.id===task.suggestionId && s.state==='Accepted' && s.acceptedTaskId===task.id))
     check(task.requiredMinutes===undefined || Number.isSafeInteger(task.requiredMinutes) && task.requiredMinutes>0 && task.requiredMinutes<1440)
     if (task.progressReports!==undefined) {
       check(Array.isArray(task.progressReports) && new Set(task.progressReports.map(r=>r.entryId)).size===task.progressReports.length)

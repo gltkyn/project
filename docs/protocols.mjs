@@ -31,6 +31,12 @@ export const draftWorkflow = {
   result:ref('item')
 }
 export const workflows = {
+  'dependency.add':event([step('clock.now',[],'now'),step('dependency.add',[book,payload,ref('now')],'prep')],'prep'),
+  'dependency.remove':event([step('clock.now',[],'now'),step('dependency.remove',[book,payload,ref('now')],'task')],'task'),
+  'dependency.reconcile':event([step('clock.now',[],'now'),step('dependency.reconcile',[book,payload,ref('now')])]),
+  'suggestion.offer':event([step('clock.now',[],'now'),step('suggestion.offer',[book,payload,ref('now')],'suggestion')],'suggestion'),
+  'suggestion.answer':event([step('clock.now',[],'now'),step('suggestion.answer',[book,payload,ref('now')],'suggestion')],'suggestion'),
+  'daily.workoutBath':event([step('daily.workoutBath',[book],'routine')],'routine'),
   'space.fill':event([step('clock.now',[],'now'),step('space.fill',[book,payload,ref('now')],'entry')],'entry'),
   'knowledge.save':event([step('knowledge.save',[book,payload])]),
   'record.insert':recordWorkflow,
@@ -145,6 +151,10 @@ export const workflows = {
   ])
 }
 export const events = {
+  'dependency:add':'dependency.add',
+  'dependency:remove':'dependency.remove',
+  'suggestion:answer':'suggestion.answer',
+  'daily:workoutBath':'daily.workoutBath',
   'space:fill':'space.fill',
   'knowledge:save':'knowledge.save',
   'daily:save':'daily.save',

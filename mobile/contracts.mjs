@@ -1,6 +1,12 @@
 // Protocol operation -> ordered arguments, return value, visible effects.
 // The catalogue check compares every signature against the running registry.
 export const contracts={
+  'dependency.add':['book payload now','Todo','Create or link an explicit prerequisite, with cycle checks'],
+  'dependency.remove':['book payload now','Todo','Unlink preparation and re-evaluate readiness'],
+  'dependency.reconcile':['book payload now','void','Re-evaluate dependents of a record transition'],
+  'suggestion.offer':['book payload now','suggestion','Persist one offer per rule and source without booking time'],
+  'suggestion.answer':['book payload now','suggestion','Accept as Todo or dismiss'],
+  'daily.workoutBath':['book','Daily','Opt in starter workout and pause legacy bathing recurrence'],
   'space.fill':['book payload now','entry','Record elapsed time in Diary, Done and Timeline'],
   'knowledge.save':['book payload','void','Validate and replace personal words and patterns'],
   'daily.save':['book payload now','Todos','Save a routine and generate due copies'],

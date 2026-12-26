@@ -37,7 +37,7 @@ test('One tag index covers every module, survives backup, and follows undo and d
   fire('daily:save',{text:'Read',tags:['home'],weekdays:[1],paused:true})
   assert.equal(task.status,'Completed')
   assert.deepEqual(task.tags,['home','study'])
-  assert.deepEqual(fire('tags:list')[0].items.map(x=>x.kind),kinds)
+  assert.deepEqual(fire('tags:list')[0].items.map(x=>x.kind),kinds.filter(k=>k!=='suggestions'))
   assert.deepEqual(validate(JSON.parse(JSON.stringify(book))),book)
   fire('record:remove',{kind:'routines',id:book.routines[0].id})
   fire('todo:reopen',{id:done.id})

@@ -1,3 +1,4 @@
+import {ready} from './readiness.mjs'
 import {placeBlock,propose,conflicts} from './blocks.mjs'
 import {activityKey,remainingMinutes} from './progress.mjs'
 import {suggest} from './answers.mjs'
@@ -57,7 +58,7 @@ export function observe(book,entry,selectedId=null) {
     if (active) return
     const name=namedStart(entry.text) || ''
     const candidates=book.blocks.filter(b=>(!selectedId || b.id===selectedId) && !b.session && !b.doneId &&
-      b.end>at && (name ? activityName(b.text)===activityName(name) && b.start<=at+86400000 : b.start<=at+early) && (!b.taskId || find(book,'tasks',b.taskId).status==='Open'))
+      b.end>at && (name ? activityName(b.text)===activityName(name) && b.start<=at+86400000 : b.start<=at+early) && (!b.taskId || (find(book,'tasks',b.taskId).status==='Open' && ready(book,find(book,'tasks',b.taskId)))))
     if (!candidates.length && name && !selectedId) {
       if (conflicts(book,{start:at,end:at+1})) return
       const block=placeBlock(book,{text:name,start:at,end:at+1,taskId:null},at)
@@ -185,7 +186,7 @@ export function reviewSession(book,id,now,answer) {
         book.blocks=book.blocks.filter(b=>b.taskId!==task.id || !b.ghost)
         delete task.conflict
         suggest(book,task,now)
-      } else if (!task.progressReports?.length || task.progressReports.at(-1).percent===100) complete(book,task.id)
+      } else if (ready(book,task) && (!task.progressReports?.length || task.progressReports.at(-1).percent===100)) complete(book,task.id)
     }
   } else block.doneId=write(book,'dones',block.text).id
 }

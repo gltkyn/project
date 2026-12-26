@@ -1,3 +1,4 @@
+import {compileTriggers} from './trigger-engine.mjs'
 // Compile the data once, then dispatch directly to established sequences.
 // No eval, dynamic imports, or lookup of executable code from user data.
 const own = (object, key) => object != null && Object.hasOwn(object,key)
@@ -16,7 +17,7 @@ function valueReader(spec, known) {
   // Literal and reference are the only argument types; copy structured literals on each call.
   return () => spec && typeof spec === 'object' ? structuredClone(spec) : spec
 }
-export function compileProtocols({workflows,events}, operations, trace) {
+export function compileProtocols({workflows,events,triggers,derivedSources=[]}, operations, trace) {
   const compiled = new Map(), compiling = new Set()
   function compile(name) {
     if (compiled.has(name)) return compiled.get(name)
@@ -74,6 +75,17 @@ export function compileProtocols({workflows,events}, operations, trace) {
         workflows[name].inputs.join(',')!=='book,payload') throw Error('Invalid event route: '+event)
     routes.set(event,compile(name))
   }
+  const eventWorkflows=new Set(Object.keys(workflows).filter(name=>workflows[name].inputs.join(',')==='book,payload'))
+  if (!Array.isArray(derivedSources) || !derivedSources.every(name=>safe(name)&&!routes.has(name)) ||
+      new Set(derivedSources).size!==derivedSources.length) throw Error('Invalid derived trigger sources.')
+  const derived=new Set(derivedSources)
+  const planTriggers=compileTriggers(triggers, new Set([...routes.keys(),...derived]),eventWorkflows)
+  function executePlans(book,plans) {
+    for (const action of plans) {
+      trace?.push('trigger:'+action.id)
+      compiled.get(action.run)(book,action.payload)
+    }
+  }
   return Object.freeze({
     run(name,...args) {
       if (!compiled.has(name)) throw Error('Unknown workflow: '+name)
@@ -82,7 +94,31 @@ export function compileProtocols({workflows,events}, operations, trace) {
     dispatch(event,book,payload={}) {
       const run=routes.get(event)
       if (!run) throw Error('Unknown event: '+event)
-      return run(book,payload)
+      const result=run(book,payload)
+      executePlans(book,planTriggers(event,book,payload,result))
+      return result
+    },
+    hasDerivedTriggers:(triggers?.definitions??[]).some(spec=>derived.has(spec.on)),
+    // Called only by the Librarian in its mutation transaction. Plan the
+    // whole batch from one post-primary state, then execute. The caller may
+    // derive the next wave; the protocol engine never recurses.
+    dispatchDerived(book,batch,remaining=256) {
+      const plans=[], invocations=new Set()
+      if (!Number.isSafeInteger(remaining) || remaining<0) throw Error('Invalid trigger action limit.')
+      for (const {event,payload} of batch) {
+        if (!derived.has(event)) throw Error('Unknown derived event: '+event)
+        const matches=planTriggers(event,book,payload,undefined)
+        if (matches.length) trace?.push('derived:'+event+':'+payload.eventId)
+        for (const match of matches) {
+          const invocation=JSON.stringify([payload.eventId,match.id])
+          if (invocations.has(invocation)) throw Error('Duplicate trigger invocation.')
+          invocations.add(invocation)
+          plans.push(match)
+        }
+      }
+      if (plans.length>remaining) throw Error('Trigger cascade action limit exceeded.')
+      executePlans(book,plans)
+      return plans.length
     }
   })
 }
