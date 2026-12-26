@@ -15,7 +15,7 @@ function execute(book,event,payload,at,trace) {
   if (event==='session:review' && payload.answer) reconsider(book,at)
   if (event!=='library:restore') {
     for (const t of [...book.tasks].reverse()) {
-      if (t.waitingSlot && t.status==='Open' && !book.blocks.some(b=>b.taskId===t.id))
+      if (t.waitingSlot && t.status==='Open' && !book.blocks.some(b=>b.taskId===t.id && !b.session?.confirmed))
         suggest(book,t,at)
     }
   }

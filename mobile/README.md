@@ -237,3 +237,18 @@ The import protocol tells the Librarian when to ask, wait for a separate answer 
 ## Postponed ideas
 
 - **Phone and PC working together.** Let Daybook compare activity from both devices in one daily review. Keep the source of each observation visible and ask who used the device when the records conflict. Leave the sync method open.
+
+### Partial work and stated time commitments (0.12.0)
+
+- "I did 60 percent of the cleaning" attaches a cumulative, verbatim progress report to a uniquely matching open Todo. No Done is produced until completion is reported. Ambiguous reports remain in Diary.
+- "I finished cleaning" after a linked partial report completes the same Todo. A distinct 100% report also completes it; lower reports are not added as arithmetic.
+- "I will study for 4 hours" and "I promise to study for 4 hours" establish a stated duration separately from the scheduled blocks. Confirmed active session time (excluding breaks) fulfills that duration. An early finish frees the remaining interval but keeps the remaining commitment open and proposes another ghost. Ordinary estimated task durations retain the early-completion behavior.
+- The Todo list and review sheet distinguish reported percentage, remaining promised time and recorded sessions. No progress is inferred from merely elapsed clock time.
+- Scope: exact, unambiguous English matching; unknown or ambiguous progress remains unchanged in Diary. Fixed appointments, richer promise types, explicit renunciation of a promise, and reconciliation of past reports are separate work.
+
+### Unplanned Living Diary sessions (0.12.0)
+
+- A named start without a matching booked interval (e.g. "I just started reading") begins an open-ended activity, not a Todo or an inferred duration.
+- Matching present-tense descriptions, explicit breaks/resumes and a finish ("I am reading a book", "I am done") connect to the same block. Only explicit evidence extends the recorded interval; the user can finish from the session sheet as well.
+- A finished unplanned activity yields one actual block and Done; the original Diary entries are linked individually. Ghosts can be displaced; conflicting firm intervals remain untouched. A conflict leaves the original words in Diary for later resolution. Unrelated, quoted, negative and future-tense statements do not extend the session.
+- This change adopts the session portion of the previously saved Living Diary patch only; the separate composer redesign is not included.

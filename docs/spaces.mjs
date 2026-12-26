@@ -50,6 +50,7 @@ export function skyGraph(book) {
   for (const t of book.tasks) {
     join(t.entryId,t.id)
     join(t.durationEntryId,t.id)
+    for (const report of t.progressReports||[]) join(report.entryId,t.id)
   }
   for (const d of book.dones) {
     if (d.taskId) completed.set(d.taskId,d.id)

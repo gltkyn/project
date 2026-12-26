@@ -42,7 +42,7 @@ export const workflows = {
   ],'block'),
   'diary.capture':event([
     step('clock.now',[],'created'),
-    step('session.cue',[p('text')],'cue'),
+    step('session.cue',[p('text'),book,ref('created')],'cue'),
     step('diary.analyze',[book,p('text'),ref('created')],'analysis',{unless:'cue'}),
     step('diary.automatic',[ref('analysis'),ref('created')],'automatic'),
     call('record.insert',[book,'entries',p('text'),null,null],'entry'),

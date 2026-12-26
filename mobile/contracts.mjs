@@ -40,7 +40,7 @@ export const contracts={
   'draft.item':['book entryId draft','item','Creates a record or completes a match'],
   'draft.details':['item draft','interval or null','Writes scheduling metadata'],
   'draft.schedule':['book item draft range','block','Schedules linked time'],
-  'todo.complete':['book id now','Done','Ends any running session for this Todo and inserts Done'],
+  'todo.complete':['book id now','Done','Closes a Todo (only if any promised duration is fulfilled) and inserts Done'],
   'todo.reopen':['book id','void','Reopens Todo and removes Done'],
   'blocks.nextSuggestion':['book taskId now','slot or null','Preview a compatible free gap without reserving it'],
   'blocks.acceptSuggestion':['book payload now','ghost block','Recheck availability and move or create a tentative block'],
@@ -48,9 +48,9 @@ export const contracts={
   'blocks.needsTodo':['block','boolean','Checks if a new block needs a Todo'],
   'blocks.save':['book block newTask now','block','Adds or edits linked time and relocates displaced ghosts'],
   'blocks.freeSlot':['book date minutes now','interval or null','Searches fixed day or seven dates'],
-  'session.cue':['text','cue or undefined','Matches a session phrase'],
+  'session.cue':['text book at','cue or undefined','Matches a session phrase against the active context'],
   'session.control':['book id command now','block','Starts or finishes the selected session without a Diary entry'],
   'session.observe':['book entry','block or undefined','Links successful Diary cues to the session block and updates session or breaks'],
-  'session.review':['book id now answer','void','Discards or confirms and logs work'],
+  'session.review':['book id now answer','void','Discards or confirms work; retains unfinished commitments'],
   'session.location':['book id start place','void','Updates matching active session']
 }
