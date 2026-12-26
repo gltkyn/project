@@ -1,8 +1,8 @@
 // Scope caches by full deployment path, including GitHub Pages project prefixes.
 const root = self.registration.scope
 const prefix = 'daybook:'+root+':'
-const cacheKey = prefix+'progress-living-0120'
-const shell = ['progress.mjs','knowledge.mjs','composer.mjs','search.mjs','reviews.mjs','daily.mjs','activities.mjs','places.mjs','answers.mjs','index.html','activity.mjs','style.css','threads.mjs','sky.mjs','spaces.mjs','model.mjs','storage.mjs','app.mjs',
+const cacheKey = prefix+'0.13.0'
+const shell = ['readiness.mjs','dependencies.mjs','suggestions.mjs','changes.mjs','trigger-engine.mjs','triggers.mjs','progress.mjs','knowledge.mjs','composer.mjs','search.mjs','reviews.mjs','daily.mjs','activities.mjs','places.mjs','answers.mjs','index.html','activity.mjs','style.css','threads.mjs','sky.mjs','spaces.mjs','model.mjs','storage.mjs','app.mjs',
   'blocks.mjs','functions.mjs','lists.mjs','tags.mjs','tag-field.mjs','primitives.mjs','record-types.mjs','protocols.mjs','protocol-engine.mjs','coordinator.mjs','actions.mjs','librarian.mjs','home.mjs','engine.mjs','tokenize.mjs','english.mjs','lexical.mjs','phrases.mjs','vocabulary.mjs','interpreter.mjs','when.mjs',
   'icons.mjs','mark.svg','touch.png','manifest.webmanifest'].map(file => new URL(file,root).href)
 self.addEventListener('install',event => {

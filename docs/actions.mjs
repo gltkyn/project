@@ -1,3 +1,4 @@
+import {ready} from './readiness.mjs'
 import {activityKey,percentReport,remainingMinutes} from './progress.mjs'
 import {createDiaryRoutine} from './daily.mjs'
 import {suggest,clarification} from './answers.mjs'
@@ -91,8 +92,9 @@ export function prepare(book,raw,created,entryId=null,now=created) {
     // Intent and availability are independent. A busy day does not make
     // an otherwise unambiguous Todo uncertain.
     const explicitFinish=/^i(?: have|'ve)?(?: just)? (?:finished|completed) /i.test(p.raw)
-    const closesProgress=explicitFinish && match?.progressReports?.length && !remainingMinutes(book,match)
+    const closesProgress=explicitFinish && match?.progressReports?.length && !remainingMinutes(book,match) && ready(book,match)
     const clear=!p.warnings.length && (!matches.length || closesProgress) && !used
+    if (match && !ready(book,match)) warnings.push('Preparation Todos are still open.')
     if (match?.requiredMinutes && remainingMinutes(book,match))
       warnings.push('The promised time is not yet fulfilled.')
     const conflict=!!(p.date && p.start && p.end && conflicts(book,interval(p.date,p.start,p.end)))
@@ -147,7 +149,7 @@ function draftItem(book,entryId,draft) {
     task.progressReports.push({entryId,percent:report.percent})
     task.progressReports.sort((a,b)=>find(book,'entries',a.entryId).created-find(book,'entries',b.entryId).created)
     delete task.diaryManaged
-    if (task.progressReports.at(-1).percent===100 && !remainingMinutes(book,task)) {
+    if (task.progressReports.at(-1).percent===100 && !remainingMinutes(book,task) && ready(book,task)) {
       const done=complete(book,task.id,find(book,'entries',entryId).created)
       return done
     }

@@ -1,3 +1,5 @@
+import {addPreparation,removePreparation,reconcilePreparation} from './dependencies.mjs'
+import {offer,answerSuggestion,enableWorkoutBath} from './suggestions.mjs'
 import {fillGap} from './spaces.mjs'
 import {saveKnowledge} from './knowledge.mjs'
 // Second layer: bind registered functions to protocol steps once at startup.
@@ -29,6 +31,12 @@ function location(book,id,start,place) {
 export function functions(now=primitives.now) {
   return {
     ...model.recordOperations,
+    'dependency.add':op(3,addPreparation),
+    'dependency.remove':op(3,removePreparation),
+    'dependency.reconcile':op(3,reconcilePreparation),
+    'suggestion.offer':op(3,offer),
+    'suggestion.answer':op(3,answerSuggestion),
+    'daily.workoutBath':op(1,enableWorkoutBath),
     'space.fill':op(3,fillGap),
     'knowledge.save':op(2,saveKnowledge),
     'daily.save':op(3,saveRoutine),

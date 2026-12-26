@@ -1,3 +1,4 @@
+import {ready} from './readiness.mjs'
 import {locatedSlot} from './places.mjs'
 import {ghostMinutes,day,shift,stamp,clock,find,occupied,schedule} from './model.mjs'
 
@@ -41,6 +42,7 @@ export function ghostSlot(book,date,minutes,now) {
 // A firm interval takes precedence over suggestions. Validate it against a
 // working list before removing anything. Keep the same IDs when ghosts move.
 export function propose(book,task,now) {
+  if (!ready(book,task)) return null
   return locatedSlot(book,task,now,ghostSlot)
 }
 
@@ -147,7 +149,7 @@ export function connections(book) {
 // occupied during the search so a later slot cannot overlap the original.
 export function nextSuggestion(book,taskId,now) {
   const task=find(book,'tasks',taskId)
-  if (task.status!=='Open' || task.trip || task.plannedTime) return null
+  if (task.status!=='Open' || !ready(book,task) || task.trip || task.plannedTime) return null
   const own=book.blocks.filter(b=>b.taskId===taskId && !b.session?.confirmed)
   if (own.some(b=>!b.ghost)) return null
   // A trip immediately before the activity needs to move with it. Until

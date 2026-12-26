@@ -252,3 +252,12 @@ The import protocol tells the Librarian when to ask, wait for a separate answer 
 - Matching present-tense descriptions, explicit breaks/resumes and a finish ("I am reading a book", "I am done") connect to the same block. Only explicit evidence extends the recorded interval; the user can finish from the session sheet as well.
 - A finished unplanned activity yields one actual block and Done; the original Diary entries are linked individually. Ghosts can be displaced; conflicting firm intervals remain untouched. A conflict leaves the original words in Diary for later resolution. Unrelated, quoted, negative and future-tense statements do not extend the session.
 - This change adopts the session portion of the previously saved Living Diary patch only; the separate composer redesign is not included.
+
+### Trigger and preparation checkpoint (0.13.0)
+
+See [TRIGGERS.md](TRIGGERS.md#active-conditional-protocols-checkpoint-4). The generic
+event engine now runs active, configured preparation and conditional suggestion
+protocols. Use Todo → Preparation for prerequisites and Feather → Suggestions
+for quiet offers. Explicitly tag a workout `after-workout-bathe` (standard tag
+editor) or install/migrate the starter workout. This does not infer what a person
+did from a title alone, assume a time, or silently delete prior records.

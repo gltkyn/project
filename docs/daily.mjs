@@ -1,3 +1,4 @@
+import {workoutBathTag} from './suggestions.mjs'
 import {day,shift,write,find,linked} from './model.mjs'
 import {normalizeTags} from './tags.mjs'
 import {add,makeRecord,id} from './primitives.mjs'
@@ -104,13 +105,13 @@ export const starterRoutines=Object.freeze([
   ['fajr','Fajr prayer',1],['dhuhr','Dhuhr prayer',1],['asr','Asr prayer',1],
   ['maghrib','Maghrib prayer',1],['isha','Isha prayer',1],
   ['water','Drink 2 liters of water',1],['workout','Work out',3],
-  ['bath','Bathe on workout day',3],['clean','Clean the house',2],
+  ['clean','Clean the house',2],
   ['brush-am','Brush teeth (morning)',1],['brush-pm','Brush teeth (evening)',1]
 ].map(([key,text,everyDays])=>Object.freeze({key,text,everyDays})))
 export function installStarter(book,now) {
   for (const preset of starterRoutines) {
     if (book.routines.some(r=>r.presetKey===preset.key || r.text.trim().toLowerCase()===preset.text.toLowerCase())) continue
-    const r=storeRoutine(book,{...preset,weekdays:[0,1,2,3,4,5,6],suggestTime:false},now)
+    const r=storeRoutine(book,{...preset,weekdays:[0,1,2,3,4,5,6],suggestTime:false,tags:preset.key==='workout'?[workoutBathTag]:[]},now)
     r.presetKey=preset.key
   }
   return generate(book,now)
